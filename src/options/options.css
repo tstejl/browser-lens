@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light dark;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 24px;
+}
+h1 {
+  font-size: 20px;
+}
+h2 {
+  font-size: 16px;
+  margin-top: 28px;
+}
+textarea {
+  box-sizing: border-box;
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+  min-height: 180px;
+  padding: 8px;
+  width: 100%;
+}
+.hint {
+  color: GrayText;
+  font-size: 13px;
+}
+.errors {
+  color: #cf222e;
+}
+.actions {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+table {
+  border-collapse: collapse;
+  font-size: 13px;
+  width: 100%;
+}
+td,
+th {
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+td.url {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}

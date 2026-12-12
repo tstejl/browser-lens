@@ -12,6 +12,7 @@ let server: ReturnType<typeof Bun.serve>;
 let context: BrowserContext;
 let worker: Worker;
 let profile: string;
+let extensionId: string;
 
 beforeAll(async () => {
   server = Bun.serve({
@@ -38,6 +39,7 @@ beforeAll(async () => {
   });
   context.setDefaultTimeout(15_000);
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  extensionId = new URL(worker.url()).host;
   // Let the freshly installed service worker finish registering its listeners.
   await Bun.sleep(1000);
 }, 60_000);
@@ -53,10 +55,25 @@ async function storedChains(): Promise<unknown[]> {
     () =>
       new Promise<unknown[]>((resolve, reject) => {
         const open = indexedDB.open("browser-lens");
-        open.addEventListener("error", () => {
+        open.addEventListener("error", (event) => {
+          if (open.error?.name === "AbortError") {
+            event.preventDefault();
+            resolve([]);
+            return;
+          }
           reject(open.error ?? new Error("indexedDB.open failed"));
         });
+        // Don't create the database if the extension hasn't yet: that would race Dexie's
+        // own schema upgrade and leave a database without a "chains" store.
+        open.addEventListener("upgradeneeded", () => {
+          open.transaction?.abort();
+        });
         open.addEventListener("success", () => {
+          if (!open.result.objectStoreNames.contains("chains")) {
+            open.result.close();
+            resolve([]);
+            return;
+          }
           const request = open.result.transaction("chains").objectStore("chains").getAll();
           request.addEventListener("success", () => {
             resolve(request.result);
@@ -91,6 +108,7 @@ async function visitCount(url: string): Promise<number> {
 const base = (): string => `http://localhost:${String(server.port)}`;
 
 test("captures a two-hop server redirect chain", async () => {
+  expect(await storedChains()).toEqual([]);
   const page = await context.newPage();
   await page.goto(`${base()}/start`);
   const chains = await waitFor(storedChains, (value) => value.length > 0);
@@ -121,4 +139,28 @@ test("deleting the final page also deletes its hidden hops", async () => {
   );
   expect(remaining).toBe(0);
   expect(await waitFor(storedChains, (value) => value.length === 0)).toEqual([]);
+}, 30_000);
+
+test("the options page keep list protects matching hops", async () => {
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options/options.html`);
+  await options.locator("#keep-list").fill("# keep tracking hops\nre:/middle");
+  await options.locator("#save").click();
+  await options.locator("#status").getByText("Saved").waitFor();
+
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  await waitFor(storedChains, (value) => value.length > 0);
+  await worker.evaluate((url) => chrome.history.deleteUrl({ url }), `${base()}/final`);
+
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/start`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+  expect(await visitCount(`${base()}/middle?utm_source=x`)).toBeGreaterThan(0);
+
+  await options.reload();
+  expect(await options.locator("table").innerText()).toContain("keep-list");
 }, 30_000);

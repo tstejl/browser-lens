@@ -7,5 +7,12 @@
   "permissions": ["history", "storage", "unlimitedStorage", "webNavigation", "webRequest"],
   "host_permissions": ["<all_urls>"],
   "incognito": "not_allowed",
-  "background": { "service_worker": "background.js", "type": "module" }
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  }
 }
