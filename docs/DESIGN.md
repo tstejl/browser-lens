@@ -272,12 +272,12 @@ Real-world run in Brave (Chrome 159, Windows), GitHub sign-out/sign-in with 2FA,
 
 Deleting history can't be undone, so a green CI run must mean the code is safe to use. This milestone makes the checks strong enough to back that up.
 
-- **Deletion safety properties.** Property-based tests (fast-check under `bun test`) on the pure core: `planCascade`, keep-list matching, `bulkSelectable`, selection ranges, Deep Scan hidden-entry collection. The properties tested:
+- **Deletion safety properties.** *(Done: test/deletion-safety.property.test.ts.)* Property-based tests (fast-check under `bun test`) on the pure core: `planCascade`, keep-list matching, `bulkSelectable`, selection ranges, Deep Scan hidden-entry collection. The properties tested:
   - Nothing outside the selection is ever planned for deletion.
   - Nothing on the keep list is deleted, unless the user selected it explicitly and it carries a tracker.
   - A hop that has visible visits, or is the final page of another chain, is never deleted.
   - `allHistory` and empty `urls` events behave as documented.
-- **One deletion choke point.** Every `chrome.history.delete*` call goes through one module that re-checks the plan against the keep list and logs it. A lint rule (or a grep check in CI) forbids calling `chrome.history.delete*` anywhere else.
+- **One deletion choke point.** *(Done: src/deletion/, enforced by test/deletion-choke-point.test.ts.)* Every `chrome.history.delete*` call goes through one module that re-checks the plan against the keep list and logs it. A lint rule (or a grep check in CI) forbids calling `chrome.history.delete*` anywhere else.
 - **e2e safety net.** Seed a profile with mixed history (visible, hidden, kept, tracked, shared hops), run each delete flow, and diff the whole History DB before and after: exactly the expected rows may disappear. Run these tests against Chrome and Brave.
 - **UI regression.** Playwright screenshot tests of the history, domains, Deep Scan and options pages, light and dark, with fixed data and a frozen clock. Add axe accessibility checks.
 - **Memory and lifetime.**

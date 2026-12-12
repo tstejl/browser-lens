@@ -4,7 +4,7 @@ import type { StoredChain } from "../ledger/ledger-db";
 export type SkipReason = "keep-list" | "has-visible-visits" | "final-of-other-chain";
 
 export interface CascadePlan {
-  /** Hop URLs to remove with history.deleteUrl. */
+  /** Hop URLs to remove (through deleteFromHistory). */
   readonly deleteUrls: readonly string[];
   readonly skipped: readonly { readonly url: string; readonly reason: SkipReason }[];
   /** Ledger chains to drop: their final page is gone from history. */

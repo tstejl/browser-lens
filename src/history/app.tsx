@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
+import { deleteFromHistory } from "../deletion/delete-from-history";
 import { parseKeepList } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import { chainsEndingAt, openLedger } from "../ledger/ledger-db";
@@ -221,8 +222,10 @@ export function HistoryApp() {
     if (current === null) return;
     setBusy(true);
     try {
+      const settings = await loadSettings();
+      const keepRules = parseKeepList(settings.keepList).rules;
       // The service worker sees these removals and cascades to the hidden hops.
-      await Promise.all(current.pages.map((url) => chrome.history.deleteUrl({ url })));
+      await deleteFromHistory(current.pages, "user-selected", cascadeLookups(db, keepRules));
       setSelection(EMPTY_SELECTION);
       setPreview(null);
     } finally {
