@@ -28,17 +28,19 @@ beforeAll(async () => {
   const executablePath = process.env["CHROME_PATH"];
   context = await chromium.launchPersistentContext(profile, {
     headless: true,
-    ...(executablePath === undefined ? {} : { executablePath }),
+    // Playwright's default headless shell cannot load extensions; "chromium" uses new headless.
+    ...(executablePath === undefined ? { channel: "chromium" } : { executablePath }),
     args: [
       `--disable-extensions-except=${extension}`,
       `--load-extension=${extension}`,
       "--no-proxy-server"
     ]
   });
+  context.setDefaultTimeout(15_000);
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   // Let the freshly installed service worker finish registering its listeners.
   await Bun.sleep(1000);
-});
+}, 60_000);
 
 afterAll(async () => {
   await context.close();
