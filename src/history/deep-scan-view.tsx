@@ -3,6 +3,8 @@ import initSqlJs, { type SqlJsStatic } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
 import type { HiddenEntry } from "../deep-scan/hidden-entries";
 import { scanHistoryFile, type ScanResult } from "../deep-scan/read-history";
+import { hasVisibleVisits } from "../cascade/lookups";
+import { deleteFromHistory } from "../deletion/delete-from-history";
 import { isKept, parseKeepList, type KeepRule } from "../keep-list";
 import { loadSettings } from "../settings";
 import { matches, parseQuery } from "./query";
@@ -118,7 +120,11 @@ export function DeepScanView() {
     const urls = selectedUrls();
     setBusy(true);
     try {
-      await Promise.all(urls.map((url) => chrome.history.deleteUrl({ url })));
+      const keepRules = rules();
+      await deleteFromHistory(urls, "deep-scan", {
+        isKept: (url) => isKept(url, keepRules),
+        hasVisibleVisits
+      });
       const left = await Promise.all(
         urls.map(async (url) => (await chrome.history.getVisits({ url })).length)
       );

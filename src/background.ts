@@ -1,5 +1,6 @@
 import { planCascade } from "./cascade/plan";
 import { cascadeLookups } from "./cascade/lookups";
+import { deleteFromHistory } from "./deletion/delete-from-history";
 import {
   EMPTY_TAB_STATE,
   step,
@@ -45,17 +46,20 @@ async function cascade(removedUrls: readonly string[]): Promise<void> {
   const settings = await loadSettings();
   if (!settings.cascadeEnabled) return;
   const rules = await loadKeepRules();
-  const plan = await planCascade(removedUrls, cascadeLookups(db, rules));
+  const lookups = cascadeLookups(db, rules);
+  const plan = await planCascade(removedUrls, lookups);
   if (plan.dropChainIds.length === 0) return;
   // Drop the chains first: our own deleteUrl calls fire onVisitRemoved again, and those
   // events must not find these chains a second time.
   await db.chains.bulkDelete([...plan.dropChainIds]);
-  await Promise.all(plan.deleteUrls.map((url) => chrome.history.deleteUrl({ url })));
+  // The guard re-checks each hop just before deleting it, in case it became visible or
+  // was added to the keep list since the plan was made.
+  const result = await deleteFromHistory(plan.deleteUrls, "cascade-hop", lookups);
   await db.log.add({
     at: Date.now(),
     removedUrls: [...removedUrls],
-    deletedHops: [...plan.deleteUrls],
-    skipped: [...plan.skipped]
+    deletedHops: [...result.allowed],
+    skipped: [...plan.skipped, ...result.refused]
   });
 }
 
