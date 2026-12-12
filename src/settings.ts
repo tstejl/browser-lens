@@ -8,10 +8,20 @@ const SettingsSchema = v.object({
 
 export type Settings = v.InferOutput<typeof SettingsSchema>;
 
+export const DEFAULT_SETTINGS: Settings = { cascadeEnabled: true, keepList: "" };
+
+export function parseSettings(value: unknown): Settings {
+  const result = v.safeParse(SettingsSchema, value ?? {});
+  return result.success ? result.output : DEFAULT_SETTINGS;
+}
+
 export async function loadSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get("settings");
-  const result = v.safeParse(SettingsSchema, stored["settings"] ?? {});
-  return result.success ? result.output : { cascadeEnabled: true, keepList: "" };
+  return parseSettings(stored["settings"]);
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await chrome.storage.local.set({ settings });
 }
 
 export async function loadKeepRules(): Promise<readonly KeepRule[]> {

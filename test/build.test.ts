@@ -10,5 +10,7 @@ test("build output contains the manifest and the service worker it names", async
     manifest_version: 3,
     background: { service_worker: "background.js" }
   });
+  expect(manifest).toMatchObject({ options_ui: { page: "options/options.html" } });
   expect(existsSync(path.join(output, "background.js"))).toBe(true);
+  expect(existsSync(path.join(output, "options", "options.html"))).toBe(true);
 });
