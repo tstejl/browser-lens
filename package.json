@@ -2,6 +2,7 @@
   "name": "browser-lens",
   "version": "0.0.1",
   "private": true,
+  "license": "MIT",
   "description": "A history manager for Chromium browsers that shows and cleans hidden redirect hops.",
   "type": "module",
   "scripts": {
