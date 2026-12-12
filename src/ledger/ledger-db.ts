@@ -10,6 +10,8 @@ export interface StoredChain extends CompletedChain {
 export interface CascadeLogEntry {
   readonly id: number;
   readonly at: number;
+  /** What started the cleanup. Missing on entries written before retention existed. */
+  readonly trigger?: "cascade" | "retention";
   readonly removedUrls: readonly string[];
   readonly deletedHops: readonly string[];
   readonly skipped: readonly { readonly url: string; readonly reason: string }[];
@@ -51,4 +53,26 @@ export async function isFinalOfOtherChain(
   const excluded = new Set(excludingIds);
   const matches = await db.chains.where("finalUrl").equals(url).primaryKeys();
   return matches.some((id) => !excluded.has(id));
+}
+
+/** Removes these hop URLs from every chain, and drops chains left without hops. */
+export async function removeHops(db: LedgerDb, urls: readonly string[]): Promise<void> {
+  if (urls.length === 0) return;
+  const gone = new Set(urls);
+  await db.transaction("rw", db.chains, async () => {
+    const chains = await db.chains
+      .where("hopUrls")
+      .anyOf([...urls])
+      .distinct()
+      .toArray();
+    const empty: number[] = [];
+    const updated: StoredChain[] = [];
+    for (const chain of chains) {
+      const hops = chain.hops.filter((hop) => !gone.has(hop.url));
+      if (hops.length === 0) empty.push(chain.id);
+      else updated.push({ ...chain, hops, hopUrls: hops.map((hop) => hop.url) });
+    }
+    await db.chains.bulkDelete(empty);
+    await db.chains.bulkPut(updated);
+  });
 }

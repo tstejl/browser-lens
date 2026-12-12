@@ -10,7 +10,9 @@ export type DeletionKind =
   /** Hidden entries the user picked in Deep Scan and confirmed. */
   | "deep-scan"
   /** Hidden hops removed automatically after their final page was deleted. */
-  | "cascade-hop";
+  | "cascade-hop"
+  /** Hidden hops removed automatically when their retention ran out. */
+  | "retention";
 
 export type RefusalReason = "not-a-url" | "keep-list" | "has-visible-visits";
 
@@ -38,7 +40,8 @@ function isUrl(value: string): boolean {
  * Decides which of `urls` may be deleted. Rules by kind:
  * - every kind: only well-formed URLs, each at most once;
  * - deep-scan and cascade-hop: never a keep-list URL;
- * - cascade-hop: never a URL that has visible visits (checked now, not when planned).
+ * - cascade-hop and retention: never a URL that has visible visits (checked now, not
+ *   when planned).
  * The user's own explicit picks (user-selected) may include keep-list pages.
  */
 export async function guardDeletion(
@@ -54,7 +57,7 @@ export async function guardDeletion(
       refused.push({ url, reason: "keep-list" });
     } else candidates.push(url);
   }
-  if (kind !== "cascade-hop") return { allowed: candidates, refused };
+  if (kind !== "cascade-hop" && kind !== "retention") return { allowed: candidates, refused };
 
   const visible = await Promise.all(candidates.map((url) => guard.hasVisibleVisits(url)));
   const allowed: string[] = [];

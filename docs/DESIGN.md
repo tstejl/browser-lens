@@ -145,6 +145,7 @@ Rules by domain (incl. subdomains), URL prefix or regex. Optional "protect typed
 - Retention for hidden hops: delete hops older than N hours/days.
 - Per-domain retention: e.g. `accounts.google.com` hops after 1 hour.
 - Scheduled with `chrome.alarms`. A log of what each run removed.
+- *(Done: retention for Ledger hops, `<domain or *> <N><m|h|d>` rules, every 15 min, "Save and run now" in options. A hop goes only if every visit to it, hidden ones included, is older than its rule; keep-list and visible URLs are never touched.)*
 
 ### 5.6 Autocomplete hygiene
 - Removing URLs via `deleteUrl` drops them from history-backed suggestions.
