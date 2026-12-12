@@ -6,6 +6,8 @@ import { chainsEndingAt, openLedger } from "../ledger/ledger-db";
 import { loadSettings } from "../settings";
 import { describePreview, previewDeletion, type DeletionPreview } from "./deletion";
 import { matches, parseQuery, toEntry, type HistoryEntry } from "./query";
+import { DeepScanView } from "./deep-scan-view";
+import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
 import { groupByDay } from "./timeline";
 
 const db = openLedger();
@@ -62,7 +64,7 @@ function EntryRow(props: {
   entry: HistoryEntry;
   hops: readonly Hop[];
   selected: boolean;
-  onToggle: (url: string) => void;
+  onToggle: (url: string, shift: boolean) => void;
 }) {
   const [open, setOpen] = createSignal(false);
   return (
@@ -72,7 +74,7 @@ function EntryRow(props: {
           type="checkbox"
           aria-label="Select"
           checked={props.selected}
-          onChange={() => props.onToggle(props.entry.url)}
+          onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
         />
         <span class="time">{formatTime(props.entry.lastVisitTime)}</span>
         <div>
@@ -110,7 +112,9 @@ export function HistoryApp() {
   const [days, setDays] = createSignal<number>(7);
   const [version, setVersion] = createSignal(0);
   const [limit, setLimit] = createSignal(PAGE_SIZE);
-  const [selected, setSelected] = createSignal<ReadonlySet<string>>(new Set());
+  const [tab, setTab] = createSignal<"history" | "hidden">("history");
+  const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
+  const selected = (): ReadonlySet<string> => selection().selected;
   const [preview, setPreview] = createSignal<DeletionPreview | null>(null);
   const [busy, setBusy] = createSignal(false);
 
@@ -145,11 +149,9 @@ export function HistoryApp() {
     };
   });
 
-  const toggle = (url: string): void => {
-    const next = new Set(selected());
-    if (next.has(url)) next.delete(url);
-    else next.add(url);
-    setSelected(next);
+  const order = createMemo(() => groups().flatMap((group) => group.entries.map((e) => e.url)));
+  const toggle = (url: string, shift: boolean): void => {
+    setSelection(clickItem(order(), selection(), url, shift));
   };
 
   const askDelete = async (): Promise<void> => {
@@ -172,7 +174,7 @@ export function HistoryApp() {
     try {
       // The service worker sees these removals and cascades to the hidden hops.
       await Promise.all(current.pages.map((url) => chrome.history.deleteUrl({ url })));
-      setSelected(new Set<string>());
+      setSelection(EMPTY_SELECTION);
       setPreview(null);
     } finally {
       setBusy(false);
@@ -181,113 +183,143 @@ export function HistoryApp() {
 
   return (
     <>
-      <header>
-        <h1>History</h1>
-        <input
-          id="search"
-          type="search"
-          placeholder="Search: words, site:example.com, re:pattern"
-          value={query()}
-          onInput={(event) => {
-            setQuery(event.currentTarget.value);
-            setLimit(PAGE_SIZE);
-          }}
-        />
-        <select
-          id="range"
-          aria-label="Time range"
-          onChange={(event) => setDays(Number(event.currentTarget.value))}
-        >
-          <For each={RANGES}>
-            {(range) => (
-              <option value={String(range.days)} selected={range.days === days()}>
-                {range.label}
-              </option>
-            )}
-          </For>
-        </select>
+      <nav class="tabs">
         <button
           type="button"
-          id="delete"
-          disabled={selected().size === 0 || busy()}
-          onClick={() => void askDelete()}
+          id="tab-history"
+          aria-pressed={tab() === "history" ? "true" : "false"}
+          onClick={() => setTab("history")}
         >
-          Delete selected ({selected().size})
+          History
         </button>
-      </header>
-
-      <Show when={!parsed().ok}>
-        <p class="error">{parsed().ok ? "" : "Invalid regex in search"}</p>
+        <button
+          type="button"
+          id="tab-hidden"
+          aria-pressed={tab() === "hidden" ? "true" : "false"}
+          onClick={() => setTab("hidden")}
+        >
+          Hidden entries (Deep Scan)
+        </button>
+      </nav>
+      <Show when={tab() === "hidden"}>
+        <DeepScanView />
       </Show>
+      <Show when={tab() === "history"}>
+        <header>
+          <h1>History</h1>
+          <input
+            id="search"
+            type="search"
+            placeholder="Search: words, site:example.com, re:pattern"
+            value={query()}
+            onInput={(event) => {
+              setQuery(event.currentTarget.value);
+              setLimit(PAGE_SIZE);
+            }}
+          />
+          <select
+            id="range"
+            aria-label="Time range"
+            onChange={(event) => setDays(Number(event.currentTarget.value))}
+          >
+            <For each={RANGES}>
+              {(range) => (
+                <option value={String(range.days)} selected={range.days === days()}>
+                  {range.label}
+                </option>
+              )}
+            </For>
+          </select>
+          <button
+            type="button"
+            id="select-all"
+            onClick={() => setSelection(toggleAll(selection(), order()))}
+          >
+            Select all shown
+          </button>
+          <button
+            type="button"
+            id="delete"
+            disabled={selected().size === 0 || busy()}
+            onClick={() => void askDelete()}
+          >
+            Delete selected ({selected().size})
+          </button>
+        </header>
 
-      <Show when={preview()}>
-        {(current) => (
-          <section class="preview" id="preview">
-            <p>
-              <strong>{describePreview(current())}</strong>
-            </p>
-            <Show when={current().hops.length > 0}>
-              <ul>
-                <For each={current().hops}>{(url) => <li>{url}</li>}</For>
-              </ul>
-            </Show>
-            <Show when={current().keptHops.length > 0}>
-              <p class="muted">Kept:</p>
-              <ul>
-                <For each={current().keptHops}>
-                  {(hop) => (
-                    <li>
-                      {hop.url} ({hop.reason})
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </Show>
-            <button
-              type="button"
-              class="danger"
-              id="confirm-delete"
-              disabled={busy()}
-              onClick={() => void confirmDelete()}
-            >
-              Delete
-            </button>{" "}
-            <button type="button" onClick={() => setPreview(null)}>
-              Cancel
-            </button>
-          </section>
-        )}
-      </Show>
+        <Show when={!parsed().ok}>
+          <p class="error">{parsed().ok ? "" : "Invalid regex in search"}</p>
+        </Show>
 
-      <Loading fallback={<p class="muted">Loading history…</p>}>
-        <p class="muted" id="count">
-          {filtered().length} page{filtered().length === 1 ? "" : "s"}
-        </p>
-        <For each={groups()}>
-          {(group) => (
-            <section>
-              <h2>{formatDay(group.key)}</h2>
-              <ul class="entries">
-                <For each={group.entries}>
-                  {(entry) => (
-                    <EntryRow
-                      entry={entry}
-                      hops={hops().get(entry.url) ?? []}
-                      selected={selected().has(entry.url)}
-                      onToggle={toggle}
-                    />
-                  )}
-                </For>
-              </ul>
+        <Show when={preview()}>
+          {(current) => (
+            <section class="preview" id="preview">
+              <p>
+                <strong>{describePreview(current())}</strong>
+              </p>
+              <Show when={current().hops.length > 0}>
+                <ul>
+                  <For each={current().hops}>{(url) => <li>{url}</li>}</For>
+                </ul>
+              </Show>
+              <Show when={current().keptHops.length > 0}>
+                <p class="muted">Kept:</p>
+                <ul>
+                  <For each={current().keptHops}>
+                    {(hop) => (
+                      <li>
+                        {hop.url} ({hop.reason})
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+              <button
+                type="button"
+                class="danger"
+                id="confirm-delete"
+                disabled={busy()}
+                onClick={() => void confirmDelete()}
+              >
+                Delete
+              </button>{" "}
+              <button type="button" onClick={() => setPreview(null)}>
+                Cancel
+              </button>
             </section>
           )}
-        </For>
-        <Show when={filtered().length > limit()}>
-          <button type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
-            Show more
-          </button>
         </Show>
-      </Loading>
+
+        <Loading fallback={<p class="muted">Loading history…</p>}>
+          <p class="muted" id="count">
+            {filtered().length} page{filtered().length === 1 ? "" : "s"}
+          </p>
+          <For each={groups()}>
+            {(group) => (
+              <section>
+                <h2>{formatDay(group.key)}</h2>
+                <ul class="entries">
+                  <For each={group.entries}>
+                    {(entry) => (
+                      <EntryRow
+                        entry={entry}
+                        hops={hops().get(entry.url) ?? []}
+                        selected={selected().has(entry.url)}
+                        onToggle={toggle}
+                      />
+                    )}
+                  </For>
+                </ul>
+              </section>
+            )}
+          </For>
+          <Show when={filtered().length > limit()}>
+            <button type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
+              Show more
+            </button>
+          </Show>
+        </Loading>
+      </Show>
     </>
   );
 }

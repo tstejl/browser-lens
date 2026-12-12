@@ -191,3 +191,26 @@ test("the history page shows hidden hops and deletes a page with them", async ()
   ).toBe(0);
   expect(await visitCount(`${base()}/final`)).toBe(0);
 }, 30_000);
+
+test("Deep Scan lists hidden URLs from the History file and deletes them", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  // /middle is on the keep list set by the options test, so use the first hop.
+  const hop = `${base()}/start`;
+  // Chromium commits history to disk about every 10 seconds.
+  await Bun.sleep(12_000);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("#tab-hidden").click();
+  await history.locator("#history-file").setInputFiles(path.join(profile, "Default", "History"));
+  await history.locator("#scan-summary").waitFor();
+
+  const row = history.locator("#deep-scan li.entry", { hasText: hop });
+  expect(await row.innerText()).toContain("redirect hop");
+  await row.locator("input[type=checkbox]").click();
+  await history.locator("#scan-delete").click();
+  await history.locator("#scan-confirm").click();
+  await row.getByText("removed").waitFor();
+  expect(await visitCount(hop)).toBe(0);
+}, 45_000);

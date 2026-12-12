@@ -153,6 +153,21 @@ Rules by domain (incl. subdomains), URL prefix or regex. Optional "protect typed
 ### 5.7 Export / import
 CSV/JSON export of the visible view (+ Ledger), and keep-list import/export.
 
+### 5.8 Target workflow: replace Better History (longer term)
+
+James's daily routine today, in Better History (which overrides `chrome://history`):
+1. Open history and pick the current day (or an hour within it).
+2. "Delete everything" for that range. Allow-listed domains, URL prefixes and subdomains (5 or 6 of them) survive.
+3. Among the survivors, remove the entries that carry tracker parameters and keep the clean URLs.
+
+Browser Lens should make this one flow, and also clean the hidden hops Better History can't see:
+- Day picker plus an hour strip; select a whole day or hour.
+- "Delete all except keep list" for the selection, with the usual preview of pages and hidden hops.
+- Tracker detection (`utm_*`, `fbclid`, `gclid`, `ref_`, `pp=`, Amazon `ref=` paths, …) that flags kept entries carrying tracker parameters, so they can be removed in one step while their clean siblings stay.
+- Optional `chrome_url_overrides.history` so the page replaces the built-in history page (opt-in; check Dia support, Q5).
+
+Not urgent (2026-12-12): Deep Scan first; refine the UI toward this later.
+
 ## 6. Architecture
 
 ```
@@ -227,6 +242,7 @@ Real-world run in Brave (Chrome 159, Windows), GitHub sign-out/sign-in with 2FA,
 - **The core bug is real:** Better History deletes per visible URL (`onVisitRemoved` with one URL each, `allHistory: false`), so hidden hops (the 2FA redirect, `http://github.com/` → https) survive.
 - Ledger capture works on a real site: server hops (307 http→https, 302s) were recorded with tab and final URL. The POST hop (`/session`) never reached history, so the Ledger must not try to delete POST hops.
 - Cascade must tolerate `onVisitRemoved` with an empty `urls` list (seen three times; visits removed but URL rows kept) and duplicate `onVisited` events (three for `/login` in the same second).
+- **Deep Scan (2026-12-12):** reading the History file with sql.js works in Chrome 158 (Linux, browser running). Chromium commits new visits to the file about every 10 seconds, so the newest visits may be missing from a scan. Windows locking (Q4) still needs a test on Dia.
 - Still open: Q5 in Dia (open the spike page there and read the support table); Q4 and Q6 later.
 
 
