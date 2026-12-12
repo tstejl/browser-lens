@@ -12,6 +12,7 @@ import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selecti
 import { groupByDay, groupByHour } from "./timeline";
 import { bulkSelectable, keepStatus, type KeepStatus } from "./bulk";
 import { hostOf, summarizeDomains } from "./domains";
+import { describeSession, groupSessions } from "./sessions";
 import { trackerParams } from "./trackers";
 
 const db = openLedger();
@@ -134,7 +135,7 @@ export function HistoryApp() {
   const [days, setDays] = createSignal<number>(7);
   const [version, setVersion] = createSignal(0);
   const [limit, setLimit] = createSignal(PAGE_SIZE);
-  const [tab, setTab] = createSignal<"history" | "domains" | "hidden">("history");
+  const [tab, setTab] = createSignal<"history" | "sessions" | "domains" | "hidden">("history");
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const selected = (): ReadonlySet<string> => selection().selected;
   const [preview, setPreview] = createSignal<DeletionPreview | null>(null);
@@ -180,10 +181,26 @@ export function HistoryApp() {
     setSelection(clickItem(order(), selection(), url, shift));
   };
 
-  const domains = createMemo(async () => {
+  const chains = createMemo(async () => {
     version();
+    return db.chains.toArray();
+  });
+
+  const sessions = createMemo(() => {
+    const hopsByFinal = new Map<string, number>();
+    for (const chain of chains()) {
+      hopsByFinal.set(chain.finalUrl, (hopsByFinal.get(chain.finalUrl) ?? 0) + chain.hops.length);
+    }
+    return groupSessions(entries()).map((session) => ({
+      session,
+      label: describeSession(session),
+      hiddenHops: session.entries.reduce((sum, page) => sum + (hopsByFinal.get(page.url) ?? 0), 0)
+    }));
+  });
+
+  const domains = createMemo(() => {
     const hopsByHost = new Map<string, number>();
-    for (const chain of await db.chains.toArray()) {
+    for (const chain of chains()) {
       const host = hostOf(chain.finalUrl);
       hopsByHost.set(host, (hopsByHost.get(host) ?? 0) + chain.hops.length);
     }
@@ -191,6 +208,13 @@ export function HistoryApp() {
   });
 
   /** Shows the domain's pages and opens the delete preview for all of them. */
+  /** Selects the session's pages and opens the delete preview for them. */
+  const deleteSession = async (urls: readonly string[]): Promise<void> => {
+    setSelection({ selected: new Set(urls), anchor: null });
+    setTab("history");
+    await askDelete(urls);
+  };
+
   const deleteDomain = async (host: string): Promise<void> => {
     const urls = entries()
       .filter((entry) => hostOf(entry.url) === host)
@@ -246,6 +270,14 @@ export function HistoryApp() {
         </button>
         <button
           type="button"
+          id="tab-sessions"
+          aria-pressed={tab() === "sessions" ? "true" : "false"}
+          onClick={() => setTab("sessions")}
+        >
+          Sessions
+        </button>
+        <button
+          type="button"
           id="tab-domains"
           aria-pressed={tab() === "domains" ? "true" : "false"}
           onClick={() => setTab("domains")}
@@ -261,6 +293,50 @@ export function HistoryApp() {
           Hidden entries (Deep Scan)
         </button>
       </nav>
+      <Show when={tab() === "sessions"}>
+        <Loading fallback={<p class="muted">Loading sessions…</p>}>
+          <p class="muted">
+            Pages of one site visited within 30 minutes of each other form a session.
+          </p>
+          <table class="domains" id="sessions">
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th>Pages</th>
+                <th>Hidden hops</th>
+                <th>When</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <For each={sessions()}>
+                {(item) => (
+                  <tr>
+                    <td class="host" title={item.session.entries.map((e) => e.url).join("\n")}>
+                      {item.label}
+                    </td>
+                    <td>{item.session.entries.length}</td>
+                    <td>{item.hiddenHops}</td>
+                    <td class="muted">
+                      {new Date(item.session.start).toLocaleString()} –{" "}
+                      {new Date(item.session.end).toLocaleTimeString()}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="delete-session"
+                        onClick={() => void deleteSession(item.session.entries.map((e) => e.url))}
+                      >
+                        Delete…
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </Loading>
+      </Show>
       <Show when={tab() === "domains"}>
         <Loading fallback={<p class="muted">Loading domains…</p>}>
           <table class="domains" id="domains">

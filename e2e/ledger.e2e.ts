@@ -297,3 +297,31 @@ test("retention deletes old hops but keeps the page they led to", async () => {
   await options.reload();
   expect(await options.locator("table").innerText()).toContain("(retention)");
 }, 30_000);
+
+test("the Sessions tab deletes a whole session with its hidden hops", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  await waitFor(storedChains, (value) => value.length > 0);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("#tab-sessions").click();
+  const row = history.locator("#sessions tr", { hasText: "localhost" });
+  expect(await row.count()).toBe(1);
+  await row.locator("button.delete-session").click();
+  expect(await history.locator("#preview").innerText()).toContain("hidden hop");
+  await history.locator("#confirm-delete").click();
+
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/final`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/start`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+}, 30_000);
