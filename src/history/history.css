@@ -124,3 +124,63 @@ button.danger {
   color: white;
   padding: 4px 12px;
 }
+nav.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+nav.tabs button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 4px 12px;
+}
+nav.tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+#deep-scan .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+#scan-search {
+  flex: 1;
+  font: inherit;
+  min-width: 240px;
+  padding: 6px 10px;
+}
+#deep-scan .row {
+  grid-template-columns: auto 150px minmax(0, 1fr) auto;
+}
+.url-main {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+.badge {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: 4px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.badge.removed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+li.entry[data-removed] .url-main {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+ul.paths {
+  font-size: 12px;
+}
+ul.paths code {
+  word-break: break-all;
+}
