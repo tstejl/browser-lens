@@ -257,5 +257,11 @@ test("the Domains tab deletes a whole domain with its hidden hops", async () => 
       (count) => count === 0
     )
   ).toBe(0);
-  expect(await visitCount(`${base()}/start`)).toBe(0);
+  // The hop goes in the cascade that runs after Chromium reports /final removed.
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/start`),
+      (count) => count === 0
+    )
+  ).toBe(0);
 }, 30_000);
