@@ -21,7 +21,7 @@ Measured on a real Dia profile (2026-12):
 | Visible in history UI | 148 | 26 / 29 / 37 |
 | Hidden | 108 (42%) | 18 / 63 / 1428 |
 
-The hidden ones were 100 redirect hops and 8 embedded pages, including every Google OAuth step, the Tampermonkey and claude.ai sign-in chains, and Amazon store tracking hops. Length is correlated with being hidden but is not the cause (`https://twitch.tv/` is hidden because it redirects).
+The hidden ones were 100 redirect hops and 8 embedded pages, including every Google OAuth step, other sites' sign-in chains, and shopping-site tracking hops. Length is correlated with being hidden but is not the cause (`https://twitch.tv/` is hidden because it redirects).
 
 ### Why: Chromium's visibility rule
 
@@ -265,7 +265,29 @@ Real-world run in Brave (Chrome 159, Windows), GitHub sign-out/sign-in with 2FA,
 | **M2 History UI** | Timeline, search, hidden-hop expansion, delete with preview and undo | Usable as a daily history manager |
 | **M3 Sessions and rules** | Sessions view, domain view, cleanup rules and log | "Done shopping" flow in one click |
 | **M4 Deep Scan** | sql.js reader, backlog view, delete via API | Clears pre-install hidden entries without closing the browser |
+| **M4.5 Safety and hardening** | See §11.1 | Every item in §11.1 runs in CI and is green |
 | **M5 Release** | Polish, i18n (en, zh-CN), store assets, privacy policy, e2e tests | Published on the Chrome Web Store (and Edge Add-ons) |
+
+### 11.1 Safety and hardening (before M5)
+
+Deleting history can't be undone, so a green CI run must mean the code is safe to use. This milestone makes the checks strong enough to back that up.
+
+- **Deletion safety properties.** Property-based tests (fast-check under `bun test`) on the pure core: `planCascade`, keep-list matching, `bulkSelectable`, selection ranges, Deep Scan hidden-entry collection. The properties tested:
+  - Nothing outside the selection is ever planned for deletion.
+  - Nothing on the keep list is deleted, unless the user selected it explicitly and it carries a tracker.
+  - A hop that has visible visits, or is the final page of another chain, is never deleted.
+  - `allHistory` and empty `urls` events behave as documented.
+- **One deletion choke point.** Every `chrome.history.delete*` call goes through one module that re-checks the plan against the keep list and logs it. A lint rule (or a grep check in CI) forbids calling `chrome.history.delete*` anywhere else.
+- **e2e safety net.** Seed a profile with mixed history (visible, hidden, kept, tracked, shared hops), run each delete flow, and diff the whole History DB before and after: exactly the expected rows may disappear. Run these tests against Chrome and Brave.
+- **UI regression.** Playwright screenshot tests of the history, domains, Deep Scan and options pages, light and dark, with fixed data and a frozen clock. Add axe accessibility checks.
+- **Memory and lifetime.**
+  - Long-lived pages: open the history page, do N searches, selections and deletes, force GC, and assert that heap size and listener counts stay flat (CDP `HeapProfiler` / `Performance.getMetrics`).
+  - Service worker: check that it restarts cleanly mid-chain and that the Ledger stays bounded with retention.
+- **Stricter static gate.**
+  - Add unused exports and dependencies (knip) and a coverage floor on `src/ledger`, `src/cascade` and `src/deep-scan`.
+  - Ban non-null assertions and unchecked casts at boundaries (Valibot-parse everything from storage, IndexedDB and the History file).
+  - Try mutation testing on the deletion core, which shows whether the tests would catch a wrong change.
+- **Fail loudly.** Turn warnings into errors everywhere. CI fails on console errors in e2e runs.
 
 ## 12. Risks
 
