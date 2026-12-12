@@ -164,3 +164,30 @@ test("the options page keep list protects matching hops", async () => {
   await options.reload();
   expect(await options.locator("table").innerText()).toContain("keep-list");
 }, 30_000);
+
+test("the history page shows hidden hops and deletes a page with them", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  await waitFor(storedChains, (value) => value.length > 0);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  const row = history.locator("li.entry", { hasText: `${base()}/final` });
+  await row.locator("button.hops").click();
+  expect(await row.locator("ul.hop-list").innerText()).toContain(`${base()}/start`);
+
+  await row.locator("input[type=checkbox]").check();
+  await history.locator("#delete").click();
+  expect(await history.locator("#preview").innerText()).toContain(
+    "This removes 1 page and 1 hidden hop."
+  );
+  await history.locator("#confirm-delete").click();
+
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/start`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+  expect(await visitCount(`${base()}/final`)).toBe(0);
+}, 30_000);

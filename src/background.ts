@@ -1,12 +1,12 @@
 import { planCascade } from "./cascade/plan";
-import { isKept } from "./keep-list";
+import { cascadeLookups } from "./cascade/lookups";
 import {
   EMPTY_TAB_STATE,
   step,
   type CompletedChain,
   type NavigationEvent
 } from "./ledger/chain-tracker";
-import { addChain, chainsEndingAt, isFinalOfOtherChain, openLedger } from "./ledger/ledger-db";
+import { addChain, openLedger } from "./ledger/ledger-db";
 import { parseTabState } from "./ledger/tab-state-schema";
 import { loadKeepRules, loadSettings } from "./settings";
 
@@ -41,22 +41,11 @@ function handle(tabId: number, event: NavigationEvent): void {
   });
 }
 
-async function hasVisibleVisits(url: string): Promise<boolean> {
-  // history.search only returns visible visits (spike finding, DESIGN §10 Q7).
-  const results = await chrome.history.search({ text: url, startTime: 0, maxResults: 100 });
-  return results.some((item) => item.url === url);
-}
-
 async function cascade(removedUrls: readonly string[]): Promise<void> {
   const settings = await loadSettings();
   if (!settings.cascadeEnabled) return;
   const rules = await loadKeepRules();
-  const plan = await planCascade(removedUrls, {
-    chainsEndingAt: (urls) => chainsEndingAt(db, urls),
-    isFinalOfOtherChain: (url, excluding) => isFinalOfOtherChain(db, url, excluding),
-    isKept: (url) => isKept(url, rules),
-    hasVisibleVisits
-  });
+  const plan = await planCascade(removedUrls, cascadeLookups(db, rules));
   if (plan.dropChainIds.length === 0) return;
   // Drop the chains first: our own deleteUrl calls fire onVisitRemoved again, and those
   // events must not find these chains a second time.
@@ -100,6 +89,14 @@ chrome.webNavigation.onCommitted.addListener((details) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   enqueue(() => chrome.storage.session.remove(tabKey(tabId)));
+});
+
+chrome.action.onClicked.addListener(() => {
+  chrome.tabs
+    .create({ url: chrome.runtime.getURL("history/history.html") })
+    .catch((error: unknown) => {
+      console.error("[browser-lens]", error);
+    });
 });
 
 chrome.history.onVisitRemoved.addListener((removed) => {

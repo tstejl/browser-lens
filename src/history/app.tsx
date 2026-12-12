@@ -1,0 +1,293 @@
+import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js";
+import { cascadeLookups } from "../cascade/lookups";
+import { parseKeepList } from "../keep-list";
+import type { Hop } from "../ledger/chain-tracker";
+import { chainsEndingAt, openLedger } from "../ledger/ledger-db";
+import { loadSettings } from "../settings";
+import { describePreview, previewDeletion, type DeletionPreview } from "./deletion";
+import { matches, parseQuery, toEntry, type HistoryEntry } from "./query";
+import { groupByDay } from "./timeline";
+
+const db = openLedger();
+const DAY = 24 * 60 * 60 * 1000;
+const RANGES = [
+  { label: "Last 7 days", days: 7 },
+  { label: "Last 30 days", days: 30 },
+  { label: "Last 90 days", days: 90 },
+  { label: "All time", days: 0 }
+] as const;
+const PAGE_SIZE = 300;
+
+async function loadHistory(days: number): Promise<HistoryEntry[]> {
+  const items = await chrome.history.search({
+    text: "",
+    startTime: days === 0 ? 0 : Date.now() - days * DAY,
+    maxResults: 100_000
+  });
+  return items.flatMap((item) => {
+    const entry = toEntry(item);
+    return entry === null ? [] : [entry];
+  });
+}
+
+async function loadHops(urls: readonly string[]): Promise<Map<string, Hop[]>> {
+  const byFinal = new Map<string, Hop[]>();
+  if (urls.length === 0) return byFinal;
+  for (const chain of await chainsEndingAt(db, urls)) {
+    const hops = byFinal.get(chain.finalUrl) ?? [];
+    for (const hop of chain.hops) {
+      if (!hops.some((known) => known.url === hop.url)) hops.push(hop);
+    }
+    byFinal.set(chain.finalUrl, hops);
+  }
+  return byFinal;
+}
+
+function formatDay(key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  const date = new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
+  return date.toLocaleDateString(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+}
+
+function formatTime(time: number): string {
+  return new Date(time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function EntryRow(props: {
+  entry: HistoryEntry;
+  hops: readonly Hop[];
+  selected: boolean;
+  onToggle: (url: string) => void;
+}) {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <li class="entry">
+      <div class="row">
+        <input
+          type="checkbox"
+          aria-label="Select"
+          checked={props.selected}
+          onChange={() => props.onToggle(props.entry.url)}
+        />
+        <span class="time">{formatTime(props.entry.lastVisitTime)}</span>
+        <div>
+          <div class="title">
+            <a href={props.entry.url} target="_blank" rel="noreferrer">
+              {props.entry.title === "" ? props.entry.url : props.entry.title}
+            </a>
+          </div>
+          <div class="url">{props.entry.url}</div>
+        </div>
+        <Show when={props.hops.length > 0}>
+          <button type="button" class="hops" onClick={() => setOpen((value) => !value)}>
+            {props.hops.length} hidden hop{props.hops.length === 1 ? "" : "s"}
+          </button>
+        </Show>
+      </div>
+      <Show when={open() && props.hops.length > 0}>
+        <ul class="hop-list">
+          <For each={props.hops}>
+            {(hop) => (
+              <li>
+                <span class="kind">{hop.kind}</span>
+                {hop.url}
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </li>
+  );
+}
+
+export function HistoryApp() {
+  const [query, setQuery] = createSignal("");
+  const [days, setDays] = createSignal<number>(7);
+  const [version, setVersion] = createSignal(0);
+  const [limit, setLimit] = createSignal(PAGE_SIZE);
+  const [selected, setSelected] = createSignal<ReadonlySet<string>>(new Set());
+  const [preview, setPreview] = createSignal<DeletionPreview | null>(null);
+  const [busy, setBusy] = createSignal(false);
+
+  const parsed = createMemo(() => parseQuery(query()));
+  const entries = createMemo(() => {
+    version();
+    return loadHistory(days());
+  });
+  const filtered = createMemo(() => {
+    const result = parsed();
+    if (!result.ok) return [];
+    return entries().filter((entry) => matches(entry, result.terms));
+  });
+  const shown = createMemo(() => filtered().slice(0, limit()));
+  const hops = createMemo(() => {
+    version();
+    return loadHops(shown().map((entry) => entry.url));
+  });
+  const groups = createMemo(() => groupByDay(shown()));
+
+  onSettled(() => {
+    // Refresh when anything (this page, chrome://history, the cascade) removes history.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onRemoved = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setVersion((value) => value + 1), 300);
+    };
+    chrome.history.onVisitRemoved.addListener(onRemoved);
+    return () => {
+      clearTimeout(timer);
+      chrome.history.onVisitRemoved.removeListener(onRemoved);
+    };
+  });
+
+  const toggle = (url: string): void => {
+    const next = new Set(selected());
+    if (next.has(url)) next.delete(url);
+    else next.add(url);
+    setSelected(next);
+  };
+
+  const askDelete = async (): Promise<void> => {
+    const pages = [...selected()];
+    if (pages.length === 0) return;
+    setBusy(true);
+    try {
+      const settings = await loadSettings();
+      const rules = parseKeepList(settings.keepList).rules;
+      setPreview(await previewDeletion(pages, cascadeLookups(db, rules), settings.cascadeEnabled));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDelete = async (): Promise<void> => {
+    const current = preview();
+    if (current === null) return;
+    setBusy(true);
+    try {
+      // The service worker sees these removals and cascades to the hidden hops.
+      await Promise.all(current.pages.map((url) => chrome.history.deleteUrl({ url })));
+      setSelected(new Set<string>());
+      setPreview(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <header>
+        <h1>History</h1>
+        <input
+          id="search"
+          type="search"
+          placeholder="Search: words, site:example.com, re:pattern"
+          value={query()}
+          onInput={(event) => {
+            setQuery(event.currentTarget.value);
+            setLimit(PAGE_SIZE);
+          }}
+        />
+        <select
+          id="range"
+          aria-label="Time range"
+          onChange={(event) => setDays(Number(event.currentTarget.value))}
+        >
+          <For each={RANGES}>
+            {(range) => (
+              <option value={String(range.days)} selected={range.days === days()}>
+                {range.label}
+              </option>
+            )}
+          </For>
+        </select>
+        <button
+          type="button"
+          id="delete"
+          disabled={selected().size === 0 || busy()}
+          onClick={() => void askDelete()}
+        >
+          Delete selected ({selected().size})
+        </button>
+      </header>
+
+      <Show when={!parsed().ok}>
+        <p class="error">{parsed().ok ? "" : "Invalid regex in search"}</p>
+      </Show>
+
+      <Show when={preview()}>
+        {(current) => (
+          <section class="preview" id="preview">
+            <p>
+              <strong>{describePreview(current())}</strong>
+            </p>
+            <Show when={current().hops.length > 0}>
+              <ul>
+                <For each={current().hops}>{(url) => <li>{url}</li>}</For>
+              </ul>
+            </Show>
+            <Show when={current().keptHops.length > 0}>
+              <p class="muted">Kept:</p>
+              <ul>
+                <For each={current().keptHops}>
+                  {(hop) => (
+                    <li>
+                      {hop.url} ({hop.reason})
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
+            <button
+              type="button"
+              class="danger"
+              id="confirm-delete"
+              disabled={busy()}
+              onClick={() => void confirmDelete()}
+            >
+              Delete
+            </button>{" "}
+            <button type="button" onClick={() => setPreview(null)}>
+              Cancel
+            </button>
+          </section>
+        )}
+      </Show>
+
+      <Loading fallback={<p class="muted">Loading history…</p>}>
+        <p class="muted" id="count">
+          {filtered().length} page{filtered().length === 1 ? "" : "s"}
+        </p>
+        <For each={groups()}>
+          {(group) => (
+            <section>
+              <h2>{formatDay(group.key)}</h2>
+              <ul class="entries">
+                <For each={group.entries}>
+                  {(entry) => (
+                    <EntryRow
+                      entry={entry}
+                      hops={hops().get(entry.url) ?? []}
+                      selected={selected().has(entry.url)}
+                      onToggle={toggle}
+                    />
+                  )}
+                </For>
+              </ul>
+            </section>
+          )}
+        </For>
+        <Show when={filtered().length > limit()}>
+          <button type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
+            Show more
+          </button>
+        </Show>
+      </Loading>
+    </>
+  );
+}
