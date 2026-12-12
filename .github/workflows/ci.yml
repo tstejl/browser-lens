@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   check:
-    name: Format, lint, types, unit tests, build
+    name: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,7 +36,7 @@ jobs:
           retention-days: 14
 
   e2e:
-    name: E2E (Chromium)
+    name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
