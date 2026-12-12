@@ -10,6 +10,7 @@ import { DeepScanView } from "./deep-scan-view";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
 import { groupByDay, groupByHour } from "./timeline";
 import { bulkSelectable, keepStatus, type KeepStatus } from "./bulk";
+import { hostOf, summarizeDomains } from "./domains";
 import { trackerParams } from "./trackers";
 
 const db = openLedger();
@@ -132,7 +133,7 @@ export function HistoryApp() {
   const [days, setDays] = createSignal<number>(7);
   const [version, setVersion] = createSignal(0);
   const [limit, setLimit] = createSignal(PAGE_SIZE);
-  const [tab, setTab] = createSignal<"history" | "hidden">("history");
+  const [tab, setTab] = createSignal<"history" | "domains" | "hidden">("history");
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const selected = (): ReadonlySet<string> => selection().selected;
   const [preview, setPreview] = createSignal<DeletionPreview | null>(null);
@@ -178,8 +179,30 @@ export function HistoryApp() {
     setSelection(clickItem(order(), selection(), url, shift));
   };
 
-  const askDelete = async (): Promise<void> => {
-    const pages = [...selected()];
+  const domains = createMemo(async () => {
+    version();
+    const hopsByHost = new Map<string, number>();
+    for (const chain of await db.chains.toArray()) {
+      const host = hostOf(chain.finalUrl);
+      hopsByHost.set(host, (hopsByHost.get(host) ?? 0) + chain.hops.length);
+    }
+    return summarizeDomains(entries(), hopsByHost);
+  });
+
+  /** Shows the domain's pages and opens the delete preview for all of them. */
+  const deleteDomain = async (host: string): Promise<void> => {
+    const urls = entries()
+      .filter((entry) => hostOf(entry.url) === host)
+      .map((entry) => entry.url);
+    setQuery(`site:${host}`);
+    setLimit(PAGE_SIZE);
+    setSelection({ selected: new Set(urls), anchor: null });
+    setTab("history");
+    await askDelete(urls);
+  };
+
+  const askDelete = async (urls?: readonly string[]): Promise<void> => {
+    const pages = urls === undefined ? [...selected()] : [...urls];
     if (pages.length === 0) return;
     setBusy(true);
     try {
@@ -220,6 +243,14 @@ export function HistoryApp() {
         </button>
         <button
           type="button"
+          id="tab-domains"
+          aria-pressed={tab() === "domains" ? "true" : "false"}
+          onClick={() => setTab("domains")}
+        >
+          Domains
+        </button>
+        <button
+          type="button"
           id="tab-hidden"
           aria-pressed={tab() === "hidden" ? "true" : "false"}
           onClick={() => setTab("hidden")}
@@ -227,6 +258,53 @@ export function HistoryApp() {
           Hidden entries (Deep Scan)
         </button>
       </nav>
+      <Show when={tab() === "domains"}>
+        <Loading fallback={<p class="muted">Loading domains…</p>}>
+          <table class="domains" id="domains">
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th>Pages</th>
+                <th>Hidden hops</th>
+                <th>Last visit</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <For each={domains()}>
+                {(domain) => (
+                  <tr>
+                    <td class="host">{domain.host}</td>
+                    <td>{domain.pages}</td>
+                    <td>{domain.hiddenHops}</td>
+                    <td class="muted">{new Date(domain.lastVisit).toLocaleString()}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="show-domain"
+                        onClick={() => {
+                          setQuery(`site:${domain.host}`);
+                          setLimit(PAGE_SIZE);
+                          setTab("history");
+                        }}
+                      >
+                        Show
+                      </button>{" "}
+                      <button
+                        type="button"
+                        class="delete-domain"
+                        onClick={() => void deleteDomain(domain.host)}
+                      >
+                        Delete…
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </Loading>
+      </Show>
       <Show when={tab() === "hidden"}>
         <DeepScanView />
       </Show>
