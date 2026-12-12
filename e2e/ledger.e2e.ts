@@ -237,3 +237,31 @@ test("Select day picks everything except clean keep-list pages", async () => {
   expect(await visitCount(`${base()}/middle-tracked?utm_source=x`)).toBe(0);
   expect(await visitCount(`${base()}/middle-clean`)).toBeGreaterThan(0);
 }, 30_000);
+
+test("the Domains tab deletes a whole domain with its hidden hops", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  await waitFor(storedChains, (value) => value.length > 0);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("#tab-domains").click();
+  const row = history.locator("#domains tr", { hasText: "localhost" });
+  await row.locator("button.delete-domain").click();
+  expect(await history.locator("#preview").innerText()).toContain("hidden hop");
+  await history.locator("#confirm-delete").click();
+
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/final`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+  // The hop goes in the cascade that runs after Chromium reports /final removed.
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/start`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+}, 30_000);

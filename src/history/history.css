@@ -212,3 +212,17 @@ button.select-group {
   display: flex;
   gap: 4px;
 }
+table.domains {
+  border-collapse: collapse;
+  margin-top: 8px;
+  width: 100%;
+}
+table.domains td,
+table.domains th {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 8px;
+  text-align: left;
+}
+table.domains td.host {
+  font-family: ui-monospace, monospace;
+}
