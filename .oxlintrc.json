@@ -25,7 +25,11 @@
     "typescript/await-thenable": "deny",
     "typescript/only-throw-error": "deny",
     "typescript/consistent-return": "off",
-    "typescript/no-unsafe-type-assertion": "off"
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/strict-boolean-expressions": "error",
+    "typescript/no-unnecessary-condition": "error"
   },
   "options": {
     "typeAware": true

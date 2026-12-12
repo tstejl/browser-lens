@@ -2,7 +2,7 @@ import { hostOf } from "./domains";
 import type { HistoryEntry } from "./query";
 
 /** Visits to the same site further apart than this start a new session. */
-export const SESSION_GAP_MS = 30 * 60_000;
+const SESSION_GAP_MS = 30 * 60_000;
 
 export interface BrowsingSession {
   /** Host without a leading "www.". */

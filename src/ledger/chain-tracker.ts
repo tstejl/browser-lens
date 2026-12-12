@@ -6,7 +6,7 @@
  * when the final page commits. Only chains with at least one hop are worth keeping.
  */
 
-export type HopKind = "server" | "client";
+type HopKind = "server" | "client";
 
 export interface Hop {
   readonly url: string;
@@ -14,7 +14,7 @@ export interface Hop {
   readonly at: number;
 }
 
-export interface OpenChain {
+interface OpenChain {
   readonly startedAt: number;
   readonly startUrl: string;
   readonly hops: readonly Hop[];
