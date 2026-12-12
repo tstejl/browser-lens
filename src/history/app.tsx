@@ -8,7 +8,9 @@ import { describePreview, previewDeletion, type DeletionPreview } from "./deleti
 import { matches, parseQuery, toEntry, type HistoryEntry } from "./query";
 import { DeepScanView } from "./deep-scan-view";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
-import { groupByDay } from "./timeline";
+import { groupByDay, groupByHour } from "./timeline";
+import { bulkSelectable, keepStatus, type KeepStatus } from "./bulk";
+import { trackerParams } from "./trackers";
 
 const db = openLedger();
 const DAY = 24 * 60 * 60 * 1000;
@@ -56,6 +58,10 @@ function formatDay(key: string): string {
   });
 }
 
+function formatHour(hour: number): string {
+  return new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: "numeric" });
+}
+
 function formatTime(time: number): string {
   return new Date(time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
@@ -64,8 +70,10 @@ function EntryRow(props: {
   entry: HistoryEntry;
   hops: readonly Hop[];
   selected: boolean;
+  keep: KeepStatus;
   onToggle: (url: string, shift: boolean) => void;
 }) {
+  const trackers = createMemo(() => trackerParams(props.entry.url));
   const [open, setOpen] = createSignal(false);
   return (
     <li class="entry">
@@ -85,11 +93,23 @@ function EntryRow(props: {
           </div>
           <div class="url">{props.entry.url}</div>
         </div>
-        <Show when={props.hops.length > 0}>
-          <button type="button" class="hops" onClick={() => setOpen((value) => !value)}>
-            {props.hops.length} hidden hop{props.hops.length === 1 ? "" : "s"}
-          </button>
-        </Show>
+        <span class="badges">
+          <Show when={props.keep !== "not-kept"}>
+            <span class="badge" title="Matches your keep list">
+              keep list
+            </span>
+          </Show>
+          <Show when={trackers().length > 0}>
+            <span class="badge tracker" title={trackers().join(", ")}>
+              tracker
+            </span>
+          </Show>
+          <Show when={props.hops.length > 0}>
+            <button type="button" class="hops" onClick={() => setOpen((value) => !value)}>
+              {props.hops.length} hidden hop{props.hops.length === 1 ? "" : "s"}
+            </button>
+          </Show>
+        </span>
       </div>
       <Show when={open() && props.hops.length > 0}>
         <ul class="hop-list">
@@ -134,6 +154,10 @@ export function HistoryApp() {
     return loadHops(shown().map((entry) => entry.url));
   });
   const groups = createMemo(() => groupByDay(shown()));
+  const rules = createMemo(async () => {
+    version();
+    return parseKeepList((await loadSettings()).keepList).rules;
+  });
 
   onSettled(() => {
     // Refresh when anything (this page, chrome://history, the cascade) removes history.
@@ -160,8 +184,10 @@ export function HistoryApp() {
     setBusy(true);
     try {
       const settings = await loadSettings();
-      const rules = parseKeepList(settings.keepList).rules;
-      setPreview(await previewDeletion(pages, cascadeLookups(db, rules), settings.cascadeEnabled));
+      const keepRules = parseKeepList(settings.keepList).rules;
+      setPreview(
+        await previewDeletion(pages, cascadeLookups(db, keepRules), settings.cascadeEnabled)
+      );
     } finally {
       setBusy(false);
     }
@@ -296,20 +322,54 @@ export function HistoryApp() {
           </p>
           <For each={groups()}>
             {(group) => (
-              <section>
-                <h2>{formatDay(group.key)}</h2>
-                <ul class="entries">
-                  <For each={group.entries}>
-                    {(entry) => (
-                      <EntryRow
-                        entry={entry}
-                        hops={hops().get(entry.url) ?? []}
-                        selected={selected().has(entry.url)}
-                        onToggle={toggle}
-                      />
-                    )}
-                  </For>
-                </ul>
+              <section class="day">
+                <div class="group-header">
+                  <h2>{formatDay(group.key)}</h2>
+                  <button
+                    type="button"
+                    class="select-group"
+                    title="Selects everything except clean keep-list pages"
+                    onClick={() =>
+                      setSelection(toggleAll(selection(), bulkSelectable(group.entries, rules())))
+                    }
+                  >
+                    Select day
+                  </button>
+                </div>
+                <For each={groupByHour(group.entries)}>
+                  {(hourGroup) => (
+                    <>
+                      <div class="group-header hour">
+                        <h3>{formatHour(hourGroup.hour)}</h3>
+                        <button
+                          type="button"
+                          class="select-group"
+                          title="Selects everything except clean keep-list pages"
+                          onClick={() =>
+                            setSelection(
+                              toggleAll(selection(), bulkSelectable(hourGroup.entries, rules()))
+                            )
+                          }
+                        >
+                          Select hour
+                        </button>
+                      </div>
+                      <ul class="entries">
+                        <For each={hourGroup.entries}>
+                          {(entry) => (
+                            <EntryRow
+                              entry={entry}
+                              hops={hops().get(entry.url) ?? []}
+                              selected={selected().has(entry.url)}
+                              keep={keepStatus(entry.url, rules())}
+                              onToggle={toggle}
+                            />
+                          )}
+                        </For>
+                      </ul>
+                    </>
+                  )}
+                </For>
               </section>
             )}
           </For>

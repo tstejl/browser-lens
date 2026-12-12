@@ -184,3 +184,31 @@ ul.paths {
 ul.paths code {
   word-break: break-all;
 }
+.group-header {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+}
+.group-header.hour h3 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 10px 0 2px;
+}
+button.select-group {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+.badge.tracker {
+  border-color: #bf8700;
+  color: #9a6700;
+}
+.badges {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+}
