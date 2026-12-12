@@ -214,3 +214,26 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   await row.getByText("removed").waitFor();
   expect(await visitCount(hop)).toBe(0);
 }, 45_000);
+
+test("Select day picks everything except clean keep-list pages", async () => {
+  // The keep list from the options test is "re:/middle".
+  const page = await context.newPage();
+  await page.goto(`${base()}/middle-clean`);
+  await page.goto(`${base()}/middle-tracked?utm_source=x`);
+  await page.goto(`${base()}/news?fbclid=1`);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("button.select-group", { hasText: "Select day" }).first().click();
+  await history.locator("#delete").click();
+  await history.locator("#confirm-delete").click();
+
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/news?fbclid=1`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+  expect(await visitCount(`${base()}/middle-tracked?utm_source=x`)).toBe(0);
+  expect(await visitCount(`${base()}/middle-clean`)).toBeGreaterThan(0);
+}, 30_000);

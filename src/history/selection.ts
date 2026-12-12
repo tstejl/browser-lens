@@ -44,3 +44,8 @@ export function toggleAll(current: Selection, items: readonly string[]): Selecti
   }
   return { selected: next, anchor: current.anchor };
 }
+
+/** Adds every item in `items` to the selection. */
+export function selectItems(current: Selection, items: readonly string[]): Selection {
+  return { selected: new Set([...current.selected, ...items]), anchor: current.anchor };
+}

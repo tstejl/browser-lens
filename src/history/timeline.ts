@@ -25,3 +25,21 @@ export function groupByDay(entries: readonly HistoryEntry[]): DayGroup[] {
   }
   return groups;
 }
+
+export interface HourGroup {
+  /** Local hour, 0-23. */
+  readonly hour: number;
+  readonly entries: readonly HistoryEntry[];
+}
+
+/** Splits one day's entries (already newest first) into local hours, newest hour first. */
+export function groupByHour(entries: readonly HistoryEntry[]): HourGroup[] {
+  const groups: { hour: number; entries: HistoryEntry[] }[] = [];
+  for (const entry of entries) {
+    const hour = new Date(entry.lastVisitTime).getHours();
+    const last = groups.at(-1);
+    if (last?.hour === hour) last.entries.push(entry);
+    else groups.push({ hour, entries: [entry] });
+  }
+  return groups;
+}
