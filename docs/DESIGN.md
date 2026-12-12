@@ -126,7 +126,7 @@ Open question Q4: can the picker read the file while the browser holds it? On Wi
 
 ### 5.1 Views
 - **Timeline (default):** visible history by day. Each row can expand to show its hidden hops (badge: "3 hidden hops"). A toggle shows hidden entries inline.
-- **Sessions:** groups by browsing session or chain, e.g. "Amazon: Owala bottle, 14 pages, 9 hidden hops". Delete a whole session in one action. This is the "I'm done shopping" flow.
+- **Sessions:** groups by browsing session or chain, e.g. "Amazon: Owala bottle, 14 pages, 9 hidden hops". Delete a whole session in one action. This is the "I'm done shopping" flow. *(Done: per-site sessions split at 30-minute gaps, labelled by the most visited page, with hidden-hop counts and "Delete…".)*
 - **Domains:** per-domain counts (visible / hidden), last visit, one-click "delete domain incl. hidden".
 - **Hidden only:** everything hidden, grouped by kind (sign-in, tracking or marketing redirect, http→https, embedded page) using simple heuristics: known IdP hosts, `utm_`/`ref_`/`visitId` parameters, scheme upgrade.
 - **Surfaces:** a full-page app (`history.html`, optionally overriding `chrome://history` as an opt-in setting), a popup for quick actions on the current site, and a side panel where supported.
@@ -255,6 +255,8 @@ Real-world run in Brave (Chrome 159, Windows), GitHub sign-out/sign-in with 2FA,
 | Q4 | Can a file picker read the live `History` file (Win/macOS)? | Pick it while the browser runs | Offer "copy the file first" instructions or a tiny helper |
 | Q5 | Does Dia support `webRequest` observe, `sidePanel`, history page override? | Load a test extension in Dia | Degrade gracefully per feature |
 | Q6 | Do re-added visits (`addUrl` for undo) behave acceptably? | Undo a delete, inspect DB | Replace undo with a confirm-only flow |
+
+**Q6 answer (2026-12, Chrome 158):** no. `addUrl` takes only a URL and creates one visible `typed` visit at the current time with no title (typedCount 1). Original times, counts, titles and hidden status are lost, and the URL ranks higher in autocomplete. Undo is therefore not a faithful restore.
 | Q7 | Does `history.search` reliably return exact-URL matches for the shared-hop safety check? | Unit + manual test | Use `getVisits(url)` and check for any non-empty result |
 
 ## 11. Milestones
