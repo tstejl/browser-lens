@@ -1,0 +1,9 @@
+# Hidden history entries matching these are never deleted.
+# One rule per line:
+#   example.com          the domain and all its subdomains
+#   https://a.com/path   any URL starting with this
+#   re:<regex>           any URL matching the regex
+#
+# Addresses you typed yourself are protected automatically
+# (use --include-typed to remove them too).
+

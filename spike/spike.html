@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browser Lens spike</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 16px; max-width: 1400px; }
+  h2 { margin: 24px 0 8px; font-size: 15px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid #ddd; padding: 3px 6px; text-align: left; vertical-align: top; }
+  td.url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; }
+  .yes { color: #1a7f37; font-weight: 600; } .no { color: #cf222e; font-weight: 600; }
+  input[type=text] { width: 60%; }
+  button { margin: 2px 4px 2px 0; }
+  pre { background: #f6f8fa; padding: 8px; max-height: 320px; overflow: auto; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Browser Lens spike (M0)</h1>
+<p>Steps are in <code>spike/README.md</code>. Nothing here leaves your machine.</p>
+
+<h2>Q5 · API support in this browser</h2>
+<div id="support"></div>
+
+<h2>Q1 / Q7 · Recorded redirect chains</h2>
+<p>
+  <button id="refresh">Refresh</button>
+  <button id="probe">Probe hop URLs with history API</button>
+  <button id="clear">Clear spike data</button>
+</p>
+<p>"onVisited fired" = did <code>history.onVisited</code> ever report this hop URL (Q1).
+"getVisits" / "search" = can the API see the hop at all (Q7).</p>
+<table id="hops"><thead><tr>
+  <th>Final page</th><th>Hop URL</th><th>Kind</th><th>onVisited fired</th><th>getVisits</th><th>search exact</th><th></th>
+</tr></thead><tbody></tbody></table>
+
+<h2>Q2 / Q3 · Delete</h2>
+<p>
+  <input type="text" id="url" placeholder="Exact URL to delete with history.deleteUrl">
+  <button id="del">deleteUrl</button>
+  <button id="visits">getVisits</button>
+</p>
+<p>
+  <button id="range">deleteRange: last 15 minutes</button>
+  <button id="probe2">Re-probe hops after delete</button>
+</p>
+<pre id="out"></pre>
+
+<h2>Event log (newest first)</h2>
+<pre id="log"></pre>
+
+<script src="spike.js"></script>
+</body>
+</html>
