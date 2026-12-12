@@ -12,9 +12,10 @@
     "lint": "oxlint . --deny-warnings --report-unused-disable-directives",
     "lint:fix": "oxlint . --fix --deny-warnings --report-unused-disable-directives",
     "typecheck": "bun check --no-script",
-    "test": "bun test test",
-    "check": "bun run format:check && bun run lint && bun run typecheck",
-    "test:e2e": "bun test ./e2e/*.e2e.ts"
+    "test": "bun test test --coverage",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run knip",
+    "test:e2e": "bun test ./e2e/*.e2e.ts",
+    "knip": "knip"
   },
   "dependencies": {
     "@solidjs/web": "2.0.5",
@@ -30,6 +31,7 @@
     "@types/chrome": "0.3.10",
     "@types/sql.js": "1.16.1",
     "fast-check": "4.11.0",
+    "knip": "6.55.0",
     "oxlint": "1.93.0",
     "oxlint-tsgolint": "7.0.2006",
     "typescript": "7.0.2",

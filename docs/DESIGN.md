@@ -286,7 +286,7 @@ Deleting history can't be undone, so a green CI run must mean the code is safe t
 - **Memory and lifetime.**
   - Long-lived pages: open the history page, do N searches, selections and deletes, force GC, and assert that heap size and listener counts stay flat (CDP `HeapProfiler` / `Performance.getMetrics`).
   - Service worker: check that it restarts cleanly mid-chain and that the Ledger stays bounded with retention.
-- **Stricter static gate.**
+- **Stricter static gate.** *(Partly done: knip in `check`; per-file 95% line/function coverage on every unit-tested file; oxlint bans non-null assertions and unnecessary conditions/assertions, enforces exhaustive switches and strict boolean expressions. Mutation testing still open.)*
   - Add unused exports and dependencies (knip) and a coverage floor on `src/ledger`, `src/cascade` and `src/deep-scan`.
   - Ban non-null assertions and unchecked casts at boundaries (Valibot-parse everything from storage, IndexedDB and the History file).
   - Try mutation testing on the deletion core, which shows whether the tests would catch a wrong change.

@@ -1,7 +1,7 @@
 import type { StoredChain } from "../ledger/ledger-db";
 import { retentionFor, type RetentionRule } from "./policy";
 
-export type RetentionSkipReason = "keep-list" | "has-visible-visits" | "recent-visit";
+type RetentionSkipReason = "keep-list" | "has-visible-visits" | "recent-visit";
 
 export interface RetentionLookups {
   readonly isKept: (url: string) => boolean;

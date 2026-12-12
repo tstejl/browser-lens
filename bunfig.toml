@@ -1,0 +1,6 @@
+[test]
+# Per file. Only files a unit test imports are measured (the pure logic under src/).
+coverageThreshold = { lines = 0.95, functions = 0.95 }
+coverageSkipTestFiles = true
+# The build script is exercised by every build and e2e run, not by unit tests.
+coveragePathIgnorePatterns = ["scripts/**"]

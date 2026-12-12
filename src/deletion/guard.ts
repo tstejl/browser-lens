@@ -14,7 +14,7 @@ export type DeletionKind =
   /** Hidden hops removed automatically when their retention ran out. */
   | "retention";
 
-export type RefusalReason = "not-a-url" | "keep-list" | "has-visible-visits";
+type RefusalReason = "not-a-url" | "keep-list" | "has-visible-visits";
 
 export interface DeletionGuard {
   readonly isKept: (url: string) => boolean;
