@@ -1,0 +1,30 @@
+{
+  "name": "browser-lens",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A history manager for Chromium browsers that shows and cleans hidden redirect hops.",
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build-extension.ts",
+    "format": "bun fmt .",
+    "format:check": "bun fmt --check .",
+    "lint": "oxlint . --deny-warnings --report-unused-disable-directives",
+    "lint:fix": "oxlint . --fix --deny-warnings --report-unused-disable-directives",
+    "typecheck": "bun check",
+    "test": "bun test test",
+    "check": "bun run format:check && bun run lint && bun run typecheck",
+    "test:e2e": "bun test ./e2e/*.e2e.ts"
+  },
+  "dependencies": {
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/bun": "1.4.4",
+    "@types/chrome": "0.3.10",
+    "oxlint": "1.93.0",
+    "oxlint-tsgolint": "7.0.2006",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "bun@1.4.4"
+}

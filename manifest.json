@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Browser Lens",
+  "version": "0.0.1",
+  "description": "See and clean the history entries your browser hides, so autocomplete stays tidy.",
+  "minimum_chrome_version": "120",
+  "permissions": ["history", "storage", "unlimitedStorage", "webNavigation", "webRequest"],
+  "host_permissions": ["<all_urls>"],
+  "incognito": "not_allowed",
+  "background": { "service_worker": "background.js", "type": "module" }
+}
