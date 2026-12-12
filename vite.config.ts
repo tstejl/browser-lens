@@ -17,7 +17,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         background: path.join(ROOT, "src", "background.ts"),
-        options: path.join(ROOT, "src", "options", "options.html")
+        options: path.join(ROOT, "src", "options", "options.html"),
+        history: path.join(ROOT, "src", "history", "history.html")
       },
       output: {
         entryFileNames: "[name].js",
