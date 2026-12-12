@@ -281,7 +281,7 @@ Deleting history can't be undone, so a green CI run must mean the code is safe t
   - A hop that has visible visits, or is the final page of another chain, is never deleted.
   - `allHistory` and empty `urls` events behave as documented.
 - **One deletion choke point.** *(Done: src/deletion/, enforced by test/deletion-choke-point.test.ts.)* Every `chrome.history.delete*` call goes through one module that re-checks the plan against the keep list and logs it. A lint rule (or a grep check in CI) forbids calling `chrome.history.delete*` anywhere else.
-- **e2e safety net.** Seed a profile with mixed history (visible, hidden, kept, tracked, shared hops), run each delete flow, and diff the whole History DB before and after: exactly the expected rows may disappear. Run these tests against Chrome and Brave.
+- **e2e safety net.** *(First case done: e2e/history-diff.e2e.ts diffs the real History file around a UI delete and an API delete, with a kept hop and untouched chains.)* Seed a profile with mixed history (visible, hidden, kept, tracked, shared hops), run each delete flow, and diff the whole History DB before and after: exactly the expected rows may disappear. Run these tests against Chrome and Brave.
 - **UI regression.** Playwright screenshot tests of the history, domains, Deep Scan and options pages, light and dark, with fixed data and a frozen clock. Add axe accessibility checks.
 - **Memory and lifetime.**
   - Long-lived pages: open the history page, do N searches, selections and deletes, force GC, and assert that heap size and listener counts stay flat (CDP `HeapProfiler` / `Performance.getMetrics`).
