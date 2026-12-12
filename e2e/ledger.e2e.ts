@@ -55,10 +55,25 @@ async function storedChains(): Promise<unknown[]> {
     () =>
       new Promise<unknown[]>((resolve, reject) => {
         const open = indexedDB.open("browser-lens");
-        open.addEventListener("error", () => {
+        open.addEventListener("error", (event) => {
+          if (open.error?.name === "AbortError") {
+            event.preventDefault();
+            resolve([]);
+            return;
+          }
           reject(open.error ?? new Error("indexedDB.open failed"));
         });
+        // Don't create the database if the extension hasn't yet: that would race Dexie's
+        // own schema upgrade and leave a database without a "chains" store.
+        open.addEventListener("upgradeneeded", () => {
+          open.transaction?.abort();
+        });
         open.addEventListener("success", () => {
+          if (!open.result.objectStoreNames.contains("chains")) {
+            open.result.close();
+            resolve([]);
+            return;
+          }
           const request = open.result.transaction("chains").objectStore("chains").getAll();
           request.addEventListener("success", () => {
             resolve(request.result);
@@ -93,6 +108,7 @@ async function visitCount(url: string): Promise<number> {
 const base = (): string => `http://localhost:${String(server.port)}`;
 
 test("captures a two-hop server redirect chain", async () => {
+  expect(await storedChains()).toEqual([]);
   const page = await context.newPage();
   await page.goto(`${base()}/start`);
   const chains = await waitFor(storedChains, (value) => value.length > 0);
