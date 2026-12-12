@@ -1,0 +1,124 @@
+import { chromium, type BrowserContext, type Worker } from "@playwright/test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { buildExtension } from "../scripts/build-extension";
+
+// Loads the built extension into Chromium and checks that real redirects are captured.
+// Set CHROME_PATH to use an installed Chrome instead of Playwright's Chromium.
+
+let server: ReturnType<typeof Bun.serve>;
+let context: BrowserContext;
+let worker: Worker;
+let profile: string;
+
+beforeAll(async () => {
+  server = Bun.serve({
+    port: 0,
+    fetch(request) {
+      const { pathname } = new URL(request.url);
+      if (pathname === "/start") return Response.redirect("/middle?utm_source=x", 302);
+      if (pathname === "/middle") return Response.redirect("/final", 301);
+      return new Response("<title>final</title>ok", { headers: { "content-type": "text/html" } });
+    }
+  });
+  const extension = await buildExtension();
+  profile = mkdtempSync(path.join(os.tmpdir(), "browser-lens-e2e-"));
+  const executablePath = process.env["CHROME_PATH"];
+  context = await chromium.launchPersistentContext(profile, {
+    headless: true,
+    // Playwright's default headless shell cannot load extensions; "chromium" uses new headless.
+    ...(executablePath === undefined ? { channel: "chromium" } : { executablePath }),
+    args: [
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+      "--no-proxy-server"
+    ]
+  });
+  context.setDefaultTimeout(15_000);
+  worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  // Let the freshly installed service worker finish registering its listeners.
+  await Bun.sleep(1000);
+}, 60_000);
+
+afterAll(async () => {
+  await context.close();
+  await server.stop();
+  rmSync(profile, { recursive: true, force: true });
+});
+
+async function storedChains(): Promise<unknown[]> {
+  return worker.evaluate(
+    () =>
+      new Promise<unknown[]>((resolve, reject) => {
+        const open = indexedDB.open("browser-lens");
+        open.addEventListener("error", () => {
+          reject(open.error ?? new Error("indexedDB.open failed"));
+        });
+        open.addEventListener("success", () => {
+          const request = open.result.transaction("chains").objectStore("chains").getAll();
+          request.addEventListener("success", () => {
+            resolve(request.result);
+            open.result.close();
+          });
+          request.addEventListener("error", () => {
+            reject(request.error ?? new Error("getAll failed"));
+          });
+        });
+      })
+  );
+}
+
+async function waitFor<T>(
+  read: () => Promise<T>,
+  done: (value: T) => boolean,
+  attemptsLeft = 30
+): Promise<T> {
+  const value = await read();
+  if (done(value) || attemptsLeft <= 1) return value;
+  await Bun.sleep(100);
+  return waitFor(read, done, attemptsLeft - 1);
+}
+
+async function visitCount(url: string): Promise<number> {
+  return worker.evaluate(
+    async (target) => (await chrome.history.getVisits({ url: target })).length,
+    url
+  );
+}
+
+const base = (): string => `http://localhost:${String(server.port)}`;
+
+test("captures a two-hop server redirect chain", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  const chains = await waitFor(storedChains, (value) => value.length > 0);
+
+  expect(chains).toMatchObject([
+    {
+      startUrl: `${base()}/start`,
+      finalUrl: `${base()}/final`,
+      hops: [
+        { url: `${base()}/start`, kind: "server" },
+        { url: `${base()}/middle?utm_source=x`, kind: "server" }
+      ]
+    }
+  ]);
+  await page.close();
+}, 30_000);
+
+test("deleting the final page also deletes its hidden hops", async () => {
+  expect(await visitCount(`${base()}/start`)).toBeGreaterThan(0);
+  expect(await visitCount(`${base()}/middle?utm_source=x`)).toBeGreaterThan(0);
+
+  await worker.evaluate((url) => chrome.history.deleteUrl({ url }), `${base()}/final`);
+
+  const remaining = await waitFor(
+    async () =>
+      (await visitCount(`${base()}/start`)) + (await visitCount(`${base()}/middle?utm_source=x`)),
+    (count) => count === 0
+  );
+  expect(remaining).toBe(0);
+  expect(await waitFor(storedChains, (value) => value.length === 0)).toEqual([]);
+}, 30_000);
