@@ -17,19 +17,20 @@
     "test:e2e": "bun test ./e2e/*.e2e.ts"
   },
   "dependencies": {
+    "@solidjs/web": "2.0.5",
     "dexie": "4.4.7",
-    "solid-js": "1.9.20",
+    "solid-js": "2.0.5",
     "valibot": "1.6.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@solidjs/vite-plugin": "3.0.1",
     "@types/bun": "1.4.4",
     "@types/chrome": "0.3.10",
     "oxlint": "1.93.0",
     "oxlint-tsgolint": "7.0.2006",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
-    "vite-plugin-solid": "2.11.17"
+    "vite": "8.4.2"
   },
   "packageManager": "bun@1.4.4"
 }

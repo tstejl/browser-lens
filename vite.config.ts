@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig } from "vite";
-import solid from "vite-plugin-solid";
+import solid from "@solidjs/vite-plugin";
 
 const ROOT = import.meta.dirname;
 

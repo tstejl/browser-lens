@@ -20,7 +20,7 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+    "jsxImportSource": "@solidjs/web"
   },
   "include": [
     "src/**/*.ts",

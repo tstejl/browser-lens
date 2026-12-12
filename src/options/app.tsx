@@ -1,7 +1,7 @@
-import { createMemo, createResource, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import { parseKeepList } from "../keep-list";
 import { openLedger, type CascadeLogEntry } from "../ledger/ledger-db";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from "../settings";
+import { loadSettings, saveSettings, type Settings } from "../settings";
 
 const LOG_LIMIT = 20;
 
@@ -19,17 +19,11 @@ async function recentLog(): Promise<CascadeLogEntry[]> {
   }
 }
 
-export function App() {
-  const [cascadeEnabled, setCascadeEnabled] = createSignal(DEFAULT_SETTINGS.cascadeEnabled);
-  const [keepList, setKeepList] = createSignal(DEFAULT_SETTINGS.keepList);
+function SettingsForm(props: { initial: Settings }) {
+  // Draft state seeded from the stored settings; written back only on Save.
+  const [cascadeEnabled, setCascadeEnabled] = createSignal(() => props.initial.cascadeEnabled);
+  const [keepList, setKeepList] = createSignal(() => props.initial.keepList);
   const [status, setStatus] = createSignal("");
-  const [loaded] = createResource(async () => {
-    const settings = await loadSettings();
-    setCascadeEnabled(settings.cascadeEnabled);
-    setKeepList(settings.keepList);
-    return true;
-  });
-  const [log] = createResource(recentLog);
   const parsed = createMemo(() => parseKeepList(keepList()));
 
   const save = async (): Promise<void> => {
@@ -38,84 +32,103 @@ export function App() {
   };
 
   return (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          id="cascade-enabled"
+          checked={cascadeEnabled()}
+          onChange={(event) => setCascadeEnabled(event.currentTarget.checked)}
+        />{" "}
+        Remove hidden redirect hops when their page is deleted from history
+      </label>
+
+      <h2>Keep list</h2>
+      <p class="hint">
+        Hops matching these rules are never removed. One rule per line: <code>example.com</code>{" "}
+        (domain and subdomains), <code>https://a.com/path</code> (URL prefix),{" "}
+        <code>re:^https://…</code> (regex). Lines starting with <code>#</code> are comments.
+      </p>
+      <textarea
+        id="keep-list"
+        spellcheck={false}
+        value={keepList()}
+        onInput={(event) => setKeepList(event.currentTarget.value)}
+      />
+      <Show when={parsed().errors.length > 0}>
+        <ul class="errors">
+          <For each={parsed().errors}>
+            {(error) => (
+              <li>
+                Line {error.line}: {error.message}
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+      <div class="actions">
+        <button
+          type="button"
+          id="save"
+          disabled={parsed().errors.length > 0}
+          onClick={() => void save()}
+        >
+          Save
+        </button>
+        <span id="status" class="hint">
+          {status()} {parsed().rules.length} rule(s)
+        </span>
+      </div>
+    </>
+  );
+}
+
+function CleanupLog(props: { entries: readonly CascadeLogEntry[] }) {
+  return (
+    <Show when={props.entries.length > 0} fallback={<p class="hint">Nothing removed yet.</p>}>
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Page deleted</th>
+            <th>Hops removed</th>
+            <th>Hops kept</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={props.entries}>
+            {(entry) => (
+              <tr>
+                <td>{new Date(entry.at).toLocaleString()}</td>
+                <td class="url">{entry.removedUrls.join("\n")}</td>
+                <td class="url">{entry.deletedHops.join("\n")}</td>
+                <td class="url">
+                  {entry.skipped.map((item) => `${item.url} (${item.reason})`).join("\n")}
+                </td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </Show>
+  );
+}
+
+export function App() {
+  const settings = createMemo(() => loadSettings());
+  const log = createMemo(() => recentLog());
+
+  return (
     <main>
       <h1>Browser Lens settings</h1>
-      <Show when={loaded()} fallback={<p>Loading…</p>}>
-        <label>
-          <input
-            type="checkbox"
-            id="cascade-enabled"
-            checked={cascadeEnabled()}
-            onChange={(event) => setCascadeEnabled(event.currentTarget.checked)}
-          />{" "}
-          Remove hidden redirect hops when their page is deleted from history
-        </label>
-
-        <h2>Keep list</h2>
-        <p class="hint">
-          Hops matching these rules are never removed. One rule per line: <code>example.com</code>{" "}
-          (domain and subdomains), <code>https://a.com/path</code> (URL prefix),{" "}
-          <code>re:^https://…</code> (regex). Lines starting with <code>#</code> are comments.
-        </p>
-        <textarea
-          id="keep-list"
-          spellcheck={false}
-          value={keepList()}
-          onInput={(event) => setKeepList(event.currentTarget.value)}
-        />
-        <Show when={parsed().errors.length > 0}>
-          <ul class="errors">
-            <For each={parsed().errors}>
-              {(error) => (
-                <li>
-                  Line {error.line}: {error.message}
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-        <div class="actions">
-          <button
-            type="button"
-            id="save"
-            disabled={parsed().errors.length > 0}
-            onClick={() => void save()}
-          >
-            Save
-          </button>
-          <span id="status" class="hint">
-            {status()} {parsed().rules.length} rule(s)
-          </span>
-        </div>
-      </Show>
+      <Loading fallback={<p>Loading…</p>}>
+        <SettingsForm initial={settings()} />
+      </Loading>
 
       <h2>Recent cleanups</h2>
-      <Show when={(log() ?? []).length > 0} fallback={<p class="hint">Nothing removed yet.</p>}>
-        <table>
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Page deleted</th>
-              <th>Hops removed</th>
-              <th>Hops kept</th>
-            </tr>
-          </thead>
-          <tbody>
-            <For each={log()}>
-              {(entry) => (
-                <tr>
-                  <td>{new Date(entry.at).toLocaleString()}</td>
-                  <td class="url">{entry.removedUrls.join("\n")}</td>
-                  <td class="url">{entry.deletedHops.join("\n")}</td>
-                  <td class="url">
-                    {entry.skipped.map((item) => `${item.url} (${item.reason})`).join("\n")}
-                  </td>
-                </tr>
-              )}
-            </For>
-          </tbody>
-        </table>
-      </Show>
+      <Loading fallback={<p class="hint">Loading…</p>}>
+        <CleanupLog entries={log()} />
+      </Loading>
     </main>
   );
 }
