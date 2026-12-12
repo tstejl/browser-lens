@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import { parseKeepList } from "../keep-list";
 import { openLedger, type CascadeLogEntry } from "../ledger/ledger-db";
+import { parseRetention } from "../retention/policy";
 import { loadSettings, saveSettings, type Settings } from "../settings";
 
 const LOG_LIMIT = 20;
@@ -23,12 +24,30 @@ function SettingsForm(props: { initial: Settings }) {
   // Draft state seeded from the stored settings; written back only on Save.
   const [cascadeEnabled, setCascadeEnabled] = createSignal(() => props.initial.cascadeEnabled);
   const [keepList, setKeepList] = createSignal(() => props.initial.keepList);
+  const [retentionEnabled, setRetentionEnabled] = createSignal(
+    () => props.initial.retentionEnabled
+  );
+  const [retentionRules, setRetentionRules] = createSignal(() => props.initial.retentionRules);
   const [status, setStatus] = createSignal("");
   const parsed = createMemo(() => parseKeepList(keepList()));
+  const retention = createMemo(() => parseRetention(retentionRules()));
+  const hasErrors = (): boolean => parsed().errors.length > 0 || retention().errors.length > 0;
 
   const save = async (): Promise<void> => {
-    await saveSettings({ cascadeEnabled: cascadeEnabled(), keepList: keepList() });
+    await saveSettings({
+      cascadeEnabled: cascadeEnabled(),
+      keepList: keepList(),
+      retentionEnabled: retentionEnabled(),
+      retentionRules: retentionRules()
+    });
     setStatus(`Saved at ${new Date().toLocaleTimeString()}`);
+  };
+
+  const runNow = async (): Promise<void> => {
+    await save();
+    setStatus("Running cleanup…");
+    const answer: unknown = await chrome.runtime.sendMessage("run-retention");
+    setStatus(answer === "done" ? "Cleanup finished. Reload to see the log." : "Cleanup failed.");
   };
 
   return (
@@ -66,14 +85,54 @@ function SettingsForm(props: { initial: Settings }) {
           </For>
         </ul>
       </Show>
+      <h2>Retention</h2>
+      <label>
+        <input
+          type="checkbox"
+          id="retention-enabled"
+          checked={retentionEnabled()}
+          onChange={(event) => setRetentionEnabled(event.currentTarget.checked)}
+        />{" "}
+        Delete hidden redirect hops automatically after a while
+      </label>
+      <p class="hint">
+        One rule per line: <code>* 7d</code> (every hop after 7 days) or{" "}
+        <code>accounts.google.com 1h</code> (that domain and its subdomains after 1 hour). Units are{" "}
+        <code>m</code>, <code>h</code> and <code>d</code>; the most specific domain wins. A hop is
+        only deleted if every visit to it is older than its rule, it isn't on the keep list, and it
+        has no visits the history page shows. Runs every 15 minutes, only for hops recorded since
+        install.
+      </p>
+      <textarea
+        id="retention-rules"
+        spellcheck={false}
+        placeholder={"* 7d\naccounts.google.com 1h"}
+        value={retentionRules()}
+        onInput={(event) => setRetentionRules(event.currentTarget.value)}
+      />
+      <Show when={retention().errors.length > 0}>
+        <ul class="errors" id="retention-errors">
+          <For each={retention().errors}>
+            {(error) => (
+              <li>
+                Line {error.line}: {error.message}
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+
       <div class="actions">
+        <button type="button" id="save" disabled={hasErrors()} onClick={() => void save()}>
+          Save
+        </button>
         <button
           type="button"
-          id="save"
-          disabled={parsed().errors.length > 0}
-          onClick={() => void save()}
+          id="run-retention"
+          disabled={hasErrors() || !retentionEnabled()}
+          onClick={() => void runNow()}
         >
-          Save
+          Save and run retention now
         </button>
         <span id="status" class="hint">
           {status()} {parsed().rules.length} rule(s)
@@ -100,7 +159,9 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }) {
             {(entry) => (
               <tr>
                 <td>{new Date(entry.at).toLocaleString()}</td>
-                <td class="url">{entry.removedUrls.join("\n")}</td>
+                <td class="url">
+                  {entry.trigger === "retention" ? "(retention)" : entry.removedUrls.join("\n")}
+                </td>
                 <td class="url">{entry.deletedHops.join("\n")}</td>
                 <td class="url">
                   {entry.skipped.map((item) => `${item.url} (${item.reason})`).join("\n")}

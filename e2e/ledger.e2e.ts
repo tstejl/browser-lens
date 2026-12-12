@@ -265,3 +265,35 @@ test("the Domains tab deletes a whole domain with its hidden hops", async () => 
     )
   ).toBe(0);
 }, 30_000);
+
+test("retention deletes old hops but keeps the page they led to", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/start`);
+  await waitFor(storedChains, (value) => value.length > 0);
+  expect(await visitCount(`${base()}/start`)).toBeGreaterThan(0);
+
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options/options.html`);
+  await options.locator("#retention-rules").fill("bad line");
+  expect(await options.locator("#retention-errors").innerText()).toContain("Line 1");
+  expect(await options.locator("#save").isDisabled()).toBe(true);
+
+  // 0m: every recorded hop is already past its retention.
+  await options.locator("#retention-rules").fill("* 0m");
+  await options.locator("#retention-enabled").check();
+  await options.locator("#run-retention").click();
+  await options.locator("#status").getByText("Cleanup finished").waitFor();
+
+  expect(
+    await waitFor(
+      () => visitCount(`${base()}/start`),
+      (count) => count === 0
+    )
+  ).toBe(0);
+  expect(await visitCount(`${base()}/final`)).toBeGreaterThan(0);
+  // The keep list from the earlier test still protects /middle.
+  expect(await visitCount(`${base()}/middle?utm_source=x`)).toBeGreaterThan(0);
+
+  await options.reload();
+  expect(await options.locator("table").innerText()).toContain("(retention)");
+}, 30_000);

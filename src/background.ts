@@ -1,5 +1,5 @@
 import { planCascade } from "./cascade/plan";
-import { cascadeLookups } from "./cascade/lookups";
+import { cascadeLookups, hasVisibleVisits } from "./cascade/lookups";
 import { deleteFromHistory } from "./deletion/delete-from-history";
 import {
   EMPTY_TAB_STATE,
@@ -7,8 +7,11 @@ import {
   type CompletedChain,
   type NavigationEvent
 } from "./ledger/chain-tracker";
-import { addChain, openLedger } from "./ledger/ledger-db";
+import { addChain, openLedger, removeHops } from "./ledger/ledger-db";
 import { parseTabState } from "./ledger/tab-state-schema";
+import { isKept } from "./keep-list";
+import { planRetention } from "./retention/plan";
+import { parseRetention } from "./retention/policy";
 import { loadKeepRules, loadSettings } from "./settings";
 
 // M1: capture redirect chains into the Ledger and cascade history deletions to their
@@ -57,11 +60,71 @@ async function cascade(removedUrls: readonly string[]): Promise<void> {
   const result = await deleteFromHistory(plan.deleteUrls, "cascade-hop", lookups);
   await db.log.add({
     at: Date.now(),
+    trigger: "cascade",
     removedUrls: [...removedUrls],
     deletedHops: [...result.allowed],
     skipped: [...plan.skipped, ...result.refused]
   });
 }
+
+/** Deletes Ledger hops whose retention ran out (DESIGN §5.5). Off unless enabled. */
+async function runRetention(): Promise<void> {
+  const settings = await loadSettings();
+  if (!settings.retentionEnabled) return;
+  const policy = parseRetention(settings.retentionRules);
+  // Never act on a partly invalid rule set: the options page refuses to save one, so this
+  // only happens if storage was changed by something else.
+  if (policy.errors.length > 0 || policy.rules.length === 0) return;
+  const rules = await loadKeepRules();
+  const guard = { isKept: (url: string) => isKept(url, rules), hasVisibleVisits };
+  const plan = await planRetention(Date.now(), await db.chains.toArray(), policy.rules, {
+    ...guard,
+    latestVisit: async (url) => {
+      const visits = await chrome.history.getVisits({ url });
+      const times = visits.map((visit) => visit.visitTime ?? 0);
+      return times.length === 0 ? null : Math.max(...times);
+    }
+  });
+  if (plan.deleteUrls.length === 0) return;
+  // Take the hops out of the Ledger first, so the onVisitRemoved events our deletions
+  // cause find nothing to cascade.
+  await removeHops(db, plan.deleteUrls);
+  const result = await deleteFromHistory(plan.deleteUrls, "retention", guard);
+  await db.log.add({
+    at: Date.now(),
+    trigger: "retention",
+    removedUrls: [],
+    deletedHops: [...result.allowed],
+    skipped: [...plan.skipped, ...result.refused]
+  });
+}
+
+const RETENTION_ALARM = "retention";
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.alarms.create(RETENTION_ALARM, { periodInMinutes: 15 }).catch((error: unknown) => {
+    console.error("[browser-lens]", error);
+  });
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === RETENTION_ALARM) enqueue(runRetention);
+});
+
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  // Only the extension's own pages can ask; content scripts don't exist here.
+  if (sender.id !== chrome.runtime.id || message !== "run-retention") return false;
+  enqueue(async () => {
+    try {
+      await runRetention();
+      sendResponse("done");
+    } catch (error: unknown) {
+      sendResponse("failed");
+      throw error;
+    }
+  });
+  return true;
+});
 
 chrome.webNavigation.onBeforeNavigate.addListener((details) => {
   if (details.frameId !== 0) return;

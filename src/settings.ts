@@ -3,12 +3,19 @@ import { parseKeepList, type KeepRule } from "./keep-list";
 
 const SettingsSchema = v.object({
   cascadeEnabled: v.optional(v.boolean(), true),
-  keepList: v.optional(v.string(), "")
+  keepList: v.optional(v.string(), ""),
+  retentionEnabled: v.optional(v.boolean(), false),
+  retentionRules: v.optional(v.string(), "")
 });
 
 export type Settings = v.InferOutput<typeof SettingsSchema>;
 
-export const DEFAULT_SETTINGS: Settings = { cascadeEnabled: true, keepList: "" };
+export const DEFAULT_SETTINGS: Settings = {
+  cascadeEnabled: true,
+  keepList: "",
+  retentionEnabled: false,
+  retentionRules: ""
+};
 
 export function parseSettings(value: unknown): Settings {
   const result = v.safeParse(SettingsSchema, value ?? {});
