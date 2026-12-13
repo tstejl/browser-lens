@@ -28,3 +28,11 @@ function middle(text: string, max: number): string {
   const tail = max - 1 - head;
   return `${text.slice(0, head)}\u2026${text.slice(text.length - tail)}`;
 }
+
+/**
+ * Splits a URL (or part of one) after each "/", "?", "&", "=", "#" and ".", so it can wrap at
+ * those points instead of in the middle of a word. Joining the pieces gives the text back.
+ */
+export function urlPieces(text: string): string[] {
+  return text.match(/[^/?&=#.]*(?:[/?&=#.]+|$)/gu)?.filter((piece) => piece !== "") ?? [];
+}

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
 import { deleteFromHistory } from "../deletion/delete-from-history";
 import type { KeepRule } from "../keep-list";
@@ -12,10 +12,21 @@ import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui
 import { keepStatus } from "./bulk";
 import { confirmText } from "./confirm-text";
 import { createHiddenHopCount } from "./hidden-hops";
-import { dayKey, hourCounts, keyToDate, nextDay, previousDay, relativeDay } from "./days";
+import {
+  dayKey,
+  hourCounts,
+  hoursThatFit,
+  hourWindowStart,
+  keyToDate,
+  MIN_HOURS,
+  nextDay,
+  previousDay,
+  relativeDay
+} from "./days";
 import { ALL_KINDS, KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
+import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 import { groupByDay, groupByHour } from "./timeline";
 import { trackerParams } from "./trackers";
@@ -67,8 +78,17 @@ function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckS
   return hits === urls.length ? "all" : "some";
 }
 
+/** Where the sticky bar ends; it is taller when it wraps onto two lines on narrow windows. */
+function stickyBottom(): number {
+  return document.querySelector("#sticky-bar")?.getBoundingClientRect().bottom ?? 0;
+}
+
+/** Scrolls an element to just below the sticky bar. */
 function scrollToId(id: string): void {
-  document.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "start" });
+  const target = document.querySelector(`#${CSS.escape(id)}`);
+  if (target === null) return;
+  const top = target.getBoundingClientRect().top + window.scrollY - stickyBottom() - 8;
+  window.scrollTo({ top });
 }
 
 const iconButton =
@@ -117,9 +137,9 @@ function Row(props: {
           >
             {name()}
           </a>
-          <div class="text-xs break-all">
-            <span class="text-muted">{url().host}</span>
-            <span class="text-faint">{url().rest}</span>
+          <div class="text-xs">
+            <UrlText class="text-muted" text={url().host} />
+            <UrlText class="text-faint" text={url().rest} />
           </div>
           <Show when={props.hops.length > 0}>
             <button
@@ -134,8 +154,8 @@ function Row(props: {
           </Show>
         </div>
         {/* Marks describe the page; on hover or focus the row's actions take their place. */}
-        <div class="grid shrink-0 justify-items-end pt-px text-xs text-muted">
-          <div class="marks col-start-1 row-start-1 flex items-center gap-3 transition-opacity duration-150 ease-out group-focus-within:opacity-0 group-hover:opacity-0">
+        <div class="relative shrink-0 pt-px text-xs text-muted">
+          <div class="marks flex items-center gap-3 transition-opacity duration-150 ease-out group-focus-within:opacity-0 group-hover:opacity-0">
             <Show when={trackers().length > 0}>
               <span class="inline-flex items-center gap-1" title="Tracking parameters">
                 <Icon name="tag" size={14} class="text-tracker" />
@@ -149,7 +169,13 @@ function Row(props: {
               </span>
             </Show>
           </div>
-          <div class="row-actions col-start-1 row-start-1 flex items-center gap-1.5 opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100">
+          {/* Laid over the end of the row, so the actions never take width from the title. */}
+          <div
+            class={[
+              "row-actions pointer-events-none absolute top-0 right-0 flex items-center gap-1.5 rounded-chip pl-3 opacity-0 transition-opacity duration-150 ease-out group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
+              props.selected ? "bg-sel" : "bg-line"
+            ]}
+          >
             <button
               type="button"
               class="same-site inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
@@ -178,9 +204,9 @@ function Row(props: {
         <ul class="hop-list mt-2 ml-22 flex flex-col gap-1 text-xs">
           <For each={props.hops}>
             {(hop) => (
-              <li class="flex gap-2 break-all text-muted">
+              <li class="flex gap-2 text-muted">
                 <span class="w-16 shrink-0 text-faint">{hop.kind}</span>
-                {hop.url}
+                <UrlText class="min-w-0" text={hop.url} />
               </li>
             )}
           </For>
@@ -190,43 +216,90 @@ function Row(props: {
   );
 }
 
-/** A small chart of pages per hour for one day, newest hour first. Click a bar to jump there. */
+/** An hour as two digits, for the ends of the hour chart. */
+function two(hour: number | undefined): string {
+  return String(hour ?? 0).padStart(2, "0");
+}
+
+/** Pixels per bar of the hour chart: the bar and the gap after it. */
+const BAR_PITCH = 16;
+
+/**
+ * A small chart of pages per hour for one day, newest hour first. It shows as many hours as fit
+ * (4 to 12) so every bar stays wide enough to click, and follows the hour in view. Click a bar
+ * to jump to that hour.
+ */
 function HourStrip(props: {
   counts: readonly number[];
+  /** The hour at the top of the feed, or null before scrolling. */
+  anchor: number | null;
   onPick: (hour: number) => void;
 }): JSX.Element {
+  const [size, setSize] = createSignal(MIN_HOURS);
+  const [start, setStart] = createSignal<number | null>(null);
+  const newest = (): number => {
+    for (let hour = 23; hour >= 0; hour -= 1) if ((props.counts[hour] ?? 0) > 0) return hour;
+    return 23;
+  };
+  createEffect(
+    () => hourWindowStart(size(), props.anchor ?? newest(), untrack(start)),
+    (value) => {
+      setStart(value);
+    }
+  );
+  const hours = createMemo(() => {
+    const top = start() ?? 23;
+    return Array.from({ length: size() }, (_, index) => top - index);
+  });
   const max = (): number => Math.max(1, ...props.counts);
-  const hours = Array.from({ length: 24 }, (_, index) => 23 - index);
+  let area: HTMLDivElement | undefined;
+  onSettled(() => {
+    const observer = new ResizeObserver(([item]) => {
+      if (item !== undefined) setSize(hoursThatFit(item.contentRect.width, BAR_PITCH));
+    });
+    if (area !== undefined) observer.observe(area);
+    return () => observer.disconnect();
+  });
   return (
-    <div class="flex shrink-0 items-center gap-2 text-xs text-faint tabular-nums">
-      <span>23</span>
-      <div class="flex h-7 items-end gap-0.5" role="list" aria-label="Pages per hour, newest first">
-        <For each={hours}>
-          {(hour) => {
-            const count = (): number => props.counts[hour] ?? 0;
-            const label = (): string => `${hourLabel(hour)}, ${plural(count(), "page")}`;
-            return (
-              <button
-                type="button"
-                role="listitem"
-                class="group flex h-full w-1.5 items-end disabled:cursor-default"
-                disabled={count() === 0}
-                aria-label={label()}
-                title={label()}
-                onClick={() => props.onPick(hour)}
-              >
-                <span
-                  class="w-full rounded-t-chip bg-bar transition-colors duration-150 ease-out group-enabled:group-hover:bg-accent"
-                  style={{
-                    height: `${String(Math.max(count() === 0 ? 8 : 20, (count() / max()) * 100))}%`
-                  }}
-                />
-              </button>
-            );
-          }}
-        </For>
+    <div class="flex min-w-0 flex-1 items-center gap-2 text-xs text-faint tabular-nums">
+      <span class="w-5 shrink-0 text-right">{two(hours()[0])}</span>
+      <div ref={(el) => (area = el)} class="min-w-0 flex-1">
+        <div
+          id="hour-strip"
+          class="flex h-7 items-end gap-1"
+          role="list"
+          aria-label="Pages per hour, newest first"
+        >
+          <For each={hours()}>
+            {(hour) => {
+              const count = (): number => props.counts[hour] ?? 0;
+              const label = (): string => `${hourLabel(hour)}, ${plural(count(), "page")}`;
+              return (
+                <button
+                  type="button"
+                  role="listitem"
+                  class="group flex h-full w-3 items-end disabled:cursor-default"
+                  disabled={count() === 0}
+                  aria-label={label()}
+                  title={label()}
+                  onClick={() => props.onPick(hour)}
+                >
+                  <span
+                    class={[
+                      "w-full rounded-t-chip transition-colors duration-150 ease-out group-enabled:group-hover:bg-accent",
+                      hour === props.anchor ? "bg-muted" : "bg-bar"
+                    ]}
+                    style={{
+                      height: `${String(Math.max(count() === 0 ? 8 : 20, (count() / max()) * 100))}%`
+                    }}
+                  />
+                </button>
+              );
+            }}
+          </For>
+        </div>
       </div>
-      <span>00</span>
+      <span class="w-5 shrink-0">{two(hours().at(-1))}</span>
     </div>
   );
 }
@@ -256,6 +329,7 @@ export function HistoryView(props: {
   const [skippedKept, setSkippedKept] = createSignal<ReadonlySet<string>>(new Set());
   const [shown, setShown] = createSignal(DAYS_PER_BATCH);
   const [dayInView, setDayInView] = createSignal<string | null>(null);
+  const [hourInView, setHourInView] = createSignal<number | null>(null);
   // Rows deleted here leave at once; the list reloads from the browser a moment later.
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const selected = (): ReadonlySet<string> => selection().selected;
@@ -414,12 +488,23 @@ export function HistoryView(props: {
 
   let feedEnd: HTMLDivElement | undefined;
   const trackDayInView = (): void => {
+    const line = stickyBottom() + 8;
     let inView: string | null = null;
     for (const section of document.querySelectorAll<HTMLElement>("[data-day]")) {
-      if (section.getBoundingClientRect().top > 96) break;
+      if (section.getBoundingClientRect().top > line) break;
       inView = section.dataset["day"] ?? null;
     }
+    let hour: number | null = null;
+    if (inView !== null) {
+      for (const section of document.querySelectorAll<HTMLElement>(
+        `[data-day="${inView}"] [data-hour]`
+      )) {
+        if (section.getBoundingClientRect().top > line) break;
+        hour = Number(section.dataset["hour"]);
+      }
+    }
     setDayInView(inView);
+    setHourInView(hour);
   };
   let frame = 0;
   const onScroll = (): void => {
@@ -458,53 +543,56 @@ export function HistoryView(props: {
             </span>
           }
         >
-          <button
-            type="button"
-            id="previous-day"
-            class={iconButton}
-            aria-label="Previous day"
-            disabled={prev() === null}
-            onClick={() => {
-              const key = prev();
-              if (key !== null) jumpTo(key);
-            }}
-          >
-            <Icon name="left" />
-          </button>
-          <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
-            <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
-            <span id="day-title" class="font-semibold">
-              {dayTitle(current())}
-            </span>
-            <input
-              type="date"
-              id="pick-day"
-              aria-label="Go to a day"
-              class="absolute inset-0 cursor-pointer opacity-0"
-              max={dayKey(Date.now())}
-              value={current()}
-              onChange={(event) => {
-                if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
+          <div class="flex min-w-0 flex-1 grow-3 basis-110 items-center gap-3">
+            <button
+              type="button"
+              id="previous-day"
+              class={iconButton}
+              aria-label="Previous day"
+              disabled={prev() === null}
+              onClick={() => {
+                const key = prev();
+                if (key !== null) jumpTo(key);
               }}
+            >
+              <Icon name="left" />
+            </button>
+            <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
+              <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
+              <span id="day-title" class="font-semibold">
+                {dayTitle(current())}
+              </span>
+              <input
+                type="date"
+                id="pick-day"
+                aria-label="Go to a day"
+                class="absolute inset-0 cursor-pointer opacity-0"
+                max={dayKey(Date.now())}
+                value={current()}
+                onChange={(event) => {
+                  if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              id="next-day"
+              class={iconButton}
+              aria-label="Next day"
+              disabled={next() === null}
+              onClick={() => {
+                const key = next();
+                if (key !== null) jumpTo(key);
+              }}
+            >
+              <Icon name="right" />
+            </button>
+            <HourStrip
+              counts={hourCounts(currentEntries())}
+              anchor={dayInView() === null ? null : hourInView()}
+              onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
             />
-          </label>
-          <button
-            type="button"
-            id="next-day"
-            class={iconButton}
-            aria-label="Next day"
-            disabled={next() === null}
-            onClick={() => {
-              const key = next();
-              if (key !== null) jumpTo(key);
-            }}
-          >
-            <Icon name="right" />
-          </button>
-          <HourStrip
-            counts={hourCounts(currentEntries())}
-            onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
-          />
+          </div>
         </Show>
         <SelectionBar
           count={selected().size}
@@ -530,11 +618,7 @@ export function HistoryView(props: {
           {(day) => {
             const urls = (): readonly string[] => pick(day.entries, ALL_KINDS).urls;
             return (
-              <section
-                id={`day-${day.key}`}
-                data-day={day.key}
-                class="flex scroll-mt-20 flex-col gap-3"
-              >
+              <section id={`day-${day.key}`} data-day={day.key} class="flex flex-col gap-3">
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
                     label={dayTitle(day.key)}
@@ -560,7 +644,8 @@ export function HistoryView(props: {
                     return (
                       <section
                         id={`hour-${day.key}-${String(hour.hour)}`}
-                        class="scroll-mt-20 rounded-panel border border-border bg-surface p-2"
+                        data-hour={hour.hour}
+                        class="rounded-panel border border-border bg-surface p-2"
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
                           <TriCheckbox

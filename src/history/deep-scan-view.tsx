@@ -14,6 +14,7 @@ import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
+import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 
 const PAGE_SIZE = 500;
@@ -35,19 +36,20 @@ function loadSql(): Promise<SqlJsStatic> {
   return sqlPromise;
 }
 
-type Protection = "Kept" | "Typed" | "Also in history" | null;
+type Protection = "kept" | "typed" | "visible" | null;
 
 function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protection {
-  if (isKept(entry.url, rules)) return "Kept";
-  if (entry.typedCount > 0) return "Typed";
-  if (entry.visibleVisits > 0) return "Also in history";
+  if (isKept(entry.url, rules)) return "kept";
+  if (entry.typedCount > 0) return "typed";
+  if (entry.visibleVisits > 0) return "visible";
   return null;
 }
 
-const PROTECTION_HINT: Record<Exclude<Protection, null>, string> = {
-  Kept: "On your keep list, so it can't be selected",
-  Typed: "You typed this address, so Select all leaves it out",
-  "Also in history": "Also has visits in your normal history, so Select all leaves it out"
+/** Why Select all leaves an entry out, in a plain sentence under its address. */
+const PROTECTION_TEXT: Record<Exclude<Protection, null>, string> = {
+  kept: "On your keep list, so Select all skips it",
+  typed: "You typed this address yourself, so Select all skips it",
+  visible: "Also in your normal history, so Select all skips it"
 };
 
 const REASON_LABEL: Record<HiddenEntry["reasons"][number], string> = {
@@ -357,7 +359,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           type="checkbox"
                           aria-label="Select"
                           class="mt-1 size-4 accent-accent"
-                          disabled={protection() === "Kept"}
+                          disabled={protection() === "kept"}
                           checked={isSelected()}
                           onClick={(event) =>
                             setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))
@@ -367,23 +369,35 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           {formatWhen(entry.lastHiddenVisit)}
                         </span>
                         <div class="min-w-0 flex-1">
-                          <div class="break-all">
-                            <span class="font-medium">{url.host}</span>
-                            <span class="text-muted">{url.rest}</span>
+                          <div>
+                            <UrlText class="font-medium" text={url.host} />
+                            <UrlText class="text-muted" text={url.rest} />
                           </div>
                           <Show when={entry.ledTo[0]}>
                             {(first) => (
                               <div class="mt-0.5 flex items-center gap-1 text-xs text-muted">
                                 <Icon name="hop" size={13} class="text-hop" />
-                                <span class="break-all">
-                                  Led to {shortUrl(first()).host}
-                                  {shortUrl(first()).rest}
+                                <span class="min-w-0">
+                                  Led to{" "}
+                                  <UrlText
+                                    text={`${shortUrl(first()).host}${shortUrl(first()).rest}`}
+                                  />
                                 </span>
                                 <Show when={entry.ledTo.length > 1}>
                                   <span class="text-faint">
                                     and {String(entry.ledTo.length - 1)} more
                                   </span>
                                 </Show>
+                              </div>
+                            )}
+                          </Show>
+                          <Show when={protection()}>
+                            {(kind) => (
+                              <div class="protection mt-0.5 flex items-center gap-1 text-xs text-muted">
+                                <Show when={kind() === "kept"}>
+                                  <Icon name="pin" size={13} class="text-keep" />
+                                </Show>
+                                {PROTECTION_TEXT[kind()]}
                               </div>
                             )}
                           </Show>
@@ -396,20 +410,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
                               </span>
                             )}
                           </For>
-                          <span class="tabular-nums">{plural(entry.hiddenVisits, "visit")}</span>
-                          <Show when={protection()}>
-                            {(kind) => (
-                              <span
-                                class="inline-flex items-center gap-1"
-                                title={PROTECTION_HINT[kind()]}
-                              >
-                                <Show when={kind() === "Kept"}>
-                                  <Icon name="pin" size={14} class="text-keep" />
-                                </Show>
-                                {kind()}
-                              </span>
-                            )}
-                          </Show>
+                          <span class="w-14 text-right tabular-nums">
+                            {plural(entry.hiddenVisits, "visit")}
+                          </span>
                         </div>
                       </li>
                     );
