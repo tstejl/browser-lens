@@ -1,12 +1,13 @@
 import path from "node:path";
 import { defineConfig } from "vite";
 import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 
 const ROOT = import.meta.dirname;
 
 export default defineConfig({
   root: path.join(ROOT, "src"),
-  plugins: [solid()],
+  plugins: [solid(), tailwindcss()],
   build: {
     outDir: path.join(ROOT, "dist", "extension"),
     emptyOutDir: true,

@@ -13,12 +13,14 @@
     "lint:fix": "oxlint . --fix --deny-warnings --report-unused-disable-directives",
     "typecheck": "bun check --no-script",
     "test": "bun test test --coverage",
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run knip",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run lint:design && bun run knip",
     "test:e2e": "bun test ./e2e/*.e2e.ts",
     "knip": "knip",
+    "lint:design": "bun scripts/design-lint.ts",
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
     "@solidjs/web": "2.0.5",
     "dexie": "4.4.7",
     "solid-js": "2.0.5",
@@ -29,6 +31,7 @@
     "@playwright/test": "1.63.0",
     "@solidjs/vite-plugin": "3.0.1",
     "@stryker-mutator/core": "10.1.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/bun": "1.4.4",
     "@types/chrome": "0.3.10",
     "@types/sql.js": "1.16.1",
@@ -36,6 +39,7 @@
     "knip": "6.55.0",
     "oxlint": "1.93.0",
     "oxlint-tsgolint": "7.0.2006",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   },
