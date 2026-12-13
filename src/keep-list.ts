@@ -145,6 +145,25 @@ export function addLine(source: string, line: string): string {
   return trimmed === "" ? line : `${trimmed}\n${line}`;
 }
 
+/** The keep list with the given 1-based line replaced. Other lines stay as they are. */
+export function replaceLine(source: string, line: number, text: string): string {
+  return source
+    .split(/\r?\n/)
+    .map((current, index) => (index === line - 1 ? text : current))
+    .join("\n");
+}
+
+/**
+ * The same address with "www." added to or removed from its host, for a rule that matches
+ * nothing because of that one difference. Null when the value is not an http(s) address.
+ */
+export function wwwVariant(value: string): string | null {
+  const match = /^(https?:\/\/)(www\.)?([^/?#]+)(.*)$/iu.exec(value.trim());
+  if (match === null) return null;
+  const [, scheme = "", www, host = "", rest = ""] = match;
+  return `${scheme}${www === undefined ? "www." : ""}${host}${rest}`;
+}
+
 /** The keep list without the given 1-based line. Other lines, comments included, stay as they are. */
 export function removeLine(source: string, line: number): string {
   return source

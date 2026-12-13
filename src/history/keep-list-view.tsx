@@ -1,14 +1,17 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import {
   addLine,
   isKept,
   keepListLines,
   parseKeepList,
   removeLine,
+  replaceLine,
   ruleLine,
+  wwwVariant,
   type RuleType
 } from "../keep-list";
+import { Icon } from "../ui/icons";
 import type { HistoryEntry } from "./query";
 import { shortUrl } from "./short-url";
 
@@ -56,163 +59,304 @@ function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 const button =
-  "inline-flex h-9 shrink-0 items-center justify-center rounded-control px-3 transition-colors duration-150 ease-out";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 transition-colors duration-150 ease-out";
+const quiet = `${button} h-8 border border-border text-sm hover:bg-sel`;
+
+function keeps(entries: readonly HistoryEntry[], line: string): HistoryEntry[] {
+  const rules = parseKeepList(line).rules;
+  return entries.filter((entry) => isKept(entry.url, rules));
+}
+
+/**
+ * The form that adds a rule or changes one: the four rule types as cards, the value, and a
+ * live preview of the history pages it would keep.
+ */
+function RuleEditor(props: {
+  type: RuleType;
+  value: string;
+  entries: readonly HistoryEntry[];
+  /** "add" for a new rule, "edit" to change an existing one. */
+  mode: "add" | "edit";
+  onSubmit: (line: string) => Promise<void>;
+  onCancel: () => void;
+}): JSX.Element {
+  // Seeded once; the props only give the starting point.
+  const [type, setType] = createSignal<RuleType>(untrack(() => props.type));
+  const [draft, setDraft] = createSignal(untrack(() => props.value));
+  const candidate = createMemo(() => ruleLine(type(), draft()));
+  const current = (): (typeof TYPES)[number] | undefined =>
+    TYPES.find((item) => item.type === type());
+  const preview = createMemo(() => {
+    const result = candidate();
+    return result.ok ? keeps(props.entries, result.line) : [];
+  });
+  /** When an address rule matches nothing, the www or non-www address that would match. */
+  const nearMiss = createMemo(() => {
+    if (type() !== "exact" && type() !== "starts-with") return null;
+    if (!candidate().ok || preview().length > 0) return null;
+    const variant = wwwVariant(draft());
+    if (variant === null) return null;
+    const result = ruleLine(type(), variant);
+    if (!result.ok) return null;
+    const count = keeps(props.entries, result.line).length;
+    return count === 0 ? null : { variant, count };
+  });
+
+  const submit = async (event: SubmitEvent): Promise<void> => {
+    event.preventDefault();
+    const result = candidate();
+    if (result.ok) await props.onSubmit(result.line);
+  };
+
+  return (
+    <form
+      class="rule-editor m-1 flex flex-col gap-3 rounded-row border border-border bg-raised p-4"
+      onSubmit={(event) => void submit(event)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") props.onCancel();
+      }}
+    >
+      <div role="radiogroup" aria-label="Rule type" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <For each={TYPES}>
+          {(item) => (
+            <button
+              type="button"
+              role="radio"
+              id={`rule-${item.type}`}
+              aria-checked={type() === item.type ? "true" : "false"}
+              class={[
+                "flex flex-col gap-1 rounded-control border p-3 text-left transition-colors duration-150 ease-out",
+                type() === item.type ? "border-fg bg-bg" : "border-border hover:bg-sel"
+              ]}
+              onClick={() => setType(item.type)}
+            >
+              <span class="font-medium">{item.label}</span>
+              <span class="text-xs text-muted">{item.explains}</span>
+            </button>
+          )}
+        </For>
+      </div>
+      <input
+        id="rule-value"
+        aria-label={`${current()?.label ?? "Rule"} rule`}
+        spellcheck={false}
+        autofocus
+        placeholder={current()?.placeholder}
+        class="h-9 min-w-0 rounded-control border border-border bg-bg px-3 font-mono text-sm outline-none placeholder:text-faint focus:border-accent"
+        value={draft()}
+        onInput={(event) => setDraft(event.currentTarget.value)}
+      />
+      <Show when={draft().trim() !== ""}>
+        <Show
+          when={candidate().ok}
+          fallback={
+            <p id="rule-error" class="text-danger">
+              {(() => {
+                const result = candidate();
+                return result.ok ? "" : result.error;
+              })()}
+            </p>
+          }
+        >
+          <div id="rule-preview" class="flex flex-col gap-1">
+            <span class="text-muted">
+              {preview().length === 0
+                ? "Matches nothing in your history yet."
+                : `Keeps ${plural(preview().length, "page")} in your history.`}
+            </span>
+            <For each={preview().slice(0, 3)}>
+              {(entry) => (
+                <span class="text-xs break-all">
+                  <span class="text-muted">{shortUrl(entry.url).host}</span>
+                  <span class="text-faint">{shortUrl(entry.url).rest}</span>
+                </span>
+              )}
+            </For>
+            <Show when={nearMiss()}>
+              {(miss) => (
+                <div class="www-hint mt-1 flex items-center gap-3 rounded-control bg-sel px-3 py-2">
+                  <Icon name="info" size={15} class="shrink-0 text-muted" />
+                  <span class="min-w-0 flex-1">
+                    {miss().variant.includes("://www.") ? "With www." : "Without www."} it keeps{" "}
+                    {plural(miss().count, "page")}:{" "}
+                    <span class="font-mono text-sm break-all">{miss().variant}</span>
+                  </span>
+                  <button type="button" class={quiet} onClick={() => setDraft(miss().variant)}>
+                    Use this
+                  </button>
+                </div>
+              )}
+            </Show>
+          </div>
+        </Show>
+      </Show>
+      <div class="flex justify-end gap-2">
+        <button type="button" class={[quiet, "cancel-rule"]} onClick={() => props.onCancel()}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          id={props.mode === "add" ? "add-rule-button" : "save-rule-button"}
+          class={[button, "h-8 bg-fg text-sm font-medium text-bg disabled:opacity-40"]}
+          disabled={!candidate().ok}
+        >
+          {props.mode === "add" ? "Add rule" : "Save"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function chip(active: boolean): string {
+  return [
+    "inline-flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-sm transition-colors duration-150 ease-out disabled:opacity-40",
+    active ? "border-fg bg-fg text-bg" : "border-border text-muted hover:bg-sel hover:text-fg"
+  ].join(" ");
+}
 
 /**
  * The keep list: pages that bulk selection, the cascade and automatic cleanup never pick. Rules
- * are added and removed here one at a time and saved at once; the stored text keeps comments.
+ * are added, changed and removed one at a time and saved at once; the stored text keeps comments.
  */
 export function KeepListView(props: {
   source: string;
   entries: readonly HistoryEntry[];
   onChange: (source: string) => Promise<void>;
 }): JSX.Element {
-  const [type, setType] = createSignal<RuleType>("site");
-  const [draft, setDraft] = createSignal("");
+  const [filter, setFilter] = createSignal<RuleType | null>(null);
+  /** "new" while adding, a rule's line number while editing it, null otherwise. */
+  const [editing, setEditing] = createSignal<"new" | number | null>(null);
   const lines = createMemo(() => keepListLines(props.source));
-  const candidate = createMemo(() => ruleLine(type(), draft()));
-  const current = (): (typeof TYPES)[number] | undefined =>
-    TYPES.find((item) => item.type === type());
-
-  /** History pages the typed rule would keep. */
-  const preview = createMemo(() => {
-    const result = candidate();
-    if (!result.ok) return [];
-    const rules = parseKeepList(result.line).rules;
-    return props.entries.filter((entry) => isKept(entry.url, rules));
+  const shown = createMemo(() => {
+    const only = filter();
+    return only === null ? lines() : lines().filter((rule) => rule.type === only);
   });
-  const matchesOf = (line: number): number => {
-    const rules = parseKeepList(props.source.split(/\r?\n/)[line - 1] ?? "").rules;
-    return props.entries.filter((entry) => isKept(entry.url, rules)).length;
-  };
-
-  const add = async (): Promise<void> => {
-    const result = candidate();
-    if (!result.ok) return;
-    await props.onChange(addLine(props.source, result.line));
-    setDraft("");
-  };
-
-  const submit = async (event: SubmitEvent): Promise<void> => {
-    event.preventDefault();
-    await add();
-  };
+  const countOf = (type: RuleType): number => lines().filter((rule) => rule.type === type).length;
+  const matchesOf = (line: number): number =>
+    keeps(props.entries, props.source.split(/\r?\n/)[line - 1] ?? "").length;
 
   return (
     <div class="flex flex-col gap-4">
-      <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
-        <div>
-          <h1 class="text-base font-semibold">Keep list</h1>
-          <p class="text-muted">
-            Selecting a whole day, hour, domain or session skips these pages, and automatic cleanup
-            never removes them. You can still delete one by ticking it yourself.
-          </p>
-        </div>
-        <form id="add-rule" class="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-          <div role="radiogroup" aria-label="Rule type" class="flex gap-1">
+      <section class="rounded-panel border border-border bg-surface p-5">
+        <h1 class="text-base font-semibold">Keep list</h1>
+        <p class="text-muted">
+          Selecting a whole day, hour, domain or session skips these pages, and automatic cleanup
+          never removes them. You can still delete one by ticking it yourself.
+        </p>
+      </section>
+
+      <section class="rounded-panel border border-border bg-surface p-2">
+        <div class="flex flex-wrap items-center gap-2 px-2 py-2">
+          <div role="radiogroup" aria-label="Show rules of type" class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              role="radio"
+              id="filter-all"
+              aria-checked={filter() === null ? "true" : "false"}
+              class={chip(filter() === null)}
+              onClick={() => setFilter(null)}
+            >
+              All
+              <span class="tabular-nums opacity-70">{lines().length}</span>
+            </button>
             <For each={TYPES}>
               {(item) => (
                 <button
                   type="button"
                   role="radio"
-                  id={`rule-${item.type}`}
-                  aria-checked={type() === item.type ? "true" : "false"}
-                  class={[
-                    button,
-                    "h-8 border text-sm",
-                    type() === item.type
-                      ? "border-fg bg-fg text-bg"
-                      : "border-border text-muted hover:bg-sel hover:text-fg"
-                  ]}
-                  onClick={() => setType(item.type)}
+                  id={`filter-${item.type}`}
+                  aria-checked={filter() === item.type ? "true" : "false"}
+                  disabled={countOf(item.type) === 0}
+                  class={chip(filter() === item.type)}
+                  onClick={() => setFilter(item.type)}
                 >
                   {item.label}
+                  <span class="tabular-nums opacity-70">{countOf(item.type)}</span>
                 </button>
               )}
             </For>
           </div>
-          <p class="text-muted">{current()?.explains}</p>
-          <div class="flex gap-2">
-            <input
-              id="rule-value"
-              aria-label="Rule"
-              spellcheck={false}
-              placeholder={current()?.placeholder}
-              class="h-9 min-w-0 flex-1 rounded-control border border-border bg-bg px-3 font-mono text-sm outline-none placeholder:text-faint focus:border-accent"
-              value={draft()}
-              onInput={(event) => setDraft(event.currentTarget.value)}
-            />
-            <button
-              type="submit"
-              id="add-rule-button"
-              class={[button, "bg-fg font-medium text-bg disabled:opacity-40"]}
-              disabled={!candidate().ok}
-            >
-              Add rule
-            </button>
-          </div>
-          <Show when={draft().trim() !== ""}>
-            <Show
-              when={candidate().ok}
-              fallback={
-                <p id="rule-error" class="text-danger">
-                  {(() => {
-                    const result = candidate();
-                    return result.ok ? "" : result.error;
-                  })()}
-                </p>
-              }
-            >
-              <div id="rule-preview" class="flex flex-col gap-1">
-                <span class="text-muted">
-                  {preview().length === 0
-                    ? "Matches nothing in your history yet."
-                    : `Keeps ${plural(preview().length, "page")} in your history.`}
-                </span>
-                <For each={preview().slice(0, 3)}>
-                  {(entry) => (
-                    <span class="text-xs break-all">
-                      <span class="text-muted">{shortUrl(entry.url).host}</span>
-                      <span class="text-faint">{shortUrl(entry.url).rest}</span>
-                    </span>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </Show>
-        </form>
-      </section>
-
-      <section class="rounded-panel border border-border bg-surface p-2">
-        <div class="flex items-center gap-3 px-3 py-2">
-          <h2 class="text-base font-semibold">Rules</h2>
-          <span class="text-sm text-faint">{plural(lines().length, "rule")}</span>
+          <button
+            type="button"
+            id="add-rule-open"
+            class={[button, "ml-auto h-8 bg-fg text-sm font-medium text-bg disabled:opacity-40"]}
+            disabled={editing() === "new"}
+            onClick={() => setEditing("new")}
+          >
+            <Icon name="plus" size={15} />
+            Add rule
+          </button>
         </div>
+        <Show when={editing() === "new"}>
+          <RuleEditor
+            mode="add"
+            type={filter() ?? "site"}
+            value=""
+            entries={props.entries}
+            onCancel={() => setEditing(null)}
+            onSubmit={async (line) => {
+              await props.onChange(addLine(props.source, line));
+              setEditing(null);
+            }}
+          />
+        </Show>
         <Show
-          when={lines().length > 0}
-          fallback={<p class="px-3 pb-3 text-muted">No rules yet. Nothing is kept.</p>}
+          when={shown().length > 0}
+          fallback={
+            <p class="px-3 py-3 text-muted">
+              {lines().length === 0 ? "No rules yet. Nothing is kept." : "No rules of this type."}
+            </p>
+          }
         >
           <ul id="keep-rules" class="flex flex-col">
-            <For each={lines()}>
+            <For each={shown()}>
               {(rule) => (
-                <li class="keep-rule flex items-center gap-3 rounded-row px-3 py-2 hover:bg-line">
-                  <span class="w-24 shrink-0">
-                    <span class="rounded-chip bg-line px-1.5 py-0.5 text-xs text-muted">
-                      {LABEL[rule.type]}
-                    </span>
-                  </span>
-                  <span class="min-w-0 flex-1 font-mono text-sm break-all">{rule.value}</span>
-                  <span class="shrink-0 text-xs text-muted tabular-nums">
-                    {plural(matchesOf(rule.line), "page")}
-                  </span>
-                  <button
-                    type="button"
-                    class={[button, "remove-rule h-8 border border-border text-sm hover:bg-sel"]}
-                    onClick={() => void props.onChange(removeLine(props.source, rule.line))}
-                  >
-                    Remove
-                  </button>
-                </li>
+                <Show
+                  when={editing() === rule.line}
+                  fallback={
+                    <li class="keep-rule flex items-center gap-3 rounded-row px-3 py-2 hover:bg-line">
+                      <span class="w-24 shrink-0">
+                        <span class="rounded-chip bg-line px-1.5 py-0.5 text-xs text-muted">
+                          {LABEL[rule.type]}
+                        </span>
+                      </span>
+                      <span class="min-w-0 flex-1 font-mono text-sm break-all">{rule.value}</span>
+                      <span class="shrink-0 text-xs text-muted tabular-nums">
+                        {plural(matchesOf(rule.line), "page")}
+                      </span>
+                      <button
+                        type="button"
+                        class={[quiet, "edit-rule"]}
+                        onClick={() => setEditing(rule.line)}
+                      >
+                        <Icon name="pencil" size={14} class="text-muted" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        class={[quiet, "remove-rule"]}
+                        onClick={() => void props.onChange(removeLine(props.source, rule.line))}
+                      >
+                        <Icon name="x" size={14} class="text-muted" />
+                        Remove
+                      </button>
+                    </li>
+                  }
+                >
+                  <li>
+                    <RuleEditor
+                      mode="edit"
+                      type={rule.type}
+                      value={rule.value}
+                      entries={props.entries}
+                      onCancel={() => setEditing(null)}
+                      onSubmit={async (line) => {
+                        await props.onChange(replaceLine(props.source, rule.line, line));
+                        setEditing(null);
+                      }}
+                    />
+                  </li>
+                </Show>
               )}
             </For>
           </ul>

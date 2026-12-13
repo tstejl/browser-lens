@@ -144,6 +144,7 @@ test("deleting the final page also deletes its hidden hops", async () => {
 test("a keep list pattern protects matching hops", async () => {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/history/history.html#keep-list`);
+  await options.locator("#add-rule-open").click();
   await options.locator("#rule-pattern").click();
   await options.locator("#rule-value").fill("/middle");
   await options.locator("#add-rule-button").click();
@@ -373,4 +374,50 @@ test("Domains shows a domain's pages in place, and Back returns from History", a
   await history.goBack();
   await history.locator("#domains").waitFor();
   expect(await history.locator("#tab-domains").getAttribute("aria-current")).toBe("page");
+}, 30_000);
+
+test("a row's Same site action searches its site", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  const row = history
+    .locator("li.entry")
+    .filter({ has: history.locator(`a[href="${base()}/final"]`) });
+  await row.hover();
+  await row.locator("button.same-site").click();
+  expect(await history.locator("#search").inputValue()).toBe("site:localhost");
+
+  await history.goBack();
+  expect(await history.locator("#search").inputValue()).toBe("");
+}, 30_000);
+
+test("a keep list rule can be edited, type included, and removed", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
+
+  const keep = await context.newPage();
+  await keep.goto(`chrome-extension://${extensionId}/history/history.html#keep-list`);
+  await keep.locator("#add-rule-open").click();
+  await keep.locator("#rule-starts-with").click();
+  await keep.locator("#rule-value").fill(`${base()}/fin`);
+  await keep.locator("#add-rule-button").click();
+  const rule = keep.locator("li.keep-rule", { hasText: `${base()}/fin` });
+  await rule.waitFor();
+
+  await rule.locator("button.edit-rule").click();
+  await keep.locator("#rule-exact").click();
+  await keep.locator("#rule-value").fill(`${base()}/final`);
+  await keep.locator("#rule-preview", { hasText: "Keeps 1 page" }).waitFor();
+  await keep.locator("#save-rule-button").click();
+  const edited = keep.locator("li.keep-rule", { hasText: `${base()}/final` });
+  await edited.waitFor();
+  expect(await edited.innerText()).toContain("Exact");
+  expect(await keep.locator("li.keep-rule", { hasText: "Starts with" }).count()).toBe(0);
+
+  await keep.locator("#filter-exact").click();
+  expect(await keep.locator("li.keep-rule").count()).toBe(1);
+  await edited.locator("button.remove-rule").click();
+  await keep.getByText("No rules of this type").waitFor();
 }, 30_000);

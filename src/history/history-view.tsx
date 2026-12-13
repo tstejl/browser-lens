@@ -153,7 +153,11 @@ function Row(props: {
             <button
               type="button"
               class="same-site inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
-              onClick={() => props.onSameSite(url().host.replace(/^www\./u, ""))}
+              onClick={() =>
+                props.onSameSite(
+                  (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
+                )
+              }
             >
               <Icon name="globe" size={13} class="text-muted" />
               Same site
