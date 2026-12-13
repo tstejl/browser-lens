@@ -60,6 +60,14 @@ function plural(count: number, one: string, many = `${one}s`): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
+function formatClock(time: number): string {
+  return new Date(time).toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+}
+
 function formatWhen(time: number): string {
   if (time === 0) return "";
   return new Date(time).toLocaleString(undefined, {
@@ -119,6 +127,7 @@ function WhereIsTheFile(): JSX.Element {
  */
 export function DeepScanView(props: { askFirst: boolean }) {
   const [scan, setScan] = createSignal<ScanResult | null>(null);
+  const [loadedFile, setFile] = createSignal<{ name: string; loadedAt: number } | null>(null);
   const [rules, setRules] = createSignal<readonly KeepRule[]>([]);
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
@@ -190,11 +199,13 @@ export function DeepScanView(props: { askFirst: boolean }) {
       ]);
       setRules(parseKeepList(settings.keepList).rules);
       setScan(scanHistoryFile(sql, new Uint8Array(bytes)));
+      setFile({ name: file.name, loadedAt: Date.now() });
       setSelection(EMPTY_SELECTION);
       setRemoved(new Set<string>());
       setLimit(PAGE_SIZE);
     } catch (caught: unknown) {
       setScan(null);
+      setFile(null);
       setError(
         caught instanceof Error
           ? `Couldn't read the file: ${caught.message}`
@@ -225,9 +236,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
 
   return (
     <div id="deep-scan" class="flex flex-col gap-4">
-      <StickyBar>
-        <div class="flex shrink-0 items-center gap-2 px-1">
-          <span class="text-base font-semibold">Hidden entries</span>
+      <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-semibold">Hidden entries</h1>
           <span
             class="inline-flex text-faint"
             title="Chromium keeps redirect hops and embedded pages out of its history list. Deep Scan finds them in a copy of the History file; deleting still goes through the browser."
@@ -236,28 +247,29 @@ export function DeepScanView(props: { askFirst: boolean }) {
             <Icon name="info" size={15} />
           </span>
         </div>
-        <SelectionBar
-          count={selectedUrls().length}
-          head={`${plural(selectedUrls().length, "hidden URL")} selected`}
-          askFirst={props.askFirst}
-          confirmTitle={`Delete ${plural(selectedUrls().length, "hidden URL")}?`}
-          confirmFacts={confirmFacts()}
-          onClear={() => setSelection(EMPTY_SELECTION)}
-          onDelete={deleteSelected}
-        />
-      </StickyBar>
-
-      <section class="flex flex-col gap-3 rounded-panel border border-border bg-surface p-5">
-        <div class="flex items-center gap-3">
-          <div class="flex-1">
-            <h2 class="text-base font-semibold">
-              {scan() === null ? "Scan your History file" : "Scan another file"}
-            </h2>
-            <p class="text-muted">Reads the file on this device and never changes it.</p>
-          </div>
+        <div id="scan-file" class="flex items-center gap-3">
+          <Show
+            when={loadedFile()}
+            fallback={
+              <div class="flex-1">
+                <div class="font-medium">Choose your History file</div>
+                <div class="text-muted">Read on this device and never changed.</div>
+              </div>
+            }
+          >
+            {(loaded) => (
+              <>
+                <Icon name="check" size={20} class="text-keep" />
+                <div class="min-w-0 flex-1">
+                  <div class="font-medium break-all">{loaded().name}</div>
+                  <div class="text-muted">Loaded at {formatClock(loaded().loadedAt)}</div>
+                </div>
+              </>
+            )}
+          </Show>
           <label class={[plainButton, "relative cursor-pointer", { "opacity-40": busy() }]}>
             <Icon name="scan" class="text-faint" />
-            {busy() ? "Reading" : "Choose file"}
+            {busy() ? "Reading" : loadedFile() === null ? "Choose file" : "Choose another file"}
             <input
               type="file"
               id="history-file"
@@ -270,25 +282,23 @@ export function DeepScanView(props: { askFirst: boolean }) {
         <Show when={error() !== ""}>
           <p class="text-danger">{error()}</p>
         </Show>
-        <WhereIsTheFile />
+        <Show when={loadedFile() === null}>
+          <WhereIsTheFile />
+        </Show>
       </section>
 
       <Show when={scan()}>
         {(result) => (
           <>
-            <div class="flex items-center gap-3 px-1">
-              <p id="scan-summary" class="flex-1">
-                <span class="font-semibold">{plural(result().entries.length, "hidden URL")}</span>
-                <span class="ml-3 text-muted">{String(removed().size)} removed</span>
-              </p>
-              <label class="flex h-9 w-80 items-center gap-2 rounded-row border border-border bg-surface px-3 text-faint focus-within:border-accent">
+            <StickyBar>
+              <label class="flex h-9 w-72 shrink-0 items-center gap-2 rounded-row border border-border bg-bg px-3 text-faint focus-within:border-accent">
                 <Icon name="search" />
                 <input
                   id="scan-search"
                   type="search"
                   aria-label="Search hidden URLs"
                   placeholder="Search: words, site:, re:"
-                  class="flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
+                  class="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
                   value={query()}
                   onInput={(event) => {
                     setQuery(event.currentTarget.value);
@@ -296,7 +306,16 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   }}
                 />
               </label>
-            </div>
+              <SelectionBar
+                count={selectedUrls().length}
+                head={`${plural(selectedUrls().length, "hidden URL")} selected`}
+                askFirst={props.askFirst}
+                confirmTitle={`Delete ${plural(selectedUrls().length, "hidden URL")}?`}
+                confirmFacts={confirmFacts()}
+                onClear={() => setSelection(EMPTY_SELECTION)}
+                onDelete={deleteSelected}
+              />
+            </StickyBar>
             <Show when={!parsed().ok}>
               <p class="px-1 text-danger">Invalid regex in search</p>
             </Show>
@@ -308,8 +327,19 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   state={stateOf(selectable(), selection().selected)}
                   onChange={() => setSelection(toggleAll(selection(), selectable()))}
                 />
-                <span class="text-sm text-faint">{plural(selectable().length, "URL")}</span>
+                <span class="flex-1 text-sm text-faint">{plural(selectable().length, "URL")}</span>
+                <p id="scan-summary" class="flex gap-3 text-sm">
+                  <span class="font-medium">{String(result().entries.length)} found</span>
+                  <span class="text-muted">{String(removed().size)} removed</span>
+                </p>
               </div>
+              <Show when={filtered().length === 0 && parsed().ok}>
+                <p class="px-3 pb-2 text-muted">
+                  {result().entries.length === removed().size
+                    ? "No hidden entries left in this file."
+                    : "No hidden entries match the search."}
+                </p>
+              </Show>
               <ul class="entries flex flex-col">
                 <For each={shown()}>
                   {(entry) => {
