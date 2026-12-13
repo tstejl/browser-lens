@@ -16,71 +16,80 @@ export interface KindOption {
 const button =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-control px-3 transition-colors duration-150 ease-out disabled:cursor-default";
 
+/** A line in the delete confirmation, with its icon. */
+export interface ConfirmFact {
+  readonly icon: IconName;
+  /** Tailwind text colour class for the icon, e.g. "text-keep". */
+  readonly tone: string;
+  readonly text: string;
+}
+
 type Phase = "idle" | "confirm" | "busy";
-const CONFIRM_LOCK_MS = 500;
-const CONFIRM_TIMEOUT_MS = 10_000;
 
 /**
  * The one place to delete a selection, shared by every list view: the summary, Clear and Delete.
  * It stays in place when nothing is selected: the summary is empty and both buttons rest in a
  * quiet, colourless state, so nothing appears or disappears as rows are ticked.
  *
- * Delete confirms in place: with confirmation on and two or more entries selected, the first
- * click fills Delete in red as Confirm (same size and place; clicks in its first half second are
- * ignored, so a double click can't confirm) and turns Clear into Cancel. Escape, Cancel or ten seconds go back.
+ * With confirmation on and two or more entries selected, Delete opens a small popover under
+ * itself: a question, a few facts and Cancel / Delete. Its buttons sit below the one that was
+ * clicked, so a double click can't confirm. Enter confirms; Escape, Cancel or a click outside
+ * closes it.
  */
 export function SelectionBar(props: {
   count: number;
   head: string;
   sub?: string | undefined;
   askFirst: boolean;
+  confirmTitle: string;
+  confirmFacts: readonly ConfirmFact[];
   onClear: () => void;
   onDelete: () => Promise<void>;
 }): JSX.Element {
   const [phase, setPhase] = createSignal<Phase>("idle");
-  const [locked, setLocked] = createSignal(false);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let root: HTMLDivElement | undefined;
+  let opener: HTMLButtonElement | undefined;
 
-  const reset = (): void => {
-    clearTimeout(timer);
-    setLocked(false);
+  const close = (): void => {
+    if (phase() !== "confirm") return;
     setPhase("idle");
+    opener?.focus();
   };
 
   const run = async (): Promise<void> => {
-    clearTimeout(timer);
     setPhase("busy");
     try {
       await props.onDelete();
     } finally {
-      reset();
+      setPhase("idle");
     }
   };
 
   const onDeleteClick = async (): Promise<void> => {
-    if (phase() === "busy" || props.count === 0) return;
     if (phase() === "confirm") {
-      if (!locked()) await run();
+      close();
       return;
     }
+    if (phase() === "busy" || props.count === 0) return;
     if (!props.askFirst || props.count < 2) {
       await run();
       return;
     }
     setPhase("confirm");
-    setLocked(true);
-    setTimeout(() => setLocked(false), CONFIRM_LOCK_MS);
-    timer = setTimeout(reset, CONFIRM_TIMEOUT_MS);
   };
 
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && phase() === "confirm") reset();
+    if (event.key === "Escape") close();
+  };
+  const onPointer = (event: PointerEvent): void => {
+    if (root !== undefined && !root.contains(event.target as Node)) close();
   };
   onSettled(() => {
     document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
     return () => {
-      clearTimeout(timer);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
     };
   });
 
@@ -99,40 +108,86 @@ export function SelectionBar(props: {
         type="button"
         id="clear-selection"
         class={`${button} w-21 border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
-        disabled={phase() === "busy" || (phase() === "idle" && props.count === 0)}
-        onClick={() => (phase() === "confirm" ? reset() : props.onClear())}
+        disabled={phase() === "busy" || props.count === 0}
+        onClick={() => {
+          setPhase("idle");
+          props.onClear();
+        }}
       >
-        {phase() === "confirm" ? "Cancel" : "Clear"}
+        Clear
       </button>
-      <button
-        type="button"
-        id={phase() === "confirm" ? "confirm-delete" : "delete"}
-        class={[
-          button,
-          "w-28 border font-semibold duration-200",
-          phase() === "confirm"
-            ? "border-danger bg-danger text-danger-fg"
-            : "border-border text-faint enabled:border-danger enabled:text-danger enabled:hover:bg-sel"
-        ]}
-        aria-disabled={locked() ? "true" : undefined}
-        disabled={phase() === "busy" || (phase() === "idle" && props.count === 0)}
-        onClick={() => void onDeleteClick()}
-      >
-        <Show
-          when={phase() === "busy"}
-          fallback={
-            <>
-              <Show when={phase() === "idle"}>
-                <Icon name="trash" />
-              </Show>
-              {phase() === "confirm" ? "Confirm" : "Delete"}
-            </>
-          }
+      <div class="relative" ref={(el) => (root = el)}>
+        <button
+          type="button"
+          id="delete"
+          ref={(el) => (opener = el)}
+          aria-haspopup="dialog"
+          aria-expanded={phase() === "confirm" ? "true" : "false"}
+          class={[
+            button,
+            "w-28 border font-semibold",
+            phase() === "confirm"
+              ? "border-danger bg-sel text-danger"
+              : "border-border text-faint enabled:border-danger enabled:text-danger enabled:hover:bg-sel"
+          ]}
+          disabled={phase() === "busy" || props.count === 0}
+          onClick={() => void onDeleteClick()}
         >
-          <span class="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          Deleting
+          <Show
+            when={phase() === "busy"}
+            fallback={
+              <>
+                <Icon name="trash" />
+                Delete
+              </>
+            }
+          >
+            <span class="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            Deleting
+          </Show>
+        </button>
+        <Show when={phase() === "confirm"}>
+          <div
+            id="delete-confirm"
+            role="dialog"
+            aria-labelledby="delete-confirm-title"
+            class="absolute top-11 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
+          >
+            <h2 id="delete-confirm-title" class="text-base leading-snug font-semibold">
+              {props.confirmTitle}
+            </h2>
+            <ul class="mt-2.5 mb-4 flex flex-col gap-1.5 text-sm">
+              <For each={props.confirmFacts}>
+                {(fact) => (
+                  <li class="flex items-center gap-2">
+                    <Icon name={fact.icon} size={15} class={fact.tone} />
+                    {fact.text}
+                  </li>
+                )}
+              </For>
+            </ul>
+            <div class="flex justify-end gap-2">
+              <button
+                type="button"
+                id="cancel-delete"
+                class={`${button} w-20 border border-border text-fg hover:bg-sel`}
+                onClick={close}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                id="confirm-delete"
+                ref={(el) => queueMicrotask(() => el.focus())}
+                class={`${button} w-20 border border-danger bg-danger font-semibold text-danger-fg`}
+                onClick={() => void run()}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </Show>
-      </button>
+      </div>
     </div>
   );
 }

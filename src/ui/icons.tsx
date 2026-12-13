@@ -66,6 +66,12 @@ const PATHS = {
     </>
   ),
   circle: () => <circle cx="12" cy="12" r="7" />,
+  info: () => (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
   trash: () => <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   right: () => <path d="m9 6 6 6-6 6" />,
   left: () => <path d="m15 6-6 6 6 6" />,

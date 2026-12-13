@@ -8,8 +8,9 @@ import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
-import { KindMenu, SelectionBar, type KindOption } from "../ui/selection-bar";
+import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
+import { confirmText } from "./confirm-text";
 import { dayKey, hourCounts, keyToDate, nextDay, previousDay, relativeDay } from "./days";
 import { KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
 import type { HistoryEntry } from "./query";
@@ -360,6 +361,23 @@ export function HistoryView(props: {
     return text.charAt(0).toUpperCase() + text.slice(1);
   };
 
+  const confirm = createMemo(() => {
+    const urls = [...selected()];
+    const kept = urls.filter((url) => keepStatus(url, props.rules) !== "not-kept");
+    const text = confirmText({
+      pages: urls.length,
+      hiddenHops: hiddenHops(),
+      kept: kept.length,
+      keptWithTrackers: kept.filter((url) => trackerParams(url).length > 0).length
+    });
+    const facts: ConfirmFact[] = text.facts.map((fact) =>
+      fact.kind === "kept"
+        ? { icon: "shield", tone: "text-keep", text: fact.text }
+        : { icon: "info", tone: "text-faint", text: fact.text }
+    );
+    return { title: text.title, facts };
+  });
+
   const deleteUrls = async (urls: readonly string[]): Promise<void> => {
     // The service worker sees these removals and removes their hidden hops.
     const result = await deleteFromHistory(
@@ -490,6 +508,8 @@ export function HistoryView(props: {
             head={`${plural(selected().size, "page")} selected`}
             sub={summarySub()}
             askFirst={props.askFirst}
+            confirmTitle={confirm().title}
+            confirmFacts={confirm().facts}
             onClear={clear}
             onDelete={deleteSelected}
           />

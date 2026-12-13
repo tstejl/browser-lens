@@ -58,3 +58,7 @@ These are reviewed rather than linted:
 - No small print. If a control seems to need a footnote, change the design; when an explanation is
   truly needed, put one plain sentence behind an info icon.
 - Deleted rows disappear; they are never shown struck through.
+- Deleting asks once, in a small popover under the Delete button (280px): the title names what
+  goes ("Delete 5 pages and 3 hidden hops?"), a line per fact worth knowing (kept pages among
+  them), and "This can't be undone". Buttons are short: Cancel and Delete. Controls never move or
+  change their label to confirm, and nothing waits on a timer. A single entry deletes at once.

@@ -183,7 +183,7 @@ test("the history page shows hidden hops and deletes a page with them", async ()
   const summary = history.locator("#selection-summary", { hasText: "hidden hop" });
   await summary.waitFor();
   expect(await summary.innerText()).toBe("1 page selected\nPlus 1 hidden hop");
-  // One entry deletes at once; only two or more ask for Confirm.
+  // One entry deletes at once; only two or more ask first.
   await history.locator("#delete").click();
 
   expect(
@@ -218,7 +218,7 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   expect(await visitCount(hop)).toBe(0);
 }, 45_000);
 
-test("A day checkbox picks everything except clean keep-list pages, and confirms in place", async () => {
+test("A day checkbox picks everything except clean keep-list pages, and confirms in a popover", async () => {
   // The keep list from the options test is "re:/middle".
   const page = await context.newPage();
   await page.goto(`${base()}/middle-clean`);
@@ -230,9 +230,14 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
   await history.locator(".select-day input").first().check();
   expect(await history.locator("#selection-bar").innerText()).toContain("kept page");
   await history.locator("#delete").click();
-  // The same button now confirms, and Clear has become Cancel.
-  expect(await history.locator("#clear-selection").innerText()).toBe("Cancel");
-  await history.locator("#confirm-delete").click();
+  // Delete opens a popover that asks first and names the kept page among the selection.
+  const popover = history.locator("#delete-confirm");
+  expect(await popover.locator("h2").innerText()).toMatch(/^Delete \d+ pages/);
+  expect(await popover.innerText()).toMatch(/kept pages? with trackers/);
+  await history.keyboard.press("Escape");
+  await popover.waitFor({ state: "detached" });
+  await history.locator("#delete").click();
+  await popover.locator("#confirm-delete").click();
 
   expect(
     await waitFor(
