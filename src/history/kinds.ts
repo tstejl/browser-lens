@@ -35,7 +35,7 @@ export function kindCounts(
 export interface BulkPick {
   readonly urls: readonly string[];
   /** Pages of the picked kinds left out because they are on the keep list and clean. */
-  readonly skippedKept: number;
+  readonly skipped: readonly string[];
 }
 
 /**
@@ -49,12 +49,12 @@ export function pickByKinds(
   rules: readonly KeepRule[]
 ): BulkPick {
   const urls: string[] = [];
-  let skippedKept = 0;
+  const skipped: string[] = [];
   for (const entry of entries) {
     const own = kindsOf(entry.url, hopCount(entry.url));
     if (![...own].some((kind) => kinds.has(kind))) continue;
-    if (keepStatus(entry.url, rules) === "clean-kept") skippedKept += 1;
+    if (keepStatus(entry.url, rules) === "clean-kept") skipped.push(entry.url);
     else urls.push(entry.url);
   }
-  return { urls, skippedKept };
+  return { urls, skipped };
 }

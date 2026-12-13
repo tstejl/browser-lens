@@ -170,7 +170,7 @@ export function GroupView(props: {
     });
     const facts: ConfirmFact[] = text.facts.map((fact) =>
       fact.kind === "kept"
-        ? { icon: "shield", tone: "text-keep", text: fact.text }
+        ? { icon: "pin", tone: "text-keep", text: fact.text }
         : { icon: "info", tone: "text-faint", text: fact.text }
     );
     return { title: text.title, facts };

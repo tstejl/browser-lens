@@ -240,7 +240,7 @@ export function HistoryApp(): JSX.Element {
         <NavButton
           view="keep-list"
           label="Keep list"
-          icon="shield"
+          icon="pin"
           tone="text-keep"
           current={tab()}
           onPick={setTab}
@@ -290,6 +290,7 @@ export function HistoryApp(): JSX.Element {
             <Show when={tab() === "history"}>
               <HistoryView
                 db={db}
+                onSameSite={(host) => go("history", `site:${host}`)}
                 entries={entries()}
                 hops={hops()}
                 rules={rules()}
