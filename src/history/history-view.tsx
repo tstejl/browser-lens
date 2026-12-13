@@ -544,9 +544,10 @@ export function HistoryView(props: {
                     {(label) => <span class="text-sm text-muted">{label()}</span>}
                   </Show>
                   <span class="text-sm text-faint">{plural(day.entries.length, "page")}</span>
-                  <div class="flex-1" />
                   <KindMenu
                     label={`Select in ${dayTitle(day.key)}`}
+                    all={{ count: day.entries.length, state: stateOf(urls(), selected()) }}
+                    onAll={() => toggleBulk(day.entries, ALL_KINDS)}
                     kinds={kindOptions(day.entries)}
                     onKind={(id) => toggleBulk(day.entries, new Set([id as Kind]))}
                   />

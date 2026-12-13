@@ -227,7 +227,11 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
 
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
-  await history.locator(".select-day input").first().check();
+  // The day's Select menu offers "All pages", which mirrors the day checkbox.
+  await history.locator(".kind-menu button").first().click();
+  await history.locator(".kind-all input").check();
+  expect(await history.locator(".select-day input").first().isChecked()).toBe(true);
+  await history.keyboard.press("Escape");
   expect(await history.locator("#selection-bar").innerText()).toContain("kept page");
   await history.locator("#delete").click();
   // Delete opens a popover that asks first and names the kept page among the selection.

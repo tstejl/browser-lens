@@ -9,6 +9,7 @@ export function TriCheckbox(props: {
   label: string;
   /** Hide the label visually and keep it for screen readers. */
   hideLabel?: boolean;
+  disabled?: boolean;
   id?: string;
   class?: string;
   onChange: () => void;
@@ -31,6 +32,7 @@ export function TriCheckbox(props: {
         type="checkbox"
         class="size-4 accent-accent"
         checked={props.state === "all"}
+        disabled={props.disabled === true}
         onChange={() => props.onChange()}
       />
       <span class={{ "sr-only": props.hideLabel === true }}>{props.label}</span>

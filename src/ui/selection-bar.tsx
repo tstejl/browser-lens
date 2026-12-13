@@ -192,8 +192,13 @@ export function SelectionBar(props: {
   );
 }
 
-/** "Select" menu: a checkbox per kind of entry, with its count. Kinds can be combined. */
+/**
+ * "Select" menu for one group of rows (a day): "All pages" first, then a checkbox per kind of
+ * entry with its count. Kinds can be combined. A kind with no pages is shown but disabled.
+ */
 export function KindMenu(props: {
+  all: { readonly count: number; readonly state: CheckState };
+  onAll: () => void;
   kinds: readonly KindOption[];
   onKind: (id: string) => void;
   label: string;
@@ -214,6 +219,7 @@ export function KindMenu(props: {
       document.removeEventListener("pointerdown", onPointer);
     };
   });
+  const row = "flex h-9 items-center gap-2.5 rounded-chip px-2.5";
   return (
     <div class="kind-menu relative" ref={(el) => (menu = el)}>
       <button
@@ -221,7 +227,7 @@ export function KindMenu(props: {
         aria-label={props.label}
         aria-haspopup="true"
         aria-expanded={open() ? "true" : "false"}
-        class={`${button} h-8 border border-border px-2.5 text-sm text-fg hover:bg-sel`}
+        class={`${button} h-7 border border-border px-2 text-sm text-muted hover:bg-sel hover:text-fg`}
         onClick={() => setOpen((value) => !value)}
       >
         Select
@@ -230,21 +236,38 @@ export function KindMenu(props: {
       <Show when={open()}>
         <div
           role="group"
-          aria-label="Select by kind"
-          class="absolute top-10 right-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised"
+          aria-label={props.label}
+          class="absolute top-9 left-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised"
         >
+          <label class={`kind-all ${row} hover:bg-sel`}>
+            <TriCheckbox
+              label="All pages"
+              hideLabel
+              state={props.all.state}
+              onChange={props.onAll}
+            />
+            <Icon name="layers" size={15} class="text-faint" />
+            <span class="flex-1 font-medium">All pages</span>
+            <span class="text-xs text-muted tabular-nums">{props.all.count}</span>
+          </label>
+          <div class="mx-2.5 my-1.5 h-px bg-border" />
           <For each={props.kinds}>
             {(kind) => (
-              <label class="flex h-9 items-center gap-2.5 rounded-chip px-2.5 hover:bg-sel">
+              <label class={[row, kind.count === 0 ? "kind-empty text-faint" : "hover:bg-sel"]}>
                 <TriCheckbox
                   label={kind.label}
                   hideLabel
+                  disabled={kind.count === 0}
                   state={kind.state}
                   onChange={() => props.onKind(kind.id)}
                 />
-                <Icon name={kind.icon} size={15} class={kind.tone} />
+                <Icon
+                  name={kind.icon}
+                  size={15}
+                  class={kind.count === 0 ? "text-faint" : kind.tone}
+                />
                 <span class="flex-1">{kind.label}</span>
-                <span class="text-xs text-muted tabular-nums">{kind.count}</span>
+                <span class="text-xs tabular-nums">{kind.count}</span>
               </label>
             )}
           </For>
