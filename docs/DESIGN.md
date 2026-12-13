@@ -169,6 +169,17 @@ Browser Lens should make this one flow, and also clean the hidden hops Better Hi
 
 Not urgent (2026-12-12): Deep Scan first; refine the UI toward this later.
 
+### 5.9 Design inputs from testing (2026-12, for the UI phase)
+
+James tested PRs 11–16. Everything works. His notes for the redesign:
+
+- **Sessions:** its usefulness isn't clear yet. Keep it for now and decide later.
+- **Domains is good.** But "Delete…" in Domains or Sessions jumps to the History tab. It should stay in that tab, with selection and delete scoped to the chosen domain or session (for example, expand the row, pick pages, delete in place).
+- **Deep Scan file picker is clunky.** You have to browse to the profile folder. Options:
+  - drag and drop the History file onto the page;
+  - paste a path and read it via `file://`. This needs "Allow access to file URLs" for the extension and the `file:///*` host permission, and the browser may hold a lock on the file on Windows. Verify before choosing.
+  - show the profile path for the current browser and a copy button, ready for the picker's address bar.
+
 ## 6. Architecture
 
 ```
