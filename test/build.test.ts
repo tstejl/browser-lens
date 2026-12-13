@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { buildExtension } from "../scripts/build-extension";
 
@@ -14,4 +14,19 @@ test("build output contains the manifest and the service worker it names", async
   expect(existsSync(path.join(output, "background.js"))).toBe(true);
   expect(existsSync(path.join(output, "options", "options.html"))).toBe(true);
   expect(existsSync(path.join(output, "history", "history.html"))).toBe(true);
+});
+
+test("each page's stylesheet carries the design tokens and the bundled Inter font", async () => {
+  const output = await buildExtension();
+  const assets = path.join(output, "assets");
+  for (const page of ["history", "options"]) {
+    const css = readdirSync(assets).find(
+      (name) => name.startsWith(`${page}-`) && name.endsWith(".css")
+    );
+    expect(css).toBeDefined();
+    const text = readFileSync(path.join(assets, css ?? ""), "utf8");
+    expect(text).toContain("--bl-accent:");
+    expect(text).toContain("Inter Variable");
+  }
+  expect(readdirSync(assets).some((name) => name.startsWith("inter-latin-wght"))).toBe(true);
 });

@@ -1,0 +1,118 @@
+/*
+ * Browser Lens design tokens: the only file allowed to contain raw colour values.
+ *
+ * Every colour is a semantic token written once as light-dark(light, dark). The page follows the
+ * system theme; data-theme="light" or data-theme="dark" on <html> pins one.
+ * scripts/design-lint.ts rejects raw colours and Tailwind arbitrary values anywhere else, and
+ * test/theme-contrast.test.ts checks the text and icon pairs below against WCAG contrast.
+ *
+ * The accent is one token (--bl-accent, with --bl-accent-fg and --bl-accent-soft beside it), so it
+ * can be changed here without touching components.
+ */
+@import "@fontsource-variable/inter";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --bl-bg: light-dark(#f6f6f7, #0f1012);
+  --bl-surface: light-dark(#ffffff, #17181b);
+  --bl-raised: light-dark(#ffffff, #1e1f23);
+  --bl-sel: light-dark(#f0f2f6, #22252c);
+  --bl-border: light-dark(#e4e5e8, #2b2d32);
+  --bl-line: light-dark(#f0f1f3, #232529);
+  --bl-bar: light-dark(#dde0e6, #33363d);
+
+  /* Text, strongest to weakest */
+  --bl-fg: light-dark(#18191d, #ecedef);
+  --bl-muted: light-dark(#5a5d66, #a4a7af);
+  --bl-faint: light-dark(#646873, #8c8f98);
+
+  /* Accent */
+  --bl-accent: light-dark(#3e5a8f, #9eb0d8);
+  --bl-accent-fg: light-dark(#ffffff, #0f1012);
+  --bl-accent-soft: light-dark(#eef1f6, #1e232e);
+
+  /* Meaning. Red is for deleting only. */
+  --bl-danger: light-dark(#b23a30, #e2887f);
+  --bl-danger-fg: light-dark(#ffffff, #1a0b09);
+  --bl-keep: light-dark(#3b7357, #86bc9f);
+  --bl-tracker: light-dark(#8a6419, #cfae72);
+  --bl-hop: light-dark(#62588f, #ada4d2);
+
+  /* Depth */
+  /* light-dark() takes colours only, so each shadow layer picks its colour. */
+  --bl-shadow: 0 1px 2px light-dark(rgb(20 22 30 / 6%), rgb(0 0 0 / 40%));
+  --bl-shadow-raised:
+    0 1px 2px light-dark(rgb(20 22 30 / 6%), rgb(0 0 0 / 40%)),
+    0 8px 24px light-dark(rgb(20 22 30 / 8%), rgb(0 0 0 / 45%));
+  --bl-scrim: light-dark(rgb(22 23 27 / 28%), rgb(0 0 0 / 50%));
+
+  /* Motion: short, ease-out, never bouncy. Reduced motion turns it off. */
+  --bl-duration-fast: 120ms;
+  --bl-duration-base: 180ms;
+  --bl-duration-slow: 220ms;
+  --bl-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bl-duration-fast: 0ms;
+    --bl-duration-base: 0ms;
+    --bl-duration-slow: 0ms;
+  }
+}
+
+/*
+ * Tailwind sees only these tokens: the default palette, shadows and radii are cleared, so a class
+ * like bg-red-500 does not exist and bg-surface or text-muted is the only way to colour something.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bl-bg);
+  --color-surface: var(--bl-surface);
+  --color-raised: var(--bl-raised);
+  --color-sel: var(--bl-sel);
+  --color-border: var(--bl-border);
+  --color-line: var(--bl-line);
+  --color-bar: var(--bl-bar);
+  --color-fg: var(--bl-fg);
+  --color-muted: var(--bl-muted);
+  --color-faint: var(--bl-faint);
+  --color-accent: var(--bl-accent);
+  --color-accent-fg: var(--bl-accent-fg);
+  --color-accent-soft: var(--bl-accent-soft);
+  --color-danger: var(--bl-danger);
+  --color-danger-fg: var(--bl-danger-fg);
+  --color-keep: var(--bl-keep);
+  --color-tracker: var(--bl-tracker);
+  --color-hop: var(--bl-hop);
+
+  --shadow-*: initial;
+  --shadow-sm: var(--bl-shadow);
+  --shadow-raised: var(--bl-shadow-raised);
+
+  --radius-*: initial;
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-row: 10px;
+  --radius-panel: 14px;
+
+  --font-*: initial;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --ease-*: initial;
+  --ease-out: var(--bl-ease);
+}
