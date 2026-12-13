@@ -4,7 +4,8 @@ import {
   loadKeepRules,
   loadSettings,
   parseSettings,
-  saveSettings
+  saveSettings,
+  updateSettings
 } from "../src/settings";
 
 test("fills defaults for missing fields", () => {
@@ -39,7 +40,18 @@ test("saves, loads and parses keep rules through chrome.storage.local", async ()
     await saveSettings({ ...DEFAULT_SETTINGS, keepList: "a.test\nre:(" });
     expect((await loadSettings()).keepList).toBe("a.test\nre:(");
     expect(await loadKeepRules()).toEqual([{ kind: "domain", domain: "a.test" }]);
+    const updated = await updateSettings({ theme: "dark" });
+    expect(updated).toEqual({ ...DEFAULT_SETTINGS, keepList: "a.test\nre:(", theme: "dark" });
+    expect(await loadSettings()).toEqual(updated);
   } finally {
     Reflect.deleteProperty(globalThis, "chrome");
   }
+});
+
+test("an unknown theme falls back to system without losing the other settings", () => {
+  expect(parseSettings({ keepList: "a.test", theme: "sepia" })).toEqual({
+    ...DEFAULT_SETTINGS,
+    keepList: "a.test"
+  });
+  expect(parseSettings({ theme: "dark" }).theme).toBe("dark");
 });

@@ -7,7 +7,9 @@ const SettingsSchema = v.object({
   askBeforeDeleting: v.optional(v.boolean(), true),
   keepList: v.optional(v.string(), ""),
   retentionEnabled: v.optional(v.boolean(), false),
-  retentionRules: v.optional(v.string(), "")
+  retentionRules: v.optional(v.string(), ""),
+  /** "system" follows the operating system's light or dark mode. */
+  theme: v.optional(v.fallback(v.picklist(["system", "light", "dark"]), "system"), "system")
 });
 
 export type Settings = v.InferOutput<typeof SettingsSchema>;
@@ -17,7 +19,8 @@ export const DEFAULT_SETTINGS: Settings = {
   askBeforeDeleting: true,
   keepList: "",
   retentionEnabled: false,
-  retentionRules: ""
+  retentionRules: "",
+  theme: "system"
 };
 
 export function parseSettings(value: unknown): Settings {
@@ -36,4 +39,11 @@ export async function saveSettings(settings: Settings): Promise<void> {
 
 export async function loadKeepRules(): Promise<readonly KeepRule[]> {
   return parseKeepList((await loadSettings()).keepList).rules;
+}
+
+/** Saves a change to some settings, keeping the rest as stored. */
+export async function updateSettings(change: Partial<Settings>): Promise<Settings> {
+  const next = { ...(await loadSettings()), ...change };
+  await saveSettings(next);
+  return next;
 }
