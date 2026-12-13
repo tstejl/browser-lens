@@ -1,26 +1,16 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
 import { planCascade } from "../cascade/plan";
 import { deleteFromHistory } from "../deletion/delete-from-history";
 import type { KeepRule } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
-import type { CheckState } from "../ui/checkbox";
-import { TriCheckbox } from "../ui/checkbox";
+import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
-import { SelectionBar, type KindOption } from "../ui/selection-bar";
+import { KindMenu, SelectionBar, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
-import {
-  dayKey,
-  daysWithHistory,
-  entriesOn,
-  hourCounts,
-  keyToDate,
-  nextDay,
-  previousDay,
-  relativeDay
-} from "./days";
+import { dayKey, hourCounts, keyToDate, nextDay, previousDay, relativeDay } from "./days";
 import { KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
@@ -28,13 +18,15 @@ import { shortUrl } from "./short-url";
 import { groupByDay, groupByHour } from "./timeline";
 import { trackerParams } from "./trackers";
 
-const PAGE_SIZE = 300;
+/** Days rendered at first; more are added as the end of the feed scrolls into view. */
+const DAYS_PER_BATCH = 3;
 
 const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
   ordinary: { label: "Ordinary pages", icon: "circle", tone: "text-faint" },
   hops: { label: "Pages with hidden hops", icon: "hop", tone: "text-hop" },
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
+const ALL_KINDS: ReadonlySet<Kind> = new Set(KINDS);
 
 function dayTitle(key: string): string {
   return keyToDate(key).toLocaleDateString(undefined, {
@@ -44,13 +36,11 @@ function dayTitle(key: string): string {
   });
 }
 
-function dayEyebrow(key: string): string {
+function relativeLabel(key: string): string | null {
   const relative = relativeDay(key, dayKey(Date.now()));
   if (relative === "today") return "Today";
   if (relative === "yesterday") return "Yesterday";
-  return keyToDate(key).getFullYear() === new Date().getFullYear()
-    ? "Earlier"
-    : String(keyToDate(key).getFullYear());
+  return null;
 }
 
 function hourLabel(hour: number): string {
@@ -76,20 +66,29 @@ function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckS
   return hits === urls.length ? "all" : "some";
 }
 
+function scrollToId(id: string): void {
+  document.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "start" });
+}
+
+const iconButton =
+  "inline-flex size-9 items-center justify-center rounded-control border border-border bg-surface text-faint transition-colors duration-150 ease-out hover:bg-sel disabled:cursor-default disabled:opacity-40";
+
 function Row(props: {
   entry: HistoryEntry;
   hops: readonly Hop[];
   selected: boolean;
   kept: boolean;
   onToggle: (url: string, shift: boolean) => void;
+  onDelete: (url: string) => void;
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
   const trackers = createMemo(() => trackerParams(props.entry.url));
   const url = createMemo(() => shortUrl(props.entry.url));
+  const name = (): string => (props.entry.title === "" ? props.entry.url : props.entry.title);
   return (
     <li
       class={[
-        "entry rounded-row px-3 py-2 transition-colors duration-150 ease-out",
+        "entry group rounded-row px-3 py-2 transition-colors duration-150 ease-out",
         props.selected ? "bg-sel" : "hover:bg-line"
       ]}
     >
@@ -114,7 +113,7 @@ function Row(props: {
             rel="noreferrer"
             class="font-medium break-words text-fg hover:underline"
           >
-            {props.entry.title === "" ? props.entry.url : props.entry.title}
+            {name()}
           </a>
           <div class="text-xs break-all">
             <span class="text-muted">{url().host}</span>
@@ -145,6 +144,14 @@ function Row(props: {
               {plural(props.hops.length, "hidden hop")}
             </button>
           </Show>
+          <button
+            type="button"
+            class="row-delete rounded-chip px-1.5 py-0.5 font-medium text-danger opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 hover:bg-sel focus-visible:opacity-100"
+            aria-label={`Delete ${name()}`}
+            onClick={() => props.onDelete(props.entry.url)}
+          >
+            Delete
+          </button>
         </div>
       </div>
       <Show when={open() && props.hops.length > 0}>
@@ -163,6 +170,7 @@ function Row(props: {
   );
 }
 
+/** A small chart of pages per hour for one day, newest hour first. Click a bar to jump there. */
 function HourStrip(props: {
   counts: readonly number[];
   onPick: (hour: number) => void;
@@ -170,25 +178,27 @@ function HourStrip(props: {
   const max = (): number => Math.max(1, ...props.counts);
   const hours = Array.from({ length: 24 }, (_, index) => 23 - index);
   return (
-    <div class="rounded-panel border border-border bg-surface px-4 pt-3.5 pb-2.5">
-      <div class="flex h-14 items-end gap-1" role="list" aria-label="Pages per hour, newest first">
+    <div class="flex shrink-0 items-center gap-2 text-xs text-faint tabular-nums">
+      <span>23</span>
+      <div class="flex h-7 items-end gap-0.5" role="list" aria-label="Pages per hour, newest first">
         <For each={hours}>
           {(hour) => {
             const count = (): number => props.counts[hour] ?? 0;
+            const label = (): string => `${hourLabel(hour)}, ${plural(count(), "page")}`;
             return (
               <button
                 type="button"
                 role="listitem"
-                class="group flex h-full flex-1 items-end disabled:cursor-default"
+                class="group flex h-full w-1.5 items-end disabled:cursor-default"
                 disabled={count() === 0}
-                aria-label={`${hourLabel(hour)}, ${plural(count(), "page")}`}
-                title={`${hourLabel(hour)}, ${plural(count(), "page")}`}
+                aria-label={label()}
+                title={label()}
                 onClick={() => props.onPick(hour)}
               >
                 <span
                   class="w-full rounded-t-chip bg-bar transition-colors duration-150 ease-out group-enabled:group-hover:bg-accent"
                   style={{
-                    height: `${String(Math.max(count() === 0 ? 2 : 8, (count() / max()) * 100))}%`
+                    height: `${String(Math.max(count() === 0 ? 8 : 20, (count() / max()) * 100))}%`
                   }}
                 />
               </button>
@@ -196,19 +206,18 @@ function HourStrip(props: {
           }}
         </For>
       </div>
-      <div class="mt-1.5 flex text-xs text-faint tabular-nums">
-        <span class="flex-1">23:00</span>
-        <span class="flex-1 text-center">12:00</span>
-        <span class="flex-1 text-right">00:00</span>
-      </div>
+      <span>00</span>
     </div>
   );
 }
 
-const scrollToHour = (hour: number): void => {
-  document.querySelector(`#hour-${String(hour)}`)?.scrollIntoView({ block: "start" });
-};
-
+/**
+ * History as one feed, newest first, with a header per day. Each day and each hour has a
+ * checkbox, and each day a Select menu of kinds. There is no select-all for the whole feed.
+ *
+ * The bar at the top holds back, the day in view and forward, an hour strip, and the selection
+ * summary with Clear and Delete. Rows also delete one at a time.
+ */
 export function HistoryView(props: {
   db: LedgerDb;
   entries: readonly HistoryEntry[];
@@ -220,60 +229,64 @@ export function HistoryView(props: {
   query: { ok: true; matches: (entry: HistoryEntry) => boolean } | { ok: false };
   searching: boolean;
 }): JSX.Element {
-  const [day, setDayRaw] = createSignal(dayKey(Date.now()));
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const [skipped, setSkipped] = createSignal(0);
-  const [limit, setLimit] = createSignal(PAGE_SIZE);
+  const [shown, setShown] = createSignal(DAYS_PER_BATCH);
+  const [dayInView, setDayInView] = createSignal<string | null>(null);
+  // Rows deleted here leave at once; the list reloads from the browser a moment later.
+  const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const selected = (): ReadonlySet<string> => selection().selected;
 
   const clear = (): void => {
     setSelection(EMPTY_SELECTION);
     setSkipped(0);
   };
-  // Selection never reaches rows that are not on screen: changing day clears it.
-  const setDay = (key: string): void => {
-    clear();
-    setLimit(PAGE_SIZE);
-    setDayRaw(key);
-    window.scrollTo({ top: 0 });
-  };
-
-  // A new search changes the rows in view, so it clears the selection too.
   createEffect(
     () => [props.searching, props.query],
-    () => clear(),
+    () => {
+      clear();
+      setShown(DAYS_PER_BATCH);
+      setDayInView(null);
+      window.scrollTo({ top: 0 });
+    },
+    { defer: true }
+  );
+  createEffect(
+    () => props.entries,
+    () => {
+      setRemoved(new Set<string>());
+    },
     { defer: true }
   );
 
-  const days = createMemo(() => daysWithHistory(props.entries));
-  const prev = createMemo(() => previousDay(days(), day()));
-  const next = createMemo(() => nextDay(days(), day()));
-
-  /** The rows in view: one day, or search results across all history. */
-  const scope = createMemo((): HistoryEntry[] => {
+  const feed = createMemo((): HistoryEntry[] => {
     const query = props.query;
-    if (props.searching) {
-      if (!query.ok) return [];
-      return props.entries
-        .filter((entry) => query.matches(entry))
-        .toSorted((a, b) => b.lastVisitTime - a.lastVisitTime)
-        .slice(0, limit());
-    }
-    return entriesOn(props.entries, day());
+    if (props.searching && !query.ok) return [];
+    const gone = removed();
+    return props.entries.filter(
+      (entry) => !gone.has(entry.url) && (!props.searching || (query.ok && query.matches(entry)))
+    );
   });
-  const totalMatches = createMemo(() => {
-    const query = props.query;
-    return props.searching && query.ok ? props.entries.filter((e) => query.matches(e)).length : 0;
-  });
-  const groups = createMemo(() =>
-    groupByDay(scope()).map((group) => ({ key: group.key, hours: groupByHour(group.entries) }))
+  const days = createMemo(() =>
+    groupByDay(feed()).map((group) => ({
+      key: group.key,
+      entries: group.entries,
+      hours: groupByHour(group.entries)
+    }))
   );
-  const order = createMemo(() => scope().map((entry) => entry.url));
+  const dayKeys = createMemo(() => days().map((day) => day.key));
+  const visibleDays = createMemo(() => days().slice(0, shown()));
+  const order = createMemo(() =>
+    visibleDays().flatMap((day) => day.entries.map((entry) => entry.url))
+  );
+  const current = createMemo(() => dayInView() ?? dayKeys()[0] ?? dayKey(Date.now()));
+  const currentEntries = createMemo(
+    () => days().find((day) => day.key === current())?.entries ?? []
+  );
 
   const hopCount = (url: string): number => props.hops.get(url)?.length ?? 0;
   const pick = (entries: readonly HistoryEntry[], kinds: ReadonlySet<Kind>) =>
     pickByKinds(entries, kinds, hopCount, props.rules);
-  const ALL = new Set<Kind>(KINDS);
 
   /** Ticks every pickable row of `entries`, or unticks them if all are ticked. */
   const toggleBulk = (entries: readonly HistoryEntry[], kinds: ReadonlySet<Kind>): void => {
@@ -289,17 +302,17 @@ export function HistoryView(props: {
     setSelection({ selected: ticked, anchor: selection().anchor });
   };
 
-  const counts = createMemo(() => kindCounts(scope(), hopCount));
-  const kindOptions = createMemo((): KindOption[] =>
-    KINDS.map((kind) => ({
+  const kindOptions = (entries: readonly HistoryEntry[]): KindOption[] => {
+    const counts = kindCounts(entries, hopCount);
+    return KINDS.map((kind) => ({
       id: kind,
       label: KIND_LABELS[kind].label,
       icon: KIND_LABELS[kind].icon,
       tone: KIND_LABELS[kind].tone,
-      count: counts()[kind],
-      state: stateOf(pick(scope(), new Set([kind])).urls, selected())
-    }))
-  );
+      count: counts[kind],
+      state: stateOf(pick(entries, new Set([kind])).urls, selected())
+    }));
+  };
 
   // Hidden hops the cascade will remove with the selection: the same plan the service worker
   // runs, so hops on the keep list or still reached from other pages are not counted.
@@ -329,174 +342,240 @@ export function HistoryView(props: {
     }
   );
 
-  const remove = async (): Promise<void> => {
-    const pages = order().filter((url) => selected().has(url));
+  const selectedDays = createMemo(() => {
+    let count = 0;
+    for (const day of visibleDays()) {
+      if (day.entries.some((entry) => selected().has(entry.url))) count += 1;
+    }
+    return count;
+  });
+  const summarySub = (): string | undefined => {
+    const parts = [
+      selectedDays() > 1 ? `on ${String(selectedDays())} days` : null,
+      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "hidden hop")}` : null,
+      skipped() > 0 ? `${plural(skipped(), "kept page")} skipped` : null
+    ].filter((part) => part !== null);
+    if (parts.length === 0) return undefined;
+    const text = parts.join(", ");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+
+  const deleteUrls = async (urls: readonly string[]): Promise<void> => {
     // The service worker sees these removals and removes their hidden hops.
-    await deleteFromHistory(pages, "user-selected", cascadeLookups(props.db, props.rules));
+    const result = await deleteFromHistory(
+      urls,
+      "user-selected",
+      cascadeLookups(props.db, props.rules)
+    );
+    setRemoved(new Set([...removed(), ...result.allowed]));
+  };
+  const deleteSelected = async (): Promise<void> => {
+    await deleteUrls(order().filter((url) => selected().has(url)));
     clear();
   };
+  const deleteOne = async (url: string): Promise<void> => {
+    const ticked = new Set(selected());
+    ticked.delete(url);
+    setSelection({ selected: ticked, anchor: selection().anchor });
+    await deleteUrls([url]);
+  };
+
+  /** Scrolls to a day (or the nearest earlier day with history), rendering the feed down to it. */
+  const jumpTo = (key: string): void => {
+    const index = dayKeys().findIndex((day) => day <= key);
+    if (index === -1) return;
+    const target = dayKeys()[index] ?? key;
+    setShown((count) => Math.max(count, index + 1));
+    setDayInView(target);
+    setTimeout(() => scrollToId(`day-${target}`), 0);
+  };
+
+  let feedEnd: HTMLDivElement | undefined;
+  const trackDayInView = (): void => {
+    let inView: string | null = null;
+    for (const section of document.querySelectorAll<HTMLElement>("[data-day]")) {
+      if (section.getBoundingClientRect().top > 96) break;
+      inView = section.dataset["day"] ?? null;
+    }
+    setDayInView(inView);
+  };
+  let frame = 0;
+  const onScroll = (): void => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(trackDayInView);
+  };
+  onSettled(() => {
+    const more = new IntersectionObserver(
+      (items) => {
+        if (items.some((item) => item.isIntersecting)) {
+          setShown((count) => count + DAYS_PER_BATCH);
+        }
+      },
+      { rootMargin: "800px" }
+    );
+    if (feedEnd !== undefined) more.observe(feedEnd);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      more.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  });
+
+  const prev = (): string | null => previousDay(dayKeys(), current());
+  const next = (): string | null => nextDay(dayKeys(), current());
 
   return (
     <div class="flex flex-col gap-4">
-      <Show
-        when={!props.searching}
-        fallback={
-          <div>
-            <div class="text-xs font-semibold tracking-wide text-muted uppercase">Search</div>
-            <h1 id="count" class="text-2xl font-semibold">
-              <Show when={props.query.ok} fallback="Invalid regex in search">
-                {plural(totalMatches(), "page")}
-              </Show>
-            </h1>
-          </div>
-        }
-      >
-        <div class="flex flex-wrap items-end gap-3">
-          <div class="mr-auto">
-            <div class="text-xs font-semibold tracking-wide text-muted uppercase">
-              {dayEyebrow(day())}
-            </div>
-            <h1 id="day-title" class="text-2xl font-semibold">
-              {dayTitle(day())}
-            </h1>
-          </div>
-          <Show when={prev()}>
-            {(key) => (
-              <button
-                type="button"
-                id="previous-day"
-                class="inline-flex h-9 items-center gap-1.5 rounded-control border border-border bg-surface px-3 hover:bg-sel"
-                onClick={() => setDay(key())}
-              >
-                <Icon name="left" class="text-faint" />
-                {dayTitle(key())}
-              </button>
-            )}
-          </Show>
-          <button
-            type="button"
-            id="next-day"
-            aria-label={next() === null ? "No later day" : `Go to ${dayTitle(next() ?? "")}`}
-            title={next() === null ? undefined : dayTitle(next() ?? "")}
-            class="inline-flex size-9 items-center justify-center rounded-control border border-border bg-surface hover:bg-sel disabled:opacity-40"
-            disabled={next() === null}
-            onClick={() => {
-              const key = next();
-              if (key !== null) setDay(key);
-            }}
+      <div class="sticky top-0 z-10 -mx-2 bg-bg px-2 py-2.5">
+        <div class="flex min-h-14 items-center gap-3 rounded-panel border border-border bg-surface py-1.5 pr-2 pl-3 shadow-sm">
+          <Show
+            when={!props.searching}
+            fallback={
+              <span id="count" class="px-1 font-semibold">
+                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
+              </span>
+            }
           >
-            <Icon name="right" class="text-faint" />
-          </button>
-          <label class="relative inline-flex size-9 cursor-pointer items-center justify-center rounded-control border border-border bg-surface hover:bg-sel">
-            <Icon name="calendar" class="text-faint" />
-            <input
-              type="date"
-              id="pick-day"
-              aria-label="Pick a day"
-              class="absolute inset-0 cursor-pointer opacity-0"
-              max={dayKey(Date.now())}
-              value={day()}
-              onChange={(event) => {
-                if (event.currentTarget.value !== "") setDay(event.currentTarget.value);
+            <button
+              type="button"
+              id="previous-day"
+              class={iconButton}
+              aria-label="Previous day"
+              disabled={prev() === null}
+              onClick={() => {
+                const key = prev();
+                if (key !== null) jumpTo(key);
               }}
+            >
+              <Icon name="left" />
+            </button>
+            <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
+              <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
+              <span id="day-title" class="font-semibold">
+                {dayTitle(current())}
+              </span>
+              <input
+                type="date"
+                id="pick-day"
+                aria-label="Go to a day"
+                class="absolute inset-0 cursor-pointer opacity-0"
+                max={dayKey(Date.now())}
+                value={current()}
+                onChange={(event) => {
+                  if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              id="next-day"
+              class={iconButton}
+              aria-label="Next day"
+              disabled={next() === null}
+              onClick={() => {
+                const key = next();
+                if (key !== null) jumpTo(key);
+              }}
+            >
+              <Icon name="right" />
+            </button>
+            <HourStrip
+              counts={hourCounts(currentEntries())}
+              onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
             />
-          </label>
+          </Show>
+          <SelectionBar
+            count={selected().size}
+            head={`${plural(selected().size, "page")} selected`}
+            sub={summarySub()}
+            askFirst={props.askFirst}
+            onClear={clear}
+            onDelete={deleteSelected}
+          />
         </div>
-        <HourStrip counts={hourCounts(scope())} onPick={scrollToHour} />
-      </Show>
-
-      <SelectionBar
-        allLabel={props.searching ? "All results" : "Whole day"}
-        allState={stateOf(pick(scope(), ALL).urls, selected())}
-        onAll={() => toggleBulk(scope(), ALL)}
-        kinds={kindOptions()}
-        onKind={(id) => toggleBulk(scope(), new Set([id as Kind]))}
-        count={selected().size}
-        head={
-          selected().size === 0 ? "Nothing selected" : `${plural(selected().size, "page")} selected`
-        }
-        sub={hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "hidden hop")}` : undefined}
-        note={skipped() > 0 ? `${plural(skipped(), "kept page")} skipped` : undefined}
-        askFirst={props.askFirst}
-        onClear={clear}
-        onDelete={remove}
-      />
+      </div>
 
       <Show
-        when={scope().length > 0}
-        fallback={<p class="py-10 text-center text-muted">No history on this day.</p>}
+        when={days().length > 0}
+        fallback={
+          <p class="py-10 text-center text-muted">
+            {props.searching ? "No pages match." : "No history yet."}
+          </p>
+        }
       >
-        <For each={groups()}>
-          {(group) => (
-            <section class="flex flex-col gap-3">
-              <Show when={props.searching}>
-                <h2 class="text-sm font-semibold text-muted">{dayTitle(group.key)}</h2>
-              </Show>
-              <For each={group.hours}>
-                {(hour) => {
-                  const urls = (): readonly string[] => pick(hour.entries, ALL).urls;
-                  return (
-                    <section
-                      id={props.searching ? undefined : `hour-${String(hour.hour)}`}
-                      class="scroll-mt-20 rounded-panel border border-border bg-surface p-2"
-                    >
-                      <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
-                        <TriCheckbox
-                          label={hourLabel(hour.hour)}
-                          class="select-hour tabular-nums"
-                          state={stateOf(urls(), selected())}
-                          onChange={() => toggleBulk(hour.entries, ALL)}
-                        />
-                        <span class="text-xs text-muted">
-                          {plural(hour.entries.length, "page")}
-                        </span>
-                      </div>
-                      <ul class="flex flex-col">
-                        <For each={hour.entries}>
-                          {(entry) => (
-                            <Row
-                              entry={entry}
-                              hops={props.hops.get(entry.url) ?? []}
-                              selected={selected().has(entry.url)}
-                              kept={keepStatus(entry.url, props.rules) !== "not-kept"}
-                              onToggle={(url, shift) =>
-                                setSelection(clickItem(order(), selection(), url, shift))
-                              }
-                            />
-                          )}
-                        </For>
-                      </ul>
-                    </section>
-                  );
-                }}
-              </For>
-            </section>
-          )}
+        <For each={visibleDays()}>
+          {(day) => {
+            const urls = (): readonly string[] => pick(day.entries, ALL_KINDS).urls;
+            return (
+              <section
+                id={`day-${day.key}`}
+                data-day={day.key}
+                class="flex scroll-mt-20 flex-col gap-3"
+              >
+                <div class="flex items-center gap-3 px-1 pt-3">
+                  <TriCheckbox
+                    label={dayTitle(day.key)}
+                    class="select-day text-lg font-semibold"
+                    state={stateOf(urls(), selected())}
+                    onChange={() => toggleBulk(day.entries, ALL_KINDS)}
+                  />
+                  <Show when={relativeLabel(day.key)}>
+                    {(label) => <span class="text-sm text-muted">{label()}</span>}
+                  </Show>
+                  <span class="text-sm text-faint">{plural(day.entries.length, "page")}</span>
+                  <div class="flex-1" />
+                  <KindMenu
+                    label={`Select in ${dayTitle(day.key)}`}
+                    kinds={kindOptions(day.entries)}
+                    onKind={(id) => toggleBulk(day.entries, new Set([id as Kind]))}
+                  />
+                </div>
+                <For each={day.hours}>
+                  {(hour) => {
+                    const hourUrls = (): readonly string[] => pick(hour.entries, ALL_KINDS).urls;
+                    return (
+                      <section
+                        id={`hour-${day.key}-${String(hour.hour)}`}
+                        class="scroll-mt-20 rounded-panel border border-border bg-surface p-2"
+                      >
+                        <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
+                          <TriCheckbox
+                            label={hourLabel(hour.hour)}
+                            class="select-hour tabular-nums"
+                            state={stateOf(hourUrls(), selected())}
+                            onChange={() => toggleBulk(hour.entries, ALL_KINDS)}
+                          />
+                          <span class="text-xs text-muted">
+                            {plural(hour.entries.length, "page")}
+                          </span>
+                        </div>
+                        <ul class="flex flex-col">
+                          <For each={hour.entries}>
+                            {(entry) => (
+                              <Row
+                                entry={entry}
+                                hops={props.hops.get(entry.url) ?? []}
+                                selected={selected().has(entry.url)}
+                                kept={keepStatus(entry.url, props.rules) !== "not-kept"}
+                                onToggle={(url, shift) =>
+                                  setSelection(clickItem(order(), selection(), url, shift))
+                                }
+                                onDelete={(url) => void deleteOne(url)}
+                              />
+                            )}
+                          </For>
+                        </ul>
+                      </section>
+                    );
+                  }}
+                </For>
+              </section>
+            );
+          }}
         </For>
       </Show>
-
-      <Show when={props.searching && totalMatches() > limit()}>
-        <button
-          type="button"
-          class="h-9 self-center rounded-control border border-border bg-surface px-4 hover:bg-sel"
-          onClick={() => setLimit((value) => value + PAGE_SIZE)}
-        >
-          Show more
-        </button>
-      </Show>
-      <Show when={!props.searching ? prev() : null}>
-        {(key) => (
-          <button
-            type="button"
-            id="end-previous-day"
-            class="inline-flex h-10 items-center gap-2 self-center rounded-control border border-border bg-surface px-4 hover:bg-sel"
-            onClick={() => setDay(key())}
-          >
-            <Icon name="left" class="text-faint" />
-            Go to {dayTitle(key())}
-          </button>
-        )}
-      </Show>
+      <div ref={(el) => (feedEnd = el)} class="h-px" />
     </div>
   );
 }

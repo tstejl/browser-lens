@@ -134,12 +134,12 @@ test("deleting pages removes exactly them and their unprotected hops", async () 
   const second = await launch();
   const history = await second.context.newPage();
   await history.goto(`chrome-extension://${second.id}/history/history.html`);
-  await history
+  // The row's own Delete button removes it at once, without selecting it.
+  const row = history
     .locator("li.entry")
-    .filter({ has: history.locator(`a[href="${base()}/shop/item"]`) })
-    .locator("input[type=checkbox]")
-    .check();
-  await history.locator("#delete").click();
+    .filter({ has: history.locator(`a[href="${base()}/shop/item"]`) });
+  await row.hover();
+  await row.locator("button.row-delete").click();
   await second.worker.evaluate((url) => chrome.history.deleteUrl({ url }), `${base()}/shop/item2`);
   await waitUntil(
     async () =>

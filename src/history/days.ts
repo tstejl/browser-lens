@@ -13,11 +13,6 @@ export function keyToDate(key: string): Date {
   return new Date(year, month - 1, day);
 }
 
-/** The days that have history, newest first. */
-export function daysWithHistory(entries: readonly HistoryEntry[]): string[] {
-  return [...new Set(entries.map((entry) => dayKey(entry.lastVisitTime)))].toSorted().toReversed();
-}
-
 /** The nearest earlier day that has history, skipping empty days. */
 export function previousDay(days: readonly string[], current: string): string | null {
   return days.find((day) => day < current) ?? null;
@@ -26,13 +21,6 @@ export function previousDay(days: readonly string[], current: string): string | 
 /** The nearest later day that has history, skipping empty days. */
 export function nextDay(days: readonly string[], current: string): string | null {
   return days.findLast((day) => day > current) ?? null;
-}
-
-/** One day's entries, newest first. */
-export function entriesOn(entries: readonly HistoryEntry[], key: string): HistoryEntry[] {
-  return entries
-    .filter((entry) => dayKey(entry.lastVisitTime) === key)
-    .toSorted((a, b) => b.lastVisitTime - a.lastVisitTime);
 }
 
 /** Pages per local hour, index 0 to 23. */
