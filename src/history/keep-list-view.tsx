@@ -13,6 +13,7 @@ import {
 } from "../keep-list";
 import { Icon } from "../ui/icons";
 import type { HistoryEntry } from "./query";
+import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 
 const TYPES: readonly {
@@ -166,9 +167,9 @@ function RuleEditor(props: {
             </span>
             <For each={preview().slice(0, 3)}>
               {(entry) => (
-                <span class="text-xs break-all">
-                  <span class="text-muted">{shortUrl(entry.url).host}</span>
-                  <span class="text-faint">{shortUrl(entry.url).rest}</span>
+                <span class="text-xs">
+                  <UrlText class="text-muted" text={shortUrl(entry.url).host} />
+                  <UrlText class="text-faint" text={shortUrl(entry.url).rest} />
                 </span>
               )}
             </For>
@@ -179,7 +180,7 @@ function RuleEditor(props: {
                   <span class="min-w-0 flex-1">
                     {miss().variant.includes("://www.") ? "With www." : "Without www."} it keeps{" "}
                     {plural(miss().count, "page")}:{" "}
-                    <span class="font-mono text-sm break-all">{miss().variant}</span>
+                    <UrlText class="font-mono text-sm" text={miss().variant} />
                   </span>
                   <button type="button" class={quiet} onClick={() => setDraft(miss().variant)}>
                     Use this
@@ -320,7 +321,7 @@ export function KeepListView(props: {
                           {LABEL[rule.type]}
                         </span>
                       </span>
-                      <span class="min-w-0 flex-1 font-mono text-sm break-all">{rule.value}</span>
+                      <UrlText class="min-w-0 flex-1 font-mono text-sm" text={rule.value} />
                       <span class="shrink-0 text-xs text-muted tabular-nums">
                         {plural(matchesOf(rule.line), "page")}
                       </span>

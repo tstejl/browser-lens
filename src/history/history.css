@@ -51,3 +51,23 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * A panel that opens by growing from zero height. The child must have `min-height: 0` and
+ * `overflow: hidden` (Tailwind: min-h-0 overflow-hidden). Under reduced motion the duration
+ * token is 0, so it opens at once.
+ */
+@layer components {
+  .expand {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--bl-duration-slow) ease-out,
+      opacity var(--bl-duration-slow) ease-out;
+  }
+  .expand[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}

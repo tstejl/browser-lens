@@ -102,7 +102,7 @@ export function SelectionBar(props: {
   });
 
   return (
-    <div id="selection-bar" class="flex min-w-0 flex-1 items-center gap-3">
+    <div id="selection-bar" class="flex min-w-0 flex-1 basis-80 items-center gap-3">
       <Show when={active()}>
         <div id="selection-summary" class="flex min-w-0 flex-col leading-tight">
           <span class="font-semibold whitespace-nowrap">{props.head}</span>

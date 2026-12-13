@@ -6,7 +6,9 @@ import {
   keyToDate,
   nextDay,
   previousDay,
-  relativeDay
+  relativeDay,
+  hoursThatFit,
+  hourWindowStart
 } from "../src/history/days";
 import { kindCounts, kindsOf, pickByKinds } from "../src/history/kinds";
 import type { HistoryEntry } from "../src/history/query";
@@ -120,5 +122,24 @@ describe("short URLs", () => {
 
   test("falls back to the raw text for unparsable URLs", () => {
     expect(shortUrl("not a url")).toEqual({ host: "", rest: "not a url" });
+  });
+});
+
+describe("hour chart window", () => {
+  test("fits between 4 and 12 hours", () => {
+    expect(hoursThatFit(20, 14)).toBe(4);
+    expect(hoursThatFit(100, 14)).toBe(7);
+    expect(hoursThatFit(1000, 14)).toBe(12);
+  });
+
+  test("stays put while the hour in view is inside, else moves to it", () => {
+    expect(hourWindowStart(6, 22, null)).toBe(23);
+    expect(hourWindowStart(6, 19, 23)).toBe(23);
+    expect(hourWindowStart(6, 18, 23)).toBe(23);
+    expect(hourWindowStart(6, 17, 23)).toBe(18);
+    expect(hourWindowStart(6, 1, null)).toBe(5);
+    expect(hourWindowStart(6, 23, 5)).toBe(23);
+    // A window that no longer fits (the chart grew) is recomputed.
+    expect(hourWindowStart(12, 2, 5)).toBe(11);
   });
 });

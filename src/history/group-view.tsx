@@ -12,6 +12,7 @@ import { confirmText } from "./confirm-text";
 import { createHiddenHopCount } from "./hidden-hops";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
+import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 import { trackerParams } from "./trackers";
 
@@ -36,6 +37,8 @@ function plural(count: number, one: string, many = `${one}s`): string {
 function initial(title: string): string {
   return (title.replace(/^www\./u, "")[0] ?? "?").toUpperCase();
 }
+
+const rowClass = "flex min-w-0 flex-1 items-center gap-3 rounded-row py-2.5 pr-3 text-left";
 
 /** Pages listed under an opened group row. */
 const PAGES_SHOWN = 10;
@@ -72,23 +75,27 @@ function GroupPages(props: {
               class="min-w-0 flex-1 break-words hover:underline"
             >
               {entry.title === "" ? entry.url : entry.title}
-              <span class="block text-xs break-all text-faint">
-                {shortUrl(entry.url).rest === ""
-                  ? shortUrl(entry.url).host
-                  : shortUrl(entry.url).rest}
-              </span>
+              <UrlText
+                class="block text-xs text-faint"
+                text={
+                  shortUrl(entry.url).rest === ""
+                    ? shortUrl(entry.url).host
+                    : shortUrl(entry.url).rest
+                }
+              />
             </a>
           </div>
         )}
       </For>
       <button
         type="button"
-        class="show-all mt-1 self-start text-sm text-muted hover:text-fg hover:underline"
+        class="show-all mt-1 inline-flex items-center gap-1 self-start text-sm text-muted hover:text-fg hover:underline"
         onClick={() => props.onShowAll()}
       >
         {props.entries.length > PAGES_SHOWN
           ? `Open all ${String(props.entries.length)} pages in History`
           : "Open in History"}
+        <Icon name="right" size={14} />
       </button>
     </div>
   );
@@ -113,8 +120,8 @@ export function GroupView(props: {
   askFirst: boolean;
   cascade: boolean;
   /**
-   * Adds a "Show pages" button that lists the group's newest pages under its row, with a link
-   * to all of them in History.
+   * Makes each row open and close a list of the group's newest pages, with a link to all of
+   * them in History.
    */
   onShowAll?: (group: PageGroup) => void;
 }): JSX.Element {
@@ -122,9 +129,12 @@ export function GroupView(props: {
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const [limit, setLimit] = createSignal(ROWS_PER_BATCH);
   const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
+  // Groups opened at least once keep their pages mounted, so closing can animate.
+  const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
   const toggleOpen = (id: string): void => {
     const next = new Set(open());
     if (!next.delete(id)) next.add(id);
+    setOpened(new Set([...opened(), id]));
     setOpen(next);
   };
   createEffect(
@@ -218,6 +228,34 @@ export function GroupView(props: {
           <For each={shown()}>
             {(group) => {
               const isTicked = (): boolean => ticked().has(group.id);
+              const isOpen = (): boolean => open().has(group.id);
+              const summary = (): JSX.Element => (
+                <>
+                  <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted">
+                    {initial(group.title)}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-medium break-words">{group.title}</span>
+                    <span class="block text-xs text-muted">{group.detail}</span>
+                  </span>
+                  <span class="flex shrink-0 items-center gap-4 text-xs text-muted tabular-nums">
+                    <span>{plural(group.entries.length, "page")}</span>
+                    <Show when={group.hiddenHops > 0}>
+                      <span class="inline-flex items-center gap-1">
+                        <Icon name="hop" size={14} class="text-hop" />
+                        {plural(group.hiddenHops, "hidden hop")}
+                      </span>
+                    </Show>
+                    <Show when={props.onShowAll}>
+                      <Icon
+                        name="down"
+                        size={16}
+                        class={`text-faint transition-transform duration-150 ease-out ${isOpen() ? "rotate-180" : ""}`}
+                      />
+                    </Show>
+                  </span>
+                </>
+              );
               return (
                 <li
                   class={[
@@ -225,7 +263,7 @@ export function GroupView(props: {
                     isTicked() ? "bg-sel" : "hover:bg-line"
                   ]}
                 >
-                  <div class={["flex items-center gap-3 px-3 py-2.5"]}>
+                  <div class="flex items-center gap-3 pl-3">
                     <input
                       type="checkbox"
                       aria-label={`Select ${group.title}`}
@@ -235,43 +273,26 @@ export function GroupView(props: {
                         setSelection(clickItem(order(), selection(), group.id, event.shiftKey))
                       }
                     />
-                    <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted">
-                      {initial(group.title)}
-                    </span>
-                    <div class="min-w-0 flex-1">
-                      <div class="font-medium break-words">{group.title}</div>
-                      <div class="text-xs text-muted">{group.detail}</div>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-4 text-xs text-muted tabular-nums">
-                      <span>{plural(group.entries.length, "page")}</span>
-                      <Show when={group.hiddenHops > 0}>
-                        <span class="inline-flex items-center gap-1" title="Hidden hops">
-                          <Icon name="hop" size={14} class="text-hop" />
-                          {plural(group.hiddenHops, "hidden hop")}
-                        </span>
-                      </Show>
-                      <Show when={props.onShowAll}>
-                        <button
-                          type="button"
-                          aria-expanded={open().has(group.id) ? "true" : "false"}
-                          class="show-group inline-flex h-8 w-28 items-center justify-center gap-1 rounded-control border border-border text-sm text-fg transition-colors duration-150 ease-out hover:bg-sel"
-                          onClick={() => toggleOpen(group.id)}
-                        >
-                          <Icon
-                            name="down"
-                            size={12}
-                            class={`text-faint transition-transform duration-150 ${open().has(group.id) ? "rotate-180" : ""}`}
-                          />
-                          {open().has(group.id) ? "Hide pages" : "Show pages"}
-                        </button>
-                      </Show>
-                    </div>
+                    <Show when={props.onShowAll} fallback={<div class={rowClass}>{summary()}</div>}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen() ? "true" : "false"}
+                        class={`show-group ${rowClass}`}
+                        onClick={() => toggleOpen(group.id)}
+                      >
+                        {summary()}
+                      </button>
+                    </Show>
                   </div>
-                  <Show when={open().has(group.id)}>
-                    <GroupPages
-                      entries={group.entries}
-                      onShowAll={() => props.onShowAll?.(group)}
-                    />
+                  <Show when={opened().has(group.id)}>
+                    <div class="expand" data-open={isOpen() ? "" : undefined}>
+                      <div class="min-h-0 overflow-hidden">
+                        <GroupPages
+                          entries={group.entries}
+                          onShowAll={() => props.onShowAll?.(group)}
+                        />
+                      </div>
+                    </div>
                   </Show>
                 </li>
               );

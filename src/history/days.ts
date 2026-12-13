@@ -40,3 +40,25 @@ export function relativeDay(key: string, today: string): "today" | "yesterday" |
   before.setDate(before.getDate() - 1);
   return key === dayKey(before.getTime()) ? "yesterday" : null;
 }
+
+/** The hour chart shows at least this many hours, and at most `MAX_HOURS`. */
+export const MIN_HOURS = 4;
+const MAX_HOURS = 12;
+
+/** How many hours of bars fit in `width` pixels, each bar taking `perBar` pixels. */
+export function hoursThatFit(width: number, perBar: number): number {
+  return Math.min(MAX_HOURS, Math.max(MIN_HOURS, Math.floor(width / perBar)));
+}
+
+/**
+ * The newest hour of the chart's window of `size` hours (newest first). The window stays where
+ * it is while `anchor` (the hour in view) is inside it, so it does not move under the pointer;
+ * otherwise it moves to put `anchor` near its top.
+ */
+export function hourWindowStart(size: number, anchor: number, previous: number | null): number {
+  const lowest = size - 1;
+  if (previous !== null && previous >= lowest && anchor <= previous && anchor > previous - size) {
+    return previous;
+  }
+  return Math.min(23, Math.max(lowest, anchor + 1));
+}

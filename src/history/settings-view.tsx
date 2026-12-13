@@ -4,6 +4,7 @@ import type { CascadeLogEntry, LedgerDb } from "../ledger/ledger-db";
 import { parseRetention } from "../retention/policy";
 import { updateSettings, type Settings } from "../settings";
 import { Icon } from "../ui/icons";
+import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 
 const LOG_LIMIT = 20;
@@ -88,19 +89,19 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
                 <span class="text-xs text-muted">{formatWhen(entry.at)}</span>
               </div>
               <For each={entry.trigger === "retention" ? [] : entry.removedUrls}>
-                {(url) => <span class="text-xs break-all text-muted">{url}</span>}
+                {(url) => <UrlText class="text-xs text-muted" text={url} />}
               </For>
               <For each={entry.deletedHops}>
                 {(url) => (
-                  <span class="flex items-center gap-1.5 text-xs break-all">
+                  <span class="flex items-center gap-1.5 text-xs">
                     <Icon name="hop" size={13} class="shrink-0 text-hop" />
-                    {url}
+                    <UrlText class="min-w-0" text={url} />
                   </span>
                 )}
               </For>
               <For each={entry.skipped}>
                 {(item) => (
-                  <span class="flex items-center gap-1.5 text-xs break-all text-muted">
+                  <span class="flex items-center gap-1.5 text-xs wrap-break-word text-muted">
                     <Icon name="pin" size={13} class="shrink-0 text-keep" />
                     Kept {shortUrl(item.url).host}
                     {shortUrl(item.url).rest}, {SKIP_REASON[item.reason] ?? item.reason}
