@@ -192,6 +192,9 @@ export function SelectionBar(props: {
   );
 }
 
+/** Height the Select menu needs, in CSS pixels: four 36px rows, a divider and padding. */
+const MENU_ROOM = 190;
+
 /**
  * "Select" menu for one group of rows (a day): "All pages" first, then a checkbox per kind of
  * entry with its count. Kinds can be combined. A kind with no pages is shown but disabled.
@@ -204,7 +207,16 @@ export function KindMenu(props: {
   label: string;
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
+  const [upward, setUpward] = createSignal(false);
   let menu: HTMLDivElement | undefined;
+  const toggle = (event: MouseEvent): void => {
+    if (!open()) {
+      // Open upwards when the menu would not fit below the button but fits above it.
+      const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      setUpward(window.innerHeight - box.bottom < MENU_ROOM && box.top > MENU_ROOM);
+    }
+    setOpen((value) => !value);
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") setOpen(false);
   };
@@ -228,7 +240,7 @@ export function KindMenu(props: {
         aria-haspopup="true"
         aria-expanded={open() ? "true" : "false"}
         class={`${button} h-7 border border-border px-2 text-sm text-muted hover:bg-sel hover:text-fg`}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
       >
         Select
         <Icon name="down" size={12} class="text-faint" />
@@ -237,7 +249,10 @@ export function KindMenu(props: {
         <div
           role="group"
           aria-label={props.label}
-          class="absolute top-9 left-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised"
+          class={[
+            "absolute left-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised",
+            upward() ? "bottom-9" : "top-9"
+          ]}
         >
           <label class={`kind-all ${row} hover:bg-sel`}>
             <TriCheckbox
