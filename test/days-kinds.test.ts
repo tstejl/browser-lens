@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { parseKeepList } from "../src/keep-list";
 import {
   dayKey,
-  daysWithHistory,
-  entriesOn,
   hourCounts,
   keyToDate,
   nextDay,
@@ -35,10 +33,6 @@ describe("days", () => {
     expect(dayKey(keyToDate("2026-03-31").getTime())).toBe("2026-03-31");
   });
 
-  test("lists days with history newest first", () => {
-    expect(daysWithHistory(entries)).toEqual(["2026-12-12", "2026-12-09"]);
-  });
-
   test("previous and next skip empty days", () => {
     const days = ["2026-12-12", "2026-12-09", "2026-12-01"];
     expect(previousDay(days, "2026-12-12")).toBe("2026-12-09");
@@ -49,12 +43,8 @@ describe("days", () => {
     expect(nextDay(days, "2026-12-12")).toBeNull();
   });
 
-  test("one day's entries, newest first", () => {
-    expect(entriesOn(entries, "2026-12-12").map((e) => e.url)).toEqual(["d", "b", "a"]);
-  });
-
   test("counts pages per hour", () => {
-    const counts = hourCounts(entriesOn(entries, "2026-12-12"));
+    const counts = hourCounts(entries.filter((e) => e.url !== "c"));
     expect(counts).toHaveLength(24);
     expect(counts[14]).toBe(2);
     expect(counts[1]).toBe(1);

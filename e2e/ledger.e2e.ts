@@ -182,7 +182,7 @@ test("the history page shows hidden hops and deletes a page with them", async ()
   // The cascade plan behind the summary is async; /middle is on the keep list, so 1 hop, not 2.
   const summary = history.locator("#selection-summary", { hasText: "hidden hop" });
   await summary.waitFor();
-  expect(await summary.innerText()).toBe("1 page selected\nplus 1 hidden hop");
+  expect(await summary.innerText()).toBe("1 page selected\nPlus 1 hidden hop");
   // One entry deletes at once; only two or more ask for Confirm.
   await history.locator("#delete").click();
 
@@ -218,7 +218,7 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   expect(await visitCount(hop)).toBe(0);
 }, 45_000);
 
-test("Whole day picks everything except clean keep-list pages, and confirms in place", async () => {
+test("A day checkbox picks everything except clean keep-list pages, and confirms in place", async () => {
   // The keep list from the options test is "re:/middle".
   const page = await context.newPage();
   await page.goto(`${base()}/middle-clean`);
@@ -227,7 +227,7 @@ test("Whole day picks everything except clean keep-list pages, and confirms in p
 
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
-  await history.locator("#select-all").check();
+  await history.locator(".select-day input").first().check();
   expect(await history.locator("#selection-bar").innerText()).toContain("kept page");
   await history.locator("#delete").click();
   // The same button now confirms, and Clear has become Cancel.
