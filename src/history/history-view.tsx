@@ -178,7 +178,7 @@ function HourStrip(props: {
   const max = (): number => Math.max(1, ...props.counts);
   const hours = Array.from({ length: 24 }, (_, index) => 23 - index);
   return (
-    <div class="flex items-center gap-2 text-xs text-faint tabular-nums">
+    <div class="flex shrink-0 items-center gap-2 text-xs text-faint tabular-nums">
       <span>23</span>
       <div class="flex h-7 items-end gap-0.5" role="list" aria-label="Pages per hour, newest first">
         <For each={hours}>
@@ -189,7 +189,7 @@ function HourStrip(props: {
               <button
                 type="button"
                 role="listitem"
-                class="group flex h-full w-2 items-end disabled:cursor-default"
+                class="group flex h-full w-1.5 items-end disabled:cursor-default"
                 disabled={count() === 0}
                 aria-label={label()}
                 title={label()}
@@ -215,8 +215,8 @@ function HourStrip(props: {
  * History as one feed, newest first, with a header per day. Each day and each hour has a
  * checkbox, and each day a Select menu of kinds. There is no select-all for the whole feed.
  *
- * The bar at the top shows the day in view with back and forward, or, while something is
- * selected, the selection summary with Clear and Delete. Rows also delete one at a time.
+ * The bar at the top holds back, the day in view and forward, an hour strip, and the selection
+ * summary with Clear and Delete. Rows also delete one at a time.
  */
 export function HistoryView(props: {
   db: LedgerDb;
@@ -352,7 +352,8 @@ export function HistoryView(props: {
   const summarySub = (): string | undefined => {
     const parts = [
       selectedDays() > 1 ? `on ${String(selectedDays())} days` : null,
-      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "hidden hop")}` : null
+      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "hidden hop")}` : null,
+      skipped() > 0 ? `${plural(skipped(), "kept page")} skipped` : null
     ].filter((part) => part !== null);
     if (parts.length === 0) return undefined;
     const text = parts.join(", ");
@@ -429,77 +430,69 @@ export function HistoryView(props: {
       <div class="sticky top-0 z-10 -mx-2 bg-bg px-2 py-2.5">
         <div class="flex min-h-14 items-center gap-3 rounded-panel border border-border bg-surface py-1.5 pr-2 pl-3 shadow-sm">
           <Show
-            when={selected().size === 0}
+            when={!props.searching}
             fallback={
-              <SelectionBar
-                count={selected().size}
-                head={`${plural(selected().size, "page")} selected`}
-                sub={summarySub()}
-                note={skipped() > 0 ? `${plural(skipped(), "kept page")} skipped` : undefined}
-                askFirst={props.askFirst}
-                onClear={clear}
-                onDelete={deleteSelected}
-              />
+              <span id="count" class="px-1 font-semibold">
+                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
+              </span>
             }
           >
-            <Show
-              when={!props.searching}
-              fallback={
-                <span id="count" class="px-1 font-semibold">
-                  {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
-                </span>
-              }
+            <button
+              type="button"
+              id="previous-day"
+              class={iconButton}
+              aria-label="Previous day"
+              disabled={prev() === null}
+              onClick={() => {
+                const key = prev();
+                if (key !== null) jumpTo(key);
+              }}
             >
-              <button
-                type="button"
-                id="previous-day"
-                class={iconButton}
-                aria-label="Previous day"
-                disabled={prev() === null}
-                onClick={() => {
-                  const key = prev();
-                  if (key !== null) jumpTo(key);
+              <Icon name="left" />
+            </button>
+            <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
+              <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
+              <span id="day-title" class="font-semibold">
+                {dayTitle(current())}
+              </span>
+              <input
+                type="date"
+                id="pick-day"
+                aria-label="Go to a day"
+                class="absolute inset-0 cursor-pointer opacity-0"
+                max={dayKey(Date.now())}
+                value={current()}
+                onChange={(event) => {
+                  if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
                 }}
-              >
-                <Icon name="left" />
-              </button>
-              <label class="relative flex w-64 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
-                <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
-                <span id="day-title" class="font-semibold">
-                  {dayTitle(current())}
-                </span>
-                <input
-                  type="date"
-                  id="pick-day"
-                  aria-label="Go to a day"
-                  class="absolute inset-0 cursor-pointer opacity-0"
-                  max={dayKey(Date.now())}
-                  value={current()}
-                  onChange={(event) => {
-                    if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                id="next-day"
-                class={iconButton}
-                aria-label="Next day"
-                disabled={next() === null}
-                onClick={() => {
-                  const key = next();
-                  if (key !== null) jumpTo(key);
-                }}
-              >
-                <Icon name="right" />
-              </button>
-              <div class="flex-1" />
-              <HourStrip
-                counts={hourCounts(currentEntries())}
-                onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
               />
-            </Show>
+            </label>
+            <button
+              type="button"
+              id="next-day"
+              class={iconButton}
+              aria-label="Next day"
+              disabled={next() === null}
+              onClick={() => {
+                const key = next();
+                if (key !== null) jumpTo(key);
+              }}
+            >
+              <Icon name="right" />
+            </button>
+            <HourStrip
+              counts={hourCounts(currentEntries())}
+              onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
+            />
           </Show>
+          <SelectionBar
+            count={selected().size}
+            head={`${plural(selected().size, "page")} selected`}
+            sub={summarySub()}
+            askFirst={props.askFirst}
+            onClear={clear}
+            onDelete={deleteSelected}
+          />
         </div>
       </div>
 

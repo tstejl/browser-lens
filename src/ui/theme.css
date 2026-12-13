@@ -107,6 +107,9 @@
   --shadow-sm: var(--bl-shadow);
   --shadow-raised: var(--bl-shadow-raised);
 
+  /* Borders on controls, panels and dividers: a little more presence than a hairline. */
+  --default-border-width: 1.5px;
+
   --radius-*: initial;
   --radius-chip: 6px;
   --radius-control: 8px;

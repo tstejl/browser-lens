@@ -14,7 +14,7 @@ export interface KindOption {
 }
 
 const button =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control px-3 transition-colors duration-150 ease-out disabled:cursor-default disabled:opacity-50";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control px-3 transition-colors duration-150 ease-out disabled:cursor-default";
 
 type Phase = "idle" | "confirm" | "busy";
 const CONFIRM_LOCK_MS = 500;
@@ -22,17 +22,17 @@ const CONFIRM_TIMEOUT_MS = 10_000;
 
 /**
  * The one place to delete a selection, shared by every list view: the summary, Clear and Delete.
- * Views show it only while something is selected.
+ * It stays in place when nothing is selected: the summary is empty and both buttons rest in a
+ * quiet, colourless state, so nothing appears or disappears as rows are ticked.
  *
  * Delete confirms in place: with confirmation on and two or more entries selected, the first
- * click turns Delete into Confirm (solid red, unclickable for half a second so a double click
- * can't confirm) and Clear into Cancel. Escape, Cancel or ten seconds go back.
+ * click fills Delete in red as Confirm (same size and place; clicks in its first half second are
+ * ignored, so a double click can't confirm) and turns Clear into Cancel. Escape, Cancel or ten seconds go back.
  */
 export function SelectionBar(props: {
   count: number;
   head: string;
   sub?: string | undefined;
-  note?: string | undefined;
   askFirst: boolean;
   onClear: () => void;
   onDelete: () => Promise<void>;
@@ -85,25 +85,21 @@ export function SelectionBar(props: {
   });
 
   return (
-    <div id="selection-bar" class="flex min-w-0 flex-1 flex-wrap items-center gap-3.5">
-      <div id="selection-summary" class="flex flex-col leading-tight">
-        <span class="font-semibold">{props.head}</span>
-        <Show when={props.sub}>
-          <span class="text-xs text-muted">{props.sub}</span>
-        </Show>
-      </div>
-      <Show when={props.note}>
-        <span class="inline-flex items-center gap-1.5 text-xs text-muted">
-          <Icon name="shield" size={14} class="text-keep" />
-          {props.note}
-        </span>
+    <div id="selection-bar" class="flex min-w-0 flex-1 items-center gap-3">
+      <Show when={props.count > 0}>
+        <div id="selection-summary" class="flex min-w-0 flex-col leading-tight">
+          <span class="font-semibold whitespace-nowrap">{props.head}</span>
+          <Show when={props.sub}>
+            <span class="text-xs text-muted">{props.sub}</span>
+          </Show>
+        </div>
       </Show>
       <div class="flex-1" />
       <button
         type="button"
         id="clear-selection"
-        class={`${button} min-w-21 border border-border text-fg hover:bg-sel`}
-        disabled={phase() === "busy"}
+        class={`${button} w-21 border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
+        disabled={phase() === "busy" || (phase() === "idle" && props.count === 0)}
         onClick={() => (phase() === "confirm" ? reset() : props.onClear())}
       >
         {phase() === "confirm" ? "Cancel" : "Clear"}
@@ -113,11 +109,13 @@ export function SelectionBar(props: {
         id={phase() === "confirm" ? "confirm-delete" : "delete"}
         class={[
           button,
-          "min-w-26 border border-danger font-semibold",
-          phase() === "confirm" ? "bg-danger text-danger-fg" : "text-danger hover:bg-sel",
-          { "cursor-wait": locked() }
+          "w-28 border font-semibold duration-200",
+          phase() === "confirm"
+            ? "border-danger bg-danger text-danger-fg"
+            : "border-border text-faint enabled:border-danger enabled:text-danger enabled:hover:bg-sel"
         ]}
-        disabled={phase() === "busy" || locked()}
+        aria-disabled={locked() ? "true" : undefined}
+        disabled={phase() === "busy" || (phase() === "idle" && props.count === 0)}
         onClick={() => void onDeleteClick()}
       >
         <Show
