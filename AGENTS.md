@@ -105,6 +105,11 @@ Read [docs/design-system.md](docs/design-system.md) before building or changing 
 - Contrast is tested in light and dark (`test/theme-contrast.test.ts`). New tokens must pass it.
 - Animate with the `--bl-duration-*` tokens, which drop to 0 under reduced motion.
 
+## Skills
+
+Project skills live in `.claude/skills/` (see its README). `learn-taste` records design corrections
+as rules or lint checks; `break-ui` tests pages against worst-case history data.
+
 ## Pull requests
 
 - `main` is protected. Work on a branch and open a pull request.
