@@ -67,9 +67,10 @@ Each is its own fixture and its own fresh profile. Don't skip them.
 
 The extension pages read `chrome.history` and the Ledger, so the worst case goes in through the browser, the same boundary real data uses (Hard Rule 2):
 
+- Start from the seeded profile (AGENTS.md, "Looking at the UI"): `e2e/support/synthetic-history.ts` already covers many catalog rows, and `seedProfile`, `launchExtension` and `fixtureServer` in `e2e/support/` do the loading. Add the worst case to a fixture of your own, as live chains for the fixture server or as navigations for `writeHistoryFile`, which writes any visit time straight into the History file while the browser is closed.
 - Write a Playwright script or e2e test in `e2e/` that loads the built extension in a persistent context, like the existing e2e tests do.
 - Serve every fixture page with `context.route()` so it never reaches the network: fulfil each URL with `<title>` set to the fixture title, and with a server or meta redirect where the fixture needs hidden hops. Visiting the pages then writes real history entries with real titles and transitions. (`chrome.history.addUrl` cannot set a title, so it only suits title-less entries.)
-- Visit times come from the order of visits; for spread across hours or days, also add bare entries with `addUrl` or check the code path with unit tests on the pure functions in `src/history/`.
+- Visit times from live navigation are "now"; for history spread across hours or days, with titles, use `writeHistoryFile`.
 - Open `history.html`, take screenshots of each state (Empty, One, Worst case, Huge) in light and dark, and save them where the user can see them.
 
 For pure logic (`timeline.ts`, `short-url.ts`, `days.ts`, `query.ts`), put the same values in a unit test in `test/` as well; that catches wrong output, screenshots catch wrong layout.

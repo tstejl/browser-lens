@@ -36,6 +36,7 @@ bun run test:mutation  # Stryker on the deletion core (slow)
 bun run build          # writes dist/extension; load it unpacked
 bun run format         # bun fmt, fixes formatting
 bun run lint:fix
+bun run seeded --shots test-results/shots   # synthetic history, screenshots of every view
 ```
 
 - The typecheck script is `bun check --no-script`. TypeScript 7 has no JS API, so Stryker uses
@@ -86,6 +87,47 @@ Deleting the wrong thing is the worst bug this project can have. These rules are
   once.
 - Never skip, disable or weaken a test or threshold to get a green run.
 - `knip` fails on unused files, exports and dependencies. Delete dead code instead of exporting it.
+
+## Looking at the UI
+
+Check UI changes in a real browser before handing them over, with history that looks like a
+real user's rather than a near-empty test profile. `bun run seeded` builds the extension and
+fills a fresh profile (`dist/seeded-profile`) in two layers:
+
+- **Live**: Chrome visits redirect chains (sign-in, link shortener, mail click tracker, ad
+  click, 12 hops, a client redirect) served by a local fixture server, with the extension
+  installed, so the Ledger records them as in real browsing. `--host-resolver-rules` sends
+  every host to that server, so the addresses can be realistic.
+- **Backdated**: three weeks of synthetic history (`e2e/support/synthetic-history.ts`)
+  written straight into the profile's `History` SQLite file: tracker parameters, long
+  sign-in hops, embedded frames, CJK, RTL and emoji titles, no title, an empty day, a day with
+  one page, visits either side of midnight, a 400-visit reload loop. The Ledger never saw
+  these, as with history from before installing; Deep Scan finds their hops.
+
+Then:
+
+- `--shots <folder>` screenshots every view in light and dark at 1280 and 800 px wide,
+  including Deep Scan with a copy of the History file loaded (`dist/seeded-profile-History`).
+  Read the PNGs and compare them with what the change should look like.
+- `--headed` opens a visible browser on the profile, for a person to click around.
+- For a specific interaction (hover, a menu, a delete preview), write a throwaway Playwright
+  script with `launchExtension` from `e2e/support/browser.ts` on the seeded profile and take
+  your own screenshots. Pass `hostsToPort` only if the pages it opens must load.
+
+Rules for synthetic history:
+
+- Write the History file only while Chrome is closed: Chromium holds it with an exclusive lock
+  and overwrites it. Launch the profile once first so Chromium creates the schema
+  (`writeHistoryFile` writes only the columns every recent schema has).
+- Use `.test`, `.example` or `example.com/org` hosts. Never `.dev` or `.app`: those top-level
+  domains are on Chrome's HSTS preload list, so http fixture pages fail to load.
+- Keep the generator deterministic and add new worst cases there, so screenshots stay
+  comparable. `test/synthetic-history.test.ts` checks that its transition bits read back as
+  hidden or visible the way Deep Scan reads them.
+
+`e2e/seeded.e2e.ts` runs the same seeding in CI: regression checks on that history, and a
+layout check that no view scrolls sideways or logs an error. Its screenshots are uploaded as
+the `seeded-screenshots` artifact of the `e2e` job.
 
 ## Solid 2
 
