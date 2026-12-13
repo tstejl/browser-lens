@@ -35,3 +35,9 @@ test("toggleAll selects all given items, then clears them", () => {
   expect(sorted(all.selected)).toEqual(["a", "b", "c"]);
   expect(sorted(toggleAll(all, ["b", "c"]).selected)).toEqual(["a"]);
 });
+
+test("toggle-all selects everything when only some items are selected", () => {
+  const start = { selected: new Set(["a"]), anchor: null };
+  expect([...toggleAll(start, ["a", "b"]).selected].toSorted()).toEqual(["a", "b"]);
+  expect([...toggleAll(toggleAll(start, ["a", "b"]), ["a", "b"]).selected]).toEqual([]);
+});

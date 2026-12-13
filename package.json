@@ -15,7 +15,8 @@
     "test": "bun test test --coverage",
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run knip",
     "test:e2e": "bun test ./e2e/*.e2e.ts",
-    "knip": "knip"
+    "knip": "knip",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "@solidjs/web": "2.0.5",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@solidjs/vite-plugin": "3.0.1",
+    "@stryker-mutator/core": "10.1.1",
     "@types/bun": "1.4.4",
     "@types/chrome": "0.3.10",
     "@types/sql.js": "1.16.1",
