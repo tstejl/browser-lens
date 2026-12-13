@@ -118,6 +118,7 @@
 
   --font-*: initial;
   --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   --ease-*: initial;
   --ease-out: var(--bl-ease);

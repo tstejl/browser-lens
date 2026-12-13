@@ -22,3 +22,31 @@ export function bulkSelectable(
     .filter((entry) => keepStatus(entry.url, rules) !== "clean-kept")
     .map((entry) => entry.url);
 }
+
+/** What ticking whole groups (domains, sessions) selects. */
+export interface GroupPick {
+  /** Pages to delete, each once, in group order. */
+  readonly urls: readonly string[];
+  /** Clean keep-list pages in the ticked groups, which are left out. */
+  readonly skippedKept: number;
+}
+
+/**
+ * The pages selected by ticking whole groups: every page of a ticked group except clean
+ * keep-list pages, as for a day or an hour. Groups that are not ticked add nothing.
+ */
+export function pickGroups(
+  groups: readonly { readonly id: string; readonly entries: readonly HistoryEntry[] }[],
+  ticked: ReadonlySet<string>,
+  rules: readonly KeepRule[]
+): GroupPick {
+  const urls = new Set<string>();
+  let skippedKept = 0;
+  for (const group of groups) {
+    if (!ticked.has(group.id)) continue;
+    const pickable = bulkSelectable(group.entries, rules);
+    for (const url of pickable) urls.add(url);
+    skippedKept += group.entries.length - pickable.length;
+  }
+  return { urls: [...urls], skippedKept };
+}

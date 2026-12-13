@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import * as fc from "fast-check";
 import { planCascade, type CascadeLookups } from "../src/cascade/plan";
 import { guardDeletion, type DeletionKind } from "../src/deletion/guard";
-import { bulkSelectable, keepStatus } from "../src/history/bulk";
+import { bulkSelectable, keepStatus, pickGroups } from "../src/history/bulk";
 import type { HistoryEntry } from "../src/history/query";
 import { clickItem, EMPTY_SELECTION, selectItems, toggleAll } from "../src/history/selection";
 import { parseKeepList } from "../src/keep-list";
@@ -199,6 +199,54 @@ describe("bulk select", () => {
           expect(entries.some((shown) => shown.url === target)).toBe(true);
         }
       }),
+      RUNS
+    );
+  });
+});
+
+describe("pickGroups", () => {
+  const entry = url.map((target): HistoryEntry => ({
+    url: target,
+    title: "",
+    lastVisitTime: 0,
+    visitCount: 1,
+    typedCount: 0
+  }));
+  const keepList = fc
+    .uniqueArray(fc.constantFrom("a.com", "b.org", "c.net", "https://d.io/", "re:e\\.dev"), {
+      maxLength: 5
+    })
+    .map((lines) => parseKeepList(lines.join("\n")).rules);
+  const groups = fc
+    .array(fc.array(entry, { maxLength: 4 }), { maxLength: 5 })
+    .map((lists) => lists.map((entries, index) => ({ id: `g${String(index)}`, entries })));
+
+  test("picks only pages of ticked groups, never clean keep-list pages, each once", () => {
+    fc.assert(
+      fc.property(
+        groups,
+        fc.uniqueArray(fc.constantFrom("g0", "g1", "g2", "g3", "g4")),
+        keepList,
+        (list, tickedIds, rules) => {
+          const ticked: ReadonlySet<string> = new Set(tickedIds);
+          const picked = pickGroups(list, ticked, rules);
+          expect(new Set(picked.urls).size).toBe(picked.urls.length);
+          const inTicked = list
+            .filter((group) => ticked.has(group.id))
+            .flatMap((group) => group.entries);
+          for (const target of picked.urls) {
+            expect(inTicked.some((shown) => shown.url === target)).toBe(true);
+            expect(keepStatus(target, rules)).not.toBe("clean-kept");
+          }
+          for (const shown of inTicked) {
+            if (keepStatus(shown.url, rules) !== "clean-kept")
+              expect(picked.urls).toContain(shown.url);
+          }
+          expect(picked.skippedKept).toBe(
+            inTicked.filter((shown) => keepStatus(shown.url, rules) === "clean-kept").length
+          );
+        }
+      ),
       RUNS
     );
   });

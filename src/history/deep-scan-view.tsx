@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import initSqlJs, { type SqlJsStatic } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
@@ -8,7 +9,12 @@ import { deleteFromHistory } from "../deletion/delete-from-history";
 import { isKept, parseKeepList, type KeepRule } from "../keep-list";
 import { loadSettings } from "../settings";
 import { matches, parseQuery } from "./query";
+import { TriCheckbox, type CheckState } from "../ui/checkbox";
+import { Icon } from "../ui/icons";
+import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
+import { StickyBar } from "../ui/sticky-bar";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
+import { shortUrl } from "./short-url";
 
 const PAGE_SIZE = 500;
 
@@ -29,20 +35,89 @@ function loadSql(): Promise<SqlJsStatic> {
   return sqlPromise;
 }
 
-type Protection = "keep list" | "typed" | "also visible" | null;
+type Protection = "Kept" | "Typed" | "Also in history" | null;
 
 function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protection {
-  if (isKept(entry.url, rules)) return "keep list";
-  if (entry.typedCount > 0) return "typed";
-  if (entry.visibleVisits > 0) return "also visible";
+  if (isKept(entry.url, rules)) return "Kept";
+  if (entry.typedCount > 0) return "Typed";
+  if (entry.visibleVisits > 0) return "Also in history";
   return null;
 }
 
-function formatWhen(time: number): string {
-  return time === 0 ? "" : new Date(time).toLocaleString();
+const PROTECTION_HINT: Record<Exclude<Protection, null>, string> = {
+  Kept: "On your keep list, so it can't be selected",
+  Typed: "You typed this address, so Select all leaves it out",
+  "Also in history": "Also has visits in your normal history, so Select all leaves it out"
+};
+
+const REASON_LABEL: Record<HiddenEntry["reasons"][number], string> = {
+  "redirect hop": "Redirect hop",
+  "embedded page": "Embedded page",
+  keyword: "Search keyword"
+};
+
+function plural(count: number, one: string, many = `${one}s`): string {
+  return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-export function DeepScanView() {
+function formatWhen(time: number): string {
+  if (time === 0) return "";
+  return new Date(time).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+}
+
+function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckState {
+  const hits = urls.filter((url) => selected.has(url)).length;
+  if (hits === 0) return "none";
+  return hits === urls.length ? "all" : "some";
+}
+
+const plainButton =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel";
+
+/** Where each browser keeps its History file, for the help under the file picker. */
+function WhereIsTheFile(): JSX.Element {
+  return (
+    <details class="group">
+      <summary class="inline-flex cursor-pointer items-center gap-1.5 text-muted hover:text-fg">
+        <Icon
+          name="right"
+          size={14}
+          class="transition-transform duration-150 group-open:rotate-90"
+        />
+        Where is the History file?
+      </summary>
+      <p class="mt-2 text-muted">
+        Paste the path into the file picker's name box. If the browser won't let it be read while it
+        runs, copy the file somewhere else and pick the copy.
+      </p>
+      <ul class="mt-3 flex flex-col gap-1.5 text-xs">
+        <For each={PROFILE_PATHS}>
+          {(entry) => (
+            <li class="flex gap-4">
+              <span class="w-24 shrink-0 font-medium">{entry[0]}</span>
+              <span class="font-mono break-all text-muted">{entry[1]}</span>
+            </li>
+          )}
+        </For>
+      </ul>
+      <p class="mt-2 text-xs text-muted">
+        Other profiles use their folder name instead of Default.
+      </p>
+    </details>
+  );
+}
+
+/**
+ * Hidden entries: reads a copy of the browser's History file (Deep Scan) to list the URLs
+ * Chromium keeps out of its history list, and deletes them through the browser.
+ */
+export function DeepScanView(props: { askFirst: boolean }) {
   const [scan, setScan] = createSignal<ScanResult | null>(null);
   const [rules, setRules] = createSignal<readonly KeepRule[]>([]);
   const [error, setError] = createSignal("");
@@ -51,32 +126,34 @@ export function DeepScanView() {
   const [limit, setLimit] = createSignal(PAGE_SIZE);
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
-  const [confirming, setConfirming] = createSignal(false);
 
   const parsed = createMemo(() => parseQuery(query()));
   const filtered = createMemo(() => {
     const result = scan();
     const q = parsed();
     if (result === null || !q.ok) return [];
-    return result.entries.filter((entry) =>
-      matches(
-        {
-          url: entry.url,
-          title: entry.title,
-          lastVisitTime: entry.lastHiddenVisit,
-          visitCount: entry.hiddenVisits,
-          typedCount: entry.typedCount
-        },
-        q.terms
-      )
+    const gone = removed();
+    return result.entries.filter(
+      (entry) =>
+        !gone.has(entry.url) &&
+        matches(
+          {
+            url: entry.url,
+            title: entry.title,
+            lastVisitTime: entry.lastHiddenVisit,
+            visitCount: entry.hiddenVisits,
+            typedCount: entry.typedCount
+          },
+          q.terms
+        )
     );
   });
   const shown = createMemo(() => filtered().slice(0, limit()));
   const order = createMemo(() => shown().map((entry) => entry.url));
-  /** Rows "select all" may pick: not removed and not protected. */
+  /** Rows "All shown" may pick: not protected. */
   const selectable = createMemo(() =>
     shown()
-      .filter((entry) => !removed().has(entry.url) && protectionOf(entry, rules()) === null)
+      .filter((entry) => protectionOf(entry, rules()) === null)
       .map((entry) => entry.url)
   );
   const selectedUrls = createMemo(() =>
@@ -88,6 +165,18 @@ export function DeepScanView() {
       (entry) => chosen.has(entry.url) && entry.visibleVisits > 0
     ).length;
   });
+  const confirmFacts = (): ConfirmFact[] => [
+    ...(selectedAlsoVisible() > 0
+      ? [
+          {
+            icon: "clock" as const,
+            tone: "text-faint",
+            text: `${String(selectedAlsoVisible())} also ${selectedAlsoVisible() === 1 ? "goes" : "go"} from your history`
+          }
+        ]
+      : []),
+    { icon: "info", tone: "text-faint", text: "This can't be undone" }
+  ];
 
   const onFile = async (file: File | undefined): Promise<void> => {
     if (file === undefined) return;
@@ -118,187 +207,200 @@ export function DeepScanView() {
 
   const deleteSelected = async (): Promise<void> => {
     const urls = selectedUrls();
-    setBusy(true);
-    try {
-      const keepRules = rules();
-      await deleteFromHistory(urls, "deep-scan", {
-        isKept: (url) => isKept(url, keepRules),
-        hasVisibleVisits
-      });
-      const left = await Promise.all(
-        urls.map(async (url) => (await chrome.history.getVisits({ url })).length)
-      );
-      const gone = new Set(removed());
-      urls.forEach((url, index) => {
-        if (left[index] === 0) gone.add(url);
-      });
-      setRemoved(gone);
-      setSelection(EMPTY_SELECTION);
-      setConfirming(false);
-    } finally {
-      setBusy(false);
-    }
+    const keepRules = rules();
+    await deleteFromHistory(urls, "deep-scan", {
+      isKept: (url) => isKept(url, keepRules),
+      hasVisibleVisits
+    });
+    const left = await Promise.all(
+      urls.map(async (url) => (await chrome.history.getVisits({ url })).length)
+    );
+    const gone = new Set(removed());
+    urls.forEach((url, index) => {
+      if (left[index] === 0) gone.add(url);
+    });
+    setRemoved(gone);
+    setSelection(EMPTY_SELECTION);
   };
 
   return (
-    <section id="deep-scan">
-      <p>
-        Chromium hides redirect hops and embedded pages from its history, and no extension API can
-        list them. Deep Scan reads your browser's <code>History</code> file (read-only, on this
-        device) to find them. Deleting still goes through the browser, so it can stay open.
-      </p>
-      <details>
-        <summary>Where is the History file?</summary>
-        <p class="muted">
-          In the file picker, paste the path into the file name box. If the file can't be read while
-          the browser runs, copy it somewhere else first and pick the copy.
-        </p>
-        <ul class="paths">
-          <For each={PROFILE_PATHS}>
-            {(entry) => (
-              <li>
-                <strong>{entry[0]}:</strong> <code>{entry[1]}</code>
-              </li>
-            )}
-          </For>
-        </ul>
-        <p class="muted">Other profiles use their folder name instead of Default.</p>
-      </details>
-      <p>
-        <input
-          type="file"
-          id="history-file"
-          disabled={busy()}
-          onChange={(event) => void onFile(event.currentTarget.files?.[0])}
+    <div id="deep-scan" class="flex flex-col gap-4">
+      <StickyBar>
+        <div class="flex shrink-0 items-center gap-2 px-1">
+          <span class="text-base font-semibold">Hidden entries</span>
+          <span
+            class="inline-flex text-faint"
+            title="Chromium keeps redirect hops and embedded pages out of its history list. Deep Scan finds them in a copy of the History file; deleting still goes through the browser."
+            aria-label="About hidden entries"
+          >
+            <Icon name="info" size={15} />
+          </span>
+        </div>
+        <SelectionBar
+          count={selectedUrls().length}
+          head={`${plural(selectedUrls().length, "hidden URL")} selected`}
+          askFirst={props.askFirst}
+          confirmTitle={`Delete ${plural(selectedUrls().length, "hidden URL")}?`}
+          confirmFacts={confirmFacts()}
+          onClear={() => setSelection(EMPTY_SELECTION)}
+          onDelete={deleteSelected}
         />
-      </p>
-      <Show when={error() !== ""}>
-        <p class="error">{error()}</p>
-      </Show>
+      </StickyBar>
+
+      <section class="flex flex-col gap-3 rounded-panel border border-border bg-surface p-5">
+        <div class="flex items-center gap-3">
+          <div class="flex-1">
+            <h2 class="text-base font-semibold">
+              {scan() === null ? "Scan your History file" : "Scan another file"}
+            </h2>
+            <p class="text-muted">Reads the file on this device and never changes it.</p>
+          </div>
+          <label class={[plainButton, "relative cursor-pointer", { "opacity-40": busy() }]}>
+            <Icon name="scan" class="text-faint" />
+            {busy() ? "Reading" : "Choose file"}
+            <input
+              type="file"
+              id="history-file"
+              class="absolute inset-0 cursor-pointer opacity-0"
+              disabled={busy()}
+              onChange={(event) => void onFile(event.currentTarget.files?.[0])}
+            />
+          </label>
+        </div>
+        <Show when={error() !== ""}>
+          <p class="text-danger">{error()}</p>
+        </Show>
+        <WhereIsTheFile />
+      </section>
 
       <Show when={scan()}>
         {(result) => (
           <>
-            <p id="scan-summary">
-              <strong>
-                {result().entries.length} hidden URL{result().entries.length === 1 ? "" : "s"}
-              </strong>{" "}
-              <span class="muted">
-                in {result().totalVisits} visits
-                {result().schemaVersion === null
-                  ? ""
-                  : ` (History schema ${String(result().schemaVersion)})`}
-                . {removed().size} removed so far.
-              </span>
-            </p>
-            <div class="toolbar">
-              <input
-                id="scan-search"
-                type="search"
-                placeholder="Search hidden URLs: words, site:example.com, re:pattern"
-                value={query()}
-                onInput={(event) => {
-                  setQuery(event.currentTarget.value);
-                  setLimit(PAGE_SIZE);
-                }}
-              />
-              <button
-                type="button"
-                id="scan-select-all"
-                onClick={() => setSelection(toggleAll(selection(), selectable()))}
-              >
-                Select all shown ({selectable().length})
-              </button>
-              <button
-                type="button"
-                id="scan-delete"
-                disabled={selectedUrls().length === 0 || busy()}
-                onClick={() => setConfirming(true)}
-              >
-                Delete selected ({selectedUrls().length})
-              </button>
+            <div class="flex items-center gap-3 px-1">
+              <p id="scan-summary" class="flex-1">
+                <span class="font-semibold">{plural(result().entries.length, "hidden URL")}</span>
+                <span class="ml-3 text-muted">{String(removed().size)} removed</span>
+              </p>
+              <label class="flex h-9 w-80 items-center gap-2 rounded-row border border-border bg-surface px-3 text-faint focus-within:border-accent">
+                <Icon name="search" />
+                <input
+                  id="scan-search"
+                  type="search"
+                  aria-label="Search hidden URLs"
+                  placeholder="Search: words, site:, re:"
+                  class="flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
+                  value={query()}
+                  onInput={(event) => {
+                    setQuery(event.currentTarget.value);
+                    setLimit(PAGE_SIZE);
+                  }}
+                />
+              </label>
             </div>
             <Show when={!parsed().ok}>
-              <p class="error">Invalid regex in search</p>
+              <p class="px-1 text-danger">Invalid regex in search</p>
             </Show>
-            <Show when={confirming()}>
-              <section class="preview" id="scan-preview">
-                <p>
-                  <strong>
-                    This removes {selectedUrls().length} URL
-                    {selectedUrls().length === 1 ? "" : "s"} and all their visits.
-                  </strong>
-                </p>
-                <Show when={selectedAlsoVisible() > 0}>
-                  <p>
-                    {selectedAlsoVisible()} of them also appear in your normal history and will be
-                    removed from it too.
-                  </p>
-                </Show>
-                <button
-                  type="button"
-                  class="danger"
-                  id="scan-confirm"
-                  disabled={busy()}
-                  onClick={() => void deleteSelected()}
-                >
-                  Delete
-                </button>{" "}
-                <button type="button" onClick={() => setConfirming(false)}>
-                  Cancel
-                </button>
-              </section>
-            </Show>
-            <p class="muted">
-              Shift-click selects a range. Keep-list matches can't be selected. URLs you typed or
-              that also have normal visits are left out of "select all".
-            </p>
-            <ul class="entries">
-              <For each={shown()}>
-                {(entry) => (
-                  <li class="entry" data-removed={removed().has(entry.url) ? "" : undefined}>
-                    <div class="row">
-                      <input
-                        type="checkbox"
-                        aria-label="Select"
-                        disabled={
-                          removed().has(entry.url) || protectionOf(entry, rules()) === "keep list"
-                        }
-                        checked={selection().selected.has(entry.url)}
-                        onClick={(event) =>
-                          setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))
-                        }
-                      />
-                      <span class="time">{formatWhen(entry.lastHiddenVisit)}</span>
-                      <div>
-                        <div class="url-main">{entry.url}</div>
-                        <div class="url">
-                          {entry.reasons.join(", ")} · {entry.hiddenVisits} hidden visit
-                          {entry.hiddenVisits === 1 ? "" : "s"}
-                          {entry.ledTo.length > 0 ? ` · → ${entry.ledTo.join(", ")}` : ""}
+            <div class="rounded-panel border border-border bg-surface p-2">
+              <div class="flex items-center gap-3 px-3 py-2">
+                <TriCheckbox
+                  id="scan-select-all"
+                  label="All shown"
+                  state={stateOf(selectable(), selection().selected)}
+                  onChange={() => setSelection(toggleAll(selection(), selectable()))}
+                />
+                <span class="text-sm text-faint">{plural(selectable().length, "URL")}</span>
+              </div>
+              <ul class="entries flex flex-col">
+                <For each={shown()}>
+                  {(entry) => {
+                    const url = shortUrl(entry.url);
+                    const protection = (): Protection => protectionOf(entry, rules());
+                    const isSelected = (): boolean => selection().selected.has(entry.url);
+                    return (
+                      <li
+                        class={[
+                          "entry flex items-start gap-3 rounded-row px-3 py-2 transition-colors duration-150 ease-out",
+                          isSelected() ? "bg-sel" : "hover:bg-line"
+                        ]}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label="Select"
+                          class="mt-1 size-4 accent-accent"
+                          disabled={protection() === "Kept"}
+                          checked={isSelected()}
+                          onClick={(event) =>
+                            setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))
+                          }
+                        />
+                        <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
+                          {formatWhen(entry.lastHiddenVisit)}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                          <div class="break-all">
+                            <span class="font-medium">{url.host}</span>
+                            <span class="text-muted">{url.rest}</span>
+                          </div>
+                          <Show when={entry.ledTo[0]}>
+                            {(first) => (
+                              <div class="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                                <Icon name="hop" size={13} class="text-hop" />
+                                <span class="break-all">
+                                  Led to {shortUrl(first()).host}
+                                  {shortUrl(first()).rest}
+                                </span>
+                                <Show when={entry.ledTo.length > 1}>
+                                  <span class="text-faint">
+                                    and {String(entry.ledTo.length - 1)} more
+                                  </span>
+                                </Show>
+                              </div>
+                            )}
+                          </Show>
                         </div>
-                      </div>
-                      <span class="badges">
-                        <Show when={removed().has(entry.url)}>
-                          <span class="badge removed">removed</span>
-                        </Show>
-                        <Show when={protectionOf(entry, rules())}>
-                          {(protection) => <span class="badge">{protection()}</span>}
-                        </Show>
-                      </span>
-                    </div>
-                  </li>
-                )}
-              </For>
-            </ul>
+                        <div class="flex shrink-0 items-center gap-3 pt-px text-xs text-muted">
+                          <For each={entry.reasons}>
+                            {(reason) => (
+                              <span class="rounded-chip bg-line px-1.5 py-0.5">
+                                {REASON_LABEL[reason]}
+                              </span>
+                            )}
+                          </For>
+                          <span class="tabular-nums">{plural(entry.hiddenVisits, "visit")}</span>
+                          <Show when={protection()}>
+                            {(kind) => (
+                              <span
+                                class="inline-flex items-center gap-1"
+                                title={PROTECTION_HINT[kind()]}
+                              >
+                                <Icon
+                                  name={kind() === "Kept" ? "shield" : "circle"}
+                                  size={14}
+                                  class={kind() === "Kept" ? "text-keep" : "text-faint"}
+                                />
+                                {kind()}
+                              </span>
+                            )}
+                          </Show>
+                        </div>
+                      </li>
+                    );
+                  }}
+                </For>
+              </ul>
+            </div>
             <Show when={filtered().length > limit()}>
-              <button type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
+              <button
+                type="button"
+                class={[plainButton, "self-center"]}
+                onClick={() => setLimit((value) => value + PAGE_SIZE)}
+              >
                 Show more
               </button>
             </Show>
           </>
         )}
       </Show>
-    </section>
+    </div>
   );
 }

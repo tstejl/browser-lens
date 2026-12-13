@@ -8,7 +8,7 @@ import { Icon, type IconName } from "../ui/icons";
 import { DeepScanView } from "./deep-scan-view";
 import { hostOf, summarizeDomains } from "./domains";
 import { HistoryView } from "./history-view";
-import { DomainsView, SessionsView } from "./legacy-views";
+import { GroupView, type PageGroup } from "./group-view";
 import { matches, parseQuery, toEntry, type HistoryEntry } from "./query";
 import { describeSession, groupSessions } from "./sessions";
 
@@ -34,6 +34,25 @@ async function loadHistory(): Promise<HistoryEntry[]> {
   return items.flatMap((item) => {
     const entry = toEntry(item);
     return entry === null ? [] : [entry];
+  });
+}
+
+function formatWhen(time: number): string {
+  return new Date(time).toLocaleString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+}
+
+function formatClock(time: number): string {
+  return new Date(time).toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
   });
 }
 
@@ -87,24 +106,39 @@ export function HistoryApp(): JSX.Element {
       : { ok: false as const };
   });
 
-  const sessions = createMemo(() => {
+  const sessions = createMemo((): PageGroup[] => {
     const hopsByFinal = new Map<string, number>();
     for (const chain of chains()) {
       hopsByFinal.set(chain.finalUrl, (hopsByFinal.get(chain.finalUrl) ?? 0) + chain.hops.length);
     }
     return groupSessions(entries()).map((session) => ({
-      session,
-      label: describeSession(session),
+      id: `${session.site} ${String(session.start)}`,
+      title: describeSession(session),
+      detail: `${formatWhen(session.start)} to ${formatClock(session.end)}`,
+      entries: session.entries,
       hiddenHops: session.entries.reduce((sum, page) => sum + (hopsByFinal.get(page.url) ?? 0), 0)
     }));
   });
-  const domains = createMemo(() => {
+  const domains = createMemo((): PageGroup[] => {
     const hopsByHost = new Map<string, number>();
     for (const chain of chains()) {
       const host = hostOf(chain.finalUrl);
       hopsByHost.set(host, (hopsByHost.get(host) ?? 0) + chain.hops.length);
     }
-    return summarizeDomains(entries(), hopsByHost);
+    const byHost = new Map<string, HistoryEntry[]>();
+    for (const entry of entries()) {
+      const host = hostOf(entry.url);
+      const list = byHost.get(host);
+      if (list === undefined) byHost.set(host, [entry]);
+      else list.push(entry);
+    }
+    return summarizeDomains(entries(), hopsByHost).map((domain) => ({
+      id: domain.host,
+      title: domain.host,
+      detail: `Last visit ${formatWhen(domain.lastVisit)}`,
+      entries: byHost.get(domain.host) ?? [],
+      hiddenHops: domain.hiddenHops
+    }));
   });
 
   const onHash = (): void => {
@@ -214,28 +248,36 @@ export function HistoryApp(): JSX.Element {
               />
             </Show>
             <Show when={tab() === "domains"}>
-              <DomainsView
+              <GroupView
+                id="domains"
+                title="Domains"
+                noun="domain"
+                groups={domains()}
                 db={db}
                 rules={rules()}
-                domains={domains()}
-                urlsOf={(host) =>
-                  entries()
-                    .filter((entry) => hostOf(entry.url) === host)
-                    .map((entry) => entry.url)
-                }
-                onShow={(host) => {
-                  setQuery(`site:${host}`);
+                askFirst={settings().askBeforeDeleting}
+                cascade={settings().cascadeEnabled}
+                onShow={(group) => {
+                  setQuery(`site:${group.id}`);
                   setTab("history");
                 }}
               />
             </Show>
             <Show when={tab() === "sessions"}>
-              <SessionsView db={db} rules={rules()} sessions={sessions()} />
+              <GroupView
+                id="sessions"
+                title="Sessions"
+                about="Pages of one site visited within 30 minutes of each other form a session."
+                noun="session"
+                groups={sessions()}
+                db={db}
+                rules={rules()}
+                askFirst={settings().askBeforeDeleting}
+                cascade={settings().cascadeEnabled}
+              />
             </Show>
             <Show when={tab() === "hidden"}>
-              <div class="legacy">
-                <DeepScanView />
-              </div>
+              <DeepScanView askFirst={settings().askBeforeDeleting} />
             </Show>
           </Loading>
         </main>
