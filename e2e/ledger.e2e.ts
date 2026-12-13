@@ -172,16 +172,19 @@ test("the history page shows hidden hops and deletes a page with them", async ()
 
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
-  const row = history.locator("li.entry", { hasText: `${base()}/final` });
+  const row = history
+    .locator("li.entry")
+    .filter({ has: history.locator(`a[href="${base()}/final"]`) });
   await row.locator("button.hops").click();
   expect(await row.locator("ul.hop-list").innerText()).toContain(`${base()}/start`);
 
   await row.locator("input[type=checkbox]").check();
+  // The cascade plan behind the summary is async; /middle is on the keep list, so 1 hop, not 2.
+  const summary = history.locator("#selection-summary", { hasText: "hidden hop" });
+  await summary.waitFor();
+  expect(await summary.innerText()).toBe("1 page selected\nplus 1 hidden hop");
+  // One entry deletes at once; only two or more ask for Confirm.
   await history.locator("#delete").click();
-  expect(await history.locator("#preview").innerText()).toContain(
-    "This removes 1 page and 1 hidden hop."
-  );
-  await history.locator("#confirm-delete").click();
 
   expect(
     await waitFor(
@@ -215,7 +218,7 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   expect(await visitCount(hop)).toBe(0);
 }, 45_000);
 
-test("Select day picks everything except clean keep-list pages", async () => {
+test("Whole day picks everything except clean keep-list pages, and confirms in place", async () => {
   // The keep list from the options test is "re:/middle".
   const page = await context.newPage();
   await page.goto(`${base()}/middle-clean`);
@@ -224,8 +227,11 @@ test("Select day picks everything except clean keep-list pages", async () => {
 
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
-  await history.locator("button.select-group", { hasText: "Select day" }).first().click();
+  await history.locator("#select-all").check();
+  expect(await history.locator("#selection-bar").innerText()).toContain("kept page");
   await history.locator("#delete").click();
+  // The same button now confirms, and Clear has become Cancel.
+  expect(await history.locator("#clear-selection").innerText()).toBe("Cancel");
   await history.locator("#confirm-delete").click();
 
   expect(

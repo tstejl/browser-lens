@@ -9,6 +9,9 @@
  * The accent is one token (--bl-accent, with --bl-accent-fg and --bl-accent-soft beside it), so it
  * can be changed here without touching components.
  */
+/* Cascade layers, lowest first: utilities beat a page's base styles. */
+@layer theme, base, components, utilities;
+
 @import "@fontsource-variable/inter";
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);

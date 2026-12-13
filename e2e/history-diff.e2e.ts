@@ -140,7 +140,6 @@ test("deleting pages removes exactly them and their unprotected hops", async () 
     .locator("input[type=checkbox]")
     .check();
   await history.locator("#delete").click();
-  await history.locator("#confirm-delete").click();
   await second.worker.evaluate((url) => chrome.history.deleteUrl({ url }), `${base()}/shop/item2`);
   await waitUntil(
     async () =>

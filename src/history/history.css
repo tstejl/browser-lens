@@ -1,6 +1,53 @@
 @import "../ui/theme.css";
 
-:root {
+/*
+ * A small reset for the redesigned views. It stays out of .legacy, where views that are not
+ * redesigned yet keep their old styles.
+ */
+@layer base {
+  :where(*, ::before, ::after):not(.legacy, .legacy *) {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bl-bg);
+  }
+  :where(button, input, select, textarea):not(.legacy *) {
+    font: inherit;
+    color: inherit;
+  }
+  :where(input[type="search"]):not(.legacy *) {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  :where(button):not(.legacy *) {
+    background: transparent;
+    border: 0 solid;
+    padding: 0;
+    cursor: pointer;
+  }
+  :where(h1, h2, h3, p):not(.legacy *) {
+    margin: 0;
+  }
+  :where(ul):not(.legacy *) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  :where(a):not(.legacy *) {
+    color: inherit;
+    text-decoration: none;
+  }
+  :where(button, a, input):not(.legacy *):focus-visible {
+    outline: 2px solid var(--bl-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Views that are not redesigned yet keep their old styles inside .legacy. */
+.legacy {
   color-scheme: light dark;
   font:
     14px/1.45 system-ui,
@@ -10,78 +57,61 @@
   --accent: #0969da;
   --danger: #cf222e;
 }
-body {
-  margin: 0 auto;
-  max-width: 1100px;
-  padding: 16px 24px 48px;
-}
-header {
-  align-items: center;
-  background: Canvas;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 8px 0 12px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-h1 {
+.legacy h1 {
   font-size: 18px;
   margin: 0 12px 0 0;
 }
-#search {
+.legacy #search {
   flex: 1;
   font: inherit;
   min-width: 240px;
   padding: 6px 10px;
 }
-.muted {
+.legacy .muted {
   color: var(--muted);
 }
-.error {
+.legacy .error {
   color: var(--danger);
 }
-h2 {
+.legacy h2 {
   font-size: 13px;
   font-weight: 600;
   margin: 20px 0 4px;
   text-transform: uppercase;
   color: var(--muted);
 }
-ul.entries {
+.legacy ul.entries {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-li.entry {
+.legacy li.entry {
   border-bottom: 1px solid var(--line);
   padding: 6px 0;
 }
-.row {
+.legacy .row {
   align-items: baseline;
   display: grid;
   gap: 10px;
   grid-template-columns: auto 52px minmax(0, 1fr) auto;
 }
-.time {
+.legacy .time {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.title {
+.legacy .title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.url {
+.legacy .url {
   color: var(--muted);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-button.hops {
+.legacy button.hops {
   background: none;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -90,80 +120,80 @@ button.hops {
   font-size: 12px;
   padding: 0 8px;
 }
-ul.hop-list {
+.legacy ul.hop-list {
   font-family: ui-monospace, monospace;
   font-size: 12px;
   margin: 6px 0 2px 92px;
   padding: 0;
   list-style: none;
 }
-ul.hop-list li {
+.legacy ul.hop-list li {
   word-break: break-all;
 }
-.kind {
+.legacy .kind {
   color: var(--muted);
   display: inline-block;
   width: 52px;
 }
-.preview {
+.legacy .preview {
   background: color-mix(in srgb, var(--danger) 8%, Canvas);
   border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
   border-radius: 6px;
   margin: 12px 0;
   padding: 10px 14px;
 }
-.preview ul {
+.legacy .preview ul {
   font-family: ui-monospace, monospace;
   font-size: 12px;
   max-height: 160px;
   overflow: auto;
   word-break: break-all;
 }
-button.danger {
+.legacy button.danger {
   background: var(--danger);
   border: 0;
   border-radius: 4px;
   color: white;
   padding: 4px 12px;
 }
-nav.tabs {
+.legacy nav.tabs {
   display: flex;
   gap: 4px;
   margin-bottom: 8px;
 }
-nav.tabs button {
+.legacy nav.tabs button {
   background: none;
   border: 1px solid var(--line);
   border-radius: 6px;
   cursor: pointer;
   padding: 4px 12px;
 }
-nav.tabs button[aria-pressed="true"] {
+.legacy nav.tabs button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
 }
-#deep-scan .toolbar {
+.legacy #deep-scan .toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 8px 0;
 }
-#scan-search {
+.legacy #scan-search {
   flex: 1;
   font: inherit;
   min-width: 240px;
   padding: 6px 10px;
 }
-#deep-scan .row {
+.legacy #deep-scan .row {
   grid-template-columns: auto 150px minmax(0, 1fr) auto;
 }
-.url-main {
+.legacy .url-main {
   font-family: ui-monospace, monospace;
   font-size: 12px;
   word-break: break-all;
 }
-.badge {
+.legacy .badge {
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--muted);
@@ -172,32 +202,32 @@ nav.tabs button[aria-pressed="true"] {
   padding: 0 6px;
   white-space: nowrap;
 }
-.badge.removed {
+.legacy .badge.removed {
   border-color: var(--danger);
   color: var(--danger);
 }
-li.entry[data-removed] .url-main {
+.legacy li.entry[data-removed] .url-main {
   color: var(--muted);
   text-decoration: line-through;
 }
-ul.paths {
+.legacy ul.paths {
   font-size: 12px;
 }
-ul.paths code {
+.legacy ul.paths code {
   word-break: break-all;
 }
-.group-header {
+.legacy .group-header {
   align-items: baseline;
   display: flex;
   gap: 12px;
 }
-.group-header.hour h3 {
+.legacy .group-header.hour h3 {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
   margin: 10px 0 2px;
 }
-button.select-group {
+.legacy button.select-group {
   background: none;
   border: 0;
   color: var(--accent);
@@ -205,26 +235,26 @@ button.select-group {
   font-size: 12px;
   padding: 0;
 }
-.badge.tracker {
+.legacy .badge.tracker {
   border-color: #bf8700;
   color: #9a6700;
 }
-.badges {
+.legacy .badges {
   align-items: center;
   display: flex;
   gap: 4px;
 }
-table.domains {
+.legacy table.domains {
   border-collapse: collapse;
   margin-top: 8px;
   width: 100%;
 }
-table.domains td,
-table.domains th {
+.legacy table.domains td,
+.legacy table.domains th {
   border-bottom: 1px solid var(--line);
   padding: 4px 8px;
   text-align: left;
 }
-table.domains td.host {
+.legacy table.domains td.host {
   font-family: ui-monospace, monospace;
 }
