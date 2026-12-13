@@ -11,15 +11,17 @@ test("build output contains the manifest and the service worker it names", async
     background: { service_worker: "background.js" }
   });
   expect(manifest).toMatchObject({ options_ui: { page: "options/options.html" } });
+  // The history page replaces chrome://history, so its own views never enter history.
+  expect(manifest).toMatchObject({ chrome_url_overrides: { history: "history/history.html" } });
   expect(existsSync(path.join(output, "background.js"))).toBe(true);
   expect(existsSync(path.join(output, "options", "options.html"))).toBe(true);
   expect(existsSync(path.join(output, "history", "history.html"))).toBe(true);
 });
 
-test("each page's stylesheet carries the design tokens and the bundled Inter font", async () => {
+test("the history page's stylesheet carries the design tokens and the bundled Inter font", async () => {
   const output = await buildExtension();
   const assets = path.join(output, "assets");
-  for (const page of ["history", "options"]) {
+  for (const page of ["history"]) {
     const css = readdirSync(assets).find(
       (name) => name.startsWith(`${page}-`) && name.endsWith(".css")
     );

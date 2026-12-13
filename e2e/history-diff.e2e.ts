@@ -115,10 +115,11 @@ test("deleting pages removes exactly them and their unprotected hops", async () 
   // Phase 1: browse, with a keep list protecting /kept/.
   const first = await launch();
   const options = await first.context.newPage();
-  await options.goto(`chrome-extension://${first.id}/options/options.html`);
-  await options.locator("#keep-list").fill("re:/kept/");
-  await options.locator("#save").click();
-  await options.locator("#status").getByText("Saved").waitFor();
+  await options.goto(`chrome-extension://${first.id}/history/history.html#keep-list`);
+  await options.locator("#rule-pattern").click();
+  await options.locator("#rule-value").fill("/kept/");
+  await options.locator("#add-rule-button").click();
+  await options.locator("li.keep-rule", { hasText: "/kept/" }).waitFor();
   const page = await first.context.newPage();
   // One at a time: each visit must finish before the next one starts.
   await ["/shop/start", "/sso/login", "/shop/start2", "/plain"].reduce(async (previous, start) => {

@@ -141,12 +141,13 @@ test("deleting the final page also deletes its hidden hops", async () => {
   expect(await waitFor(storedChains, (value) => value.length === 0)).toEqual([]);
 }, 30_000);
 
-test("the options page keep list protects matching hops", async () => {
+test("a keep list pattern protects matching hops", async () => {
   const options = await context.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options/options.html`);
-  await options.locator("#keep-list").fill("# keep tracking hops\nre:/middle");
-  await options.locator("#save").click();
-  await options.locator("#status").getByText("Saved").waitFor();
+  await options.goto(`chrome-extension://${extensionId}/history/history.html#keep-list`);
+  await options.locator("#rule-pattern").click();
+  await options.locator("#rule-value").fill("/middle");
+  await options.locator("#add-rule-button").click();
+  await options.locator("li.keep-rule", { hasText: "/middle" }).waitFor();
 
   const page = await context.newPage();
   await page.goto(`${base()}/start`);
@@ -161,8 +162,10 @@ test("the options page keep list protects matching hops", async () => {
   ).toBe(0);
   expect(await visitCount(`${base()}/middle?utm_source=x`)).toBeGreaterThan(0);
 
-  await options.reload();
-  expect(await options.locator("table").innerText()).toContain("keep-list");
+  // The browser's Options entry opens the settings view, which shows the cleanup log.
+  await options.goto(`chrome-extension://${extensionId}/options/options.html`);
+  await options.locator("#cleanup-log").waitFor();
+  expect(await options.locator("#cleanup-log").innerText()).toContain("on the keep list");
 }, 30_000);
 
 test("the history page shows hidden hops and deletes a page with them", async () => {
@@ -317,7 +320,7 @@ test("retention deletes old hops but keeps the page they led to", async () => {
   expect(await visitCount(`${base()}/middle?utm_source=x`)).toBeGreaterThan(0);
 
   await options.reload();
-  expect(await options.locator("table").innerText()).toContain("(retention)");
+  expect(await options.locator("#cleanup-log").innerText()).toContain("Automatic cleanup");
 }, 30_000);
 
 test("the Sessions tab deletes a whole session with its hidden hops", async () => {
@@ -351,4 +354,23 @@ test("the Sessions tab deletes a whole session with its hidden hops", async () =
       (count) => count === 0
     )
   ).toBe(0);
+}, 30_000);
+
+test("Domains shows a domain's pages in place, and Back returns from History", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
+
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html#domains`);
+  const row = history.locator("#domains li.group-row", { hasText: "localhost" });
+  await row.locator("button.show-group").click();
+  await row.locator(".group-pages").getByText("/final").waitFor();
+
+  await row.locator("button.show-all").click();
+  expect(await history.locator("#search").inputValue()).toBe("site:localhost");
+  expect(new URL(history.url()).hash).toBe("#history?q=site%3Alocalhost");
+
+  await history.goBack();
+  await history.locator("#domains").waitFor();
+  expect(await history.locator("#tab-domains").getAttribute("aria-current")).toBe("page");
 }, 30_000);

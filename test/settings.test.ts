@@ -43,6 +43,12 @@ test("saves, loads and parses keep rules through chrome.storage.local", async ()
     const updated = await updateSettings({ theme: "dark" });
     expect(updated).toEqual({ ...DEFAULT_SETTINGS, keepList: "a.test\nre:(", theme: "dark" });
     expect(await loadSettings()).toEqual(updated);
+    // Two changes started together both land.
+    await Promise.all([
+      updateSettings({ retentionEnabled: true }),
+      updateSettings({ theme: "light" })
+    ]);
+    expect(await loadSettings()).toMatchObject({ retentionEnabled: true, theme: "light" });
   } finally {
     Reflect.deleteProperty(globalThis, "chrome");
   }

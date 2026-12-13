@@ -41,9 +41,29 @@ export async function loadKeepRules(): Promise<readonly KeepRule[]> {
   return parseKeepList((await loadSettings()).keepList).rules;
 }
 
-/** Saves a change to some settings, keeping the rest as stored. */
-export async function updateSettings(change: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await loadSettings()), ...change };
-  await saveSettings(next);
-  return next;
+let saving: Promise<void> = Promise.resolve();
+
+/** Waits for a save to end, whether or not it worked; the caller of that save sees its error. */
+async function settled(save: Promise<unknown>): Promise<void> {
+  try {
+    await save;
+  } catch {
+    // Reported to the caller of updateSettings.
+  }
+}
+
+/**
+ * Saves a change to some settings, keeping the rest as stored. Changes are applied one after
+ * another, so two quick changes can't overwrite each other.
+ */
+export function updateSettings(change: Partial<Settings>): Promise<Settings> {
+  const previous = saving;
+  const run = (async (): Promise<Settings> => {
+    await previous;
+    const next = { ...(await loadSettings()), ...change };
+    await saveSettings(next);
+    return next;
+  })();
+  saving = settled(run);
+  return run;
 }

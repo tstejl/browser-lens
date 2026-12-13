@@ -71,8 +71,8 @@ export function KeepListView(props: {
   const [draft, setDraft] = createSignal("");
   const lines = createMemo(() => keepListLines(props.source));
   const candidate = createMemo(() => ruleLine(type(), draft()));
-  const current = (): (typeof TYPES)[number] =>
-    TYPES.find((item) => item.type === type()) ?? TYPES[0]!;
+  const current = (): (typeof TYPES)[number] | undefined =>
+    TYPES.find((item) => item.type === type());
 
   /** History pages the typed rule would keep. */
   const preview = createMemo(() => {
@@ -93,6 +93,11 @@ export function KeepListView(props: {
     setDraft("");
   };
 
+  const submit = async (event: SubmitEvent): Promise<void> => {
+    event.preventDefault();
+    await add();
+  };
+
   return (
     <div class="flex flex-col gap-4">
       <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
@@ -103,14 +108,7 @@ export function KeepListView(props: {
             never removes them. You can still delete one by ticking it yourself.
           </p>
         </div>
-        <form
-          id="add-rule"
-          class="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void add();
-          }}
-        >
+        <form id="add-rule" class="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
           <div role="radiogroup" aria-label="Rule type" class="flex gap-1">
             <For each={TYPES}>
               {(item) => (
@@ -133,13 +131,13 @@ export function KeepListView(props: {
               )}
             </For>
           </div>
-          <p class="text-muted">{current().explains}</p>
+          <p class="text-muted">{current()?.explains}</p>
           <div class="flex gap-2">
             <input
               id="rule-value"
               aria-label="Rule"
               spellcheck={false}
-              placeholder={current().placeholder}
+              placeholder={current()?.placeholder}
               class="h-9 min-w-0 flex-1 rounded-control border border-border bg-bg px-3 font-mono text-sm outline-none placeholder:text-faint focus:border-accent"
               value={draft()}
               onInput={(event) => setDraft(event.currentTarget.value)}
@@ -187,7 +185,7 @@ export function KeepListView(props: {
 
       <section class="rounded-panel border border-border bg-surface p-2">
         <div class="flex items-center gap-3 px-3 py-2">
-          <h2 class="font-semibold">Rules</h2>
+          <h2 class="text-base font-semibold">Rules</h2>
           <span class="text-sm text-faint">{plural(lines().length, "rule")}</span>
         </div>
         <Show

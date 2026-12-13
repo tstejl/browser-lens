@@ -132,11 +132,8 @@ export function ruleLine(
       return { ok: true, line: type === "exact" ? `=${value}` : value };
     }
     case "pattern": {
-      try {
-        new RegExp(value);
-      } catch (error: unknown) {
-        return { ok: false, error: error instanceof Error ? error.message : "Invalid pattern" };
-      }
+      const broken = parseKeepList(`re:${value}`).errors[0];
+      if (broken !== undefined) return { ok: false, error: broken.message };
       return { ok: true, line: `re:${value}` };
     }
   }
