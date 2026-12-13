@@ -1,0 +1,279 @@
+import type { JSX } from "@solidjs/web";
+import { createMemo, createSignal, For, Loading, Show, untrack } from "solid-js";
+import type { CascadeLogEntry, LedgerDb } from "../ledger/ledger-db";
+import { parseRetention } from "../retention/policy";
+import { updateSettings, type Settings } from "../settings";
+import { Icon } from "../ui/icons";
+import { shortUrl } from "./short-url";
+
+const LOG_LIMIT = 20;
+
+/** The newest cleanups from the Ledger's log, newest first. */
+async function recentCleanups(db: LedgerDb): Promise<CascadeLogEntry[]> {
+  const total = await db.log.count();
+  const latest = await db.log
+    .orderBy("at")
+    .offset(Math.max(0, total - LOG_LIMIT))
+    .toArray();
+  return latest.toReversed();
+}
+
+const THEMES: readonly { value: Settings["theme"]; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" }
+];
+
+const SKIP_REASON: Record<string, string> = {
+  "keep-list": "on the keep list",
+  "has-visible-visits": "still in your history",
+  "final-of-other-chain": "a page you visited",
+  "recent-visit": "visited recently"
+};
+
+const card = "flex flex-col gap-4 rounded-panel border border-border bg-surface p-5";
+const shape =
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors duration-150 ease-out";
+const button = `${shape} border-border enabled:hover:bg-sel disabled:cursor-default disabled:opacity-40`;
+
+function formatWhen(time: number): string {
+  return new Date(time).toLocaleString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+}
+
+function Toggle(props: {
+  id: string;
+  label: string;
+  detail: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}): JSX.Element {
+  return (
+    <label class="flex cursor-pointer items-start gap-3">
+      <input
+        type="checkbox"
+        id={props.id}
+        class="mt-0.5 size-4 accent-accent"
+        checked={props.checked}
+        onChange={(event) => props.onChange(event.currentTarget.checked)}
+      />
+      <span>
+        <span class="block font-medium">{props.label}</span>
+        <span class="block text-muted">{props.detail}</span>
+      </span>
+    </label>
+  );
+}
+
+function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element {
+  return (
+    <Show
+      when={props.entries.length > 0}
+      fallback={<p class="text-muted">Nothing has been cleaned up yet.</p>}
+    >
+      <ul id="cleanup-log" class="-mx-2 flex flex-col">
+        <For each={props.entries}>
+          {(entry) => (
+            <li class="flex flex-col gap-1 rounded-row px-2 py-2 hover:bg-line">
+              <div class="flex items-center gap-3">
+                <span class="font-medium">
+                  {entry.trigger === "retention" ? "Automatic cleanup" : "Page deleted"}
+                </span>
+                <span class="text-xs text-muted">{formatWhen(entry.at)}</span>
+              </div>
+              <For each={entry.trigger === "retention" ? [] : entry.removedUrls}>
+                {(url) => <span class="text-xs break-all text-muted">{url}</span>}
+              </For>
+              <For each={entry.deletedHops}>
+                {(url) => (
+                  <span class="flex items-center gap-1.5 text-xs break-all">
+                    <Icon name="hop" size={13} class="shrink-0 text-hop" />
+                    {url}
+                  </span>
+                )}
+              </For>
+              <For each={entry.skipped}>
+                {(item) => (
+                  <span class="flex items-center gap-1.5 text-xs break-all text-muted">
+                    <Icon name="shield" size={13} class="shrink-0 text-keep" />
+                    Kept {shortUrl(item.url).host}
+                    {shortUrl(item.url).rest}, {SKIP_REASON[item.reason] ?? item.reason}
+                  </span>
+                )}
+              </For>
+            </li>
+          )}
+        </For>
+      </ul>
+    </Show>
+  );
+}
+
+/** Settings: how deleting behaves, the theme, automatic cleanup, and the cleanup log. */
+export function SettingsView(props: {
+  settings: Settings;
+  db: LedgerDb;
+  /** Changes when the log may have changed: after a refresh or a save. */
+  version: number;
+  onSaved: () => void;
+}): JSX.Element {
+  const log = createMemo(() => {
+    void props.version;
+    return recentCleanups(props.db);
+  });
+  const [status, setStatus] = createSignal("");
+  // The rules being edited; seeded once, so saving another setting doesn't reset the text.
+  const [rules, setRules] = createSignal(untrack(() => props.settings.retentionRules));
+  const retention = createMemo(() => parseRetention(rules()));
+
+  const save = async (change: Partial<Settings>): Promise<void> => {
+    await updateSettings(change);
+    setStatus(`Saved at ${new Date().toLocaleTimeString(undefined, { hourCycle: "h23" })}`);
+    props.onSaved();
+  };
+
+  const runNow = async (): Promise<void> => {
+    await save({ retentionRules: rules() });
+    setStatus("Running cleanup");
+    const answer: unknown = await chrome.runtime.sendMessage("run-retention");
+    setStatus(answer === "done" ? "Cleanup finished" : "Cleanup failed");
+    props.onSaved();
+  };
+
+  return (
+    <div class="flex flex-col gap-4">
+      <div class="flex items-center gap-3 px-1">
+        <h1 class="flex-1 text-base font-semibold">Settings</h1>
+        <span id="status" class="text-sm text-muted" aria-live="polite">
+          {status()}
+        </span>
+      </div>
+
+      <section class={card}>
+        <h2 class="text-base font-semibold">Deleting</h2>
+        <Toggle
+          id="ask-before-deleting"
+          label="Ask before deleting two or more entries"
+          detail="A small confirmation opens under Delete. A single entry always goes at once."
+          checked={props.settings.askBeforeDeleting}
+          onChange={(checked) => void save({ askBeforeDeleting: checked })}
+        />
+        <Toggle
+          id="cascade-enabled"
+          label="Remove hidden hops with their page"
+          detail="When a page is deleted, the redirects that led to it are deleted too."
+          checked={props.settings.cascadeEnabled}
+          onChange={(checked) => void save({ cascadeEnabled: checked })}
+        />
+      </section>
+
+      <section class={card}>
+        <h2 class="text-base font-semibold">Appearance</h2>
+        <div role="radiogroup" aria-label="Theme" class="flex gap-1">
+          <For each={THEMES}>
+            {(item) => (
+              <button
+                type="button"
+                role="radio"
+                id={`theme-${item.value}`}
+                aria-checked={props.settings.theme === item.value ? "true" : "false"}
+                class={[
+                  shape,
+                  "h-8 text-sm",
+                  props.settings.theme === item.value
+                    ? "border-fg bg-fg text-bg"
+                    : "border-border text-muted hover:bg-sel hover:text-fg"
+                ]}
+                onClick={() => void save({ theme: item.value })}
+              >
+                {item.label}
+              </button>
+            )}
+          </For>
+        </div>
+      </section>
+
+      <section class={card}>
+        <div class="flex items-center gap-2">
+          <h2 class="text-base font-semibold">Automatic cleanup</h2>
+          <span
+            class="inline-flex text-faint"
+            title="A hop is deleted only if every visit to it is older than its rule, it is not on the keep list, and the history page shows no visits to it. Runs every 15 minutes, for hops recorded since install."
+            aria-label="When a hop is deleted automatically"
+          >
+            <Icon name="info" size={15} />
+          </span>
+        </div>
+        <Toggle
+          id="retention-enabled"
+          label="Delete hidden hops automatically after a while"
+          detail="Off by default. Pages you visited are never touched, only the hops that led to them."
+          checked={props.settings.retentionEnabled}
+          onChange={(checked) => void save({ retentionEnabled: checked })}
+        />
+        <div class="flex flex-col gap-2">
+          <label for="retention-rules" class="font-medium">
+            Rules
+          </label>
+          <p class="text-muted">
+            One per line: a domain or * for every hop, then a time in m, h or d. The most specific
+            domain wins.
+          </p>
+          <textarea
+            id="retention-rules"
+            spellcheck={false}
+            rows={4}
+            placeholder={"* 7d\naccounts.google.com 1h"}
+            class="rounded-control border border-border bg-bg px-3 py-2 font-mono text-sm outline-none placeholder:text-faint focus:border-accent"
+            value={rules()}
+            onInput={(event) => setRules(event.currentTarget.value)}
+          />
+          <Show when={retention().errors.length > 0}>
+            <ul id="retention-errors" class="flex flex-col gap-0.5 text-danger">
+              <For each={retention().errors}>
+                {(error) => (
+                  <li>
+                    Line {error.line}: {error.message}
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              id="save"
+              class={button}
+              disabled={retention().errors.length > 0}
+              onClick={() => void save({ retentionRules: rules() })}
+            >
+              Save rules
+            </button>
+            <button
+              type="button"
+              id="run-retention"
+              class={button}
+              disabled={retention().errors.length > 0 || !props.settings.retentionEnabled}
+              onClick={() => void runNow()}
+            >
+              Save and run now
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class={card}>
+        <h2 class="text-base font-semibold">Recent cleanups</h2>
+        <Loading fallback={<p class="text-muted">Loading</p>}>
+          <CleanupLog entries={log()} />
+        </Loading>
+      </section>
+    </div>
+  );
+}

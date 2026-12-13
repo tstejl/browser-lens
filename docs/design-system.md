@@ -41,9 +41,8 @@ The accent is a single token, so it can be changed in one place.
 | No Tailwind arbitrary values such as `p-[13px]` | `scripts/design-lint.ts` |
 | No middle dots or bullets joining facts in one line of text | `scripts/design-lint.ts` |
 
-Pages written before the design system are listed in `LEGACY` in `scripts/design-lint.ts` with the
-rule they still break. The list can only shrink: once a page is redesigned and passes, the lint
-fails until its entry is removed.
+`LEGACY` in `scripts/design-lint.ts` held pages written before the design system. Every page has
+been redesigned, so it is empty; the lint fails if an entry is added back for a file that passes.
 
 ## Writing rules
 

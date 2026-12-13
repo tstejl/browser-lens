@@ -12,6 +12,7 @@ import { confirmText } from "./confirm-text";
 import { createHiddenHopCount } from "./hidden-hops";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
+import { shortUrl } from "./short-url";
 import { trackerParams } from "./trackers";
 
 /** Rows rendered at first; "Show more" adds this many again. */
@@ -36,6 +37,63 @@ function initial(title: string): string {
   return (title.replace(/^www\./u, "")[0] ?? "?").toUpperCase();
 }
 
+/** Pages listed under an opened group row. */
+const PAGES_SHOWN = 10;
+
+function formatWhen(time: number): string {
+  return new Date(time).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+}
+
+function GroupPages(props: {
+  entries: readonly HistoryEntry[];
+  onShowAll: () => void;
+}): JSX.Element {
+  const newest = createMemo(() =>
+    props.entries.toSorted((a, b) => b.lastVisitTime - a.lastVisitTime).slice(0, PAGES_SHOWN)
+  );
+  return (
+    <div class="group-pages ml-16 flex flex-col gap-1 border-l border-border pr-3 pb-3 pl-4">
+      <For each={newest()}>
+        {(entry) => (
+          <div class="flex items-start gap-3">
+            <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
+              {formatWhen(entry.lastVisitTime)}
+            </span>
+            <a
+              href={entry.url}
+              target="_blank"
+              rel="noreferrer"
+              class="min-w-0 flex-1 break-words hover:underline"
+            >
+              {entry.title === "" ? entry.url : entry.title}
+              <span class="block text-xs break-all text-faint">
+                {shortUrl(entry.url).rest === ""
+                  ? shortUrl(entry.url).host
+                  : shortUrl(entry.url).rest}
+              </span>
+            </a>
+          </div>
+        )}
+      </For>
+      <button
+        type="button"
+        class="show-all mt-1 self-start text-sm text-muted hover:text-fg hover:underline"
+        onClick={() => props.onShowAll()}
+      >
+        {props.entries.length > PAGES_SHOWN
+          ? `Open all ${String(props.entries.length)} pages in History`
+          : "Open in History"}
+      </button>
+    </div>
+  );
+}
+
 /**
  * A list of page groups with the shared selection bar: tick groups (shift-click for a range),
  * then Delete removes their pages, except clean keep-list pages, as a day tick does. Deleted
@@ -54,12 +112,21 @@ export function GroupView(props: {
   rules: readonly KeepRule[];
   askFirst: boolean;
   cascade: boolean;
-  /** Adds a "Show" button that opens the group in History. */
-  onShow?: (group: PageGroup) => void;
+  /**
+   * Adds a "Show pages" button that lists the group's newest pages under its row, with a link
+   * to all of them in History.
+   */
+  onShowAll?: (group: PageGroup) => void;
 }): JSX.Element {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const [limit, setLimit] = createSignal(ROWS_PER_BATCH);
+  const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
+  const toggleOpen = (id: string): void => {
+    const next = new Set(open());
+    if (!next.delete(id)) next.add(id);
+    setOpen(next);
+  };
   createEffect(
     () => props.groups,
     () => {
@@ -154,46 +221,58 @@ export function GroupView(props: {
               return (
                 <li
                   class={[
-                    "group-row flex items-center gap-3 rounded-row px-3 py-2.5 transition-colors duration-150 ease-out",
+                    "group-row flex flex-col rounded-row transition-colors duration-150 ease-out",
                     isTicked() ? "bg-sel" : "hover:bg-line"
                   ]}
                 >
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${group.title}`}
-                    class="size-4 accent-accent"
-                    checked={isTicked()}
-                    onClick={(event) =>
-                      setSelection(clickItem(order(), selection(), group.id, event.shiftKey))
-                    }
-                  />
-                  <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted">
-                    {initial(group.title)}
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="font-medium break-words">{group.title}</div>
-                    <div class="text-xs text-muted">{group.detail}</div>
-                  </div>
-                  <div class="flex shrink-0 items-center gap-4 text-xs text-muted tabular-nums">
-                    <span>{plural(group.entries.length, "page")}</span>
-                    <Show when={group.hiddenHops > 0}>
-                      <span class="inline-flex items-center gap-1" title="Hidden hops">
-                        <Icon name="hop" size={14} class="text-hop" />
-                        {plural(group.hiddenHops, "hidden hop")}
-                      </span>
-                    </Show>
-                    <Show when={props.onShow}>
-                      {(show) => (
+                  <div class={["flex items-center gap-3 px-3 py-2.5"]}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${group.title}`}
+                      class="size-4 accent-accent"
+                      checked={isTicked()}
+                      onClick={(event) =>
+                        setSelection(clickItem(order(), selection(), group.id, event.shiftKey))
+                      }
+                    />
+                    <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted">
+                      {initial(group.title)}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-medium break-words">{group.title}</div>
+                      <div class="text-xs text-muted">{group.detail}</div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-4 text-xs text-muted tabular-nums">
+                      <span>{plural(group.entries.length, "page")}</span>
+                      <Show when={group.hiddenHops > 0}>
+                        <span class="inline-flex items-center gap-1" title="Hidden hops">
+                          <Icon name="hop" size={14} class="text-hop" />
+                          {plural(group.hiddenHops, "hidden hop")}
+                        </span>
+                      </Show>
+                      <Show when={props.onShowAll}>
                         <button
                           type="button"
-                          class="show-group inline-flex h-8 items-center rounded-control border border-border px-2.5 text-sm text-fg transition-colors duration-150 ease-out hover:bg-sel"
-                          onClick={() => show()(group)}
+                          aria-expanded={open().has(group.id) ? "true" : "false"}
+                          class="show-group inline-flex h-8 w-28 items-center justify-center gap-1 rounded-control border border-border text-sm text-fg transition-colors duration-150 ease-out hover:bg-sel"
+                          onClick={() => toggleOpen(group.id)}
                         >
-                          Show
+                          <Icon
+                            name="down"
+                            size={12}
+                            class={`text-faint transition-transform duration-150 ${open().has(group.id) ? "rotate-180" : ""}`}
+                          />
+                          {open().has(group.id) ? "Hide pages" : "Show pages"}
                         </button>
-                      )}
-                    </Show>
+                      </Show>
+                    </div>
                   </div>
+                  <Show when={open().has(group.id)}>
+                    <GroupPages
+                      entries={group.entries}
+                      onShowAll={() => props.onShowAll?.(group)}
+                    />
+                  </Show>
                 </li>
               );
             }}

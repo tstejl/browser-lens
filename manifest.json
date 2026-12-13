@@ -22,6 +22,9 @@
     "page": "options/options.html",
     "open_in_tab": true
   },
+  "chrome_url_overrides": {
+    "history": "history/history.html"
+  },
   "action": {
     "default_title": "Open Browser Lens history"
   },

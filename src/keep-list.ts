@@ -2,6 +2,7 @@
  * Keep list: URLs that cleanup never touches. One rule per line:
  *   example.com          the domain and all its subdomains
  *   https://a.com/path   any URL starting with this
+ *   =https://a.com/x     exactly this URL, character for character
  *   re:<regex>           any URL matching the regex
  *   # comment
  */
@@ -9,6 +10,7 @@
 export type KeepRule =
   | { readonly kind: "domain"; readonly domain: string }
   | { readonly kind: "prefix"; readonly prefix: string }
+  | { readonly kind: "exact"; readonly url: string }
   | { readonly kind: "regex"; readonly regex: RegExp };
 
 export interface ParsedKeepList {
@@ -31,6 +33,8 @@ export function parseKeepList(source: string): ParsedKeepList {
           message: error instanceof Error ? error.message : "Invalid regex"
         });
       }
+    } else if (line.startsWith("=")) {
+      rules.push({ kind: "exact", url: line.slice(1).trim() });
     } else if (line.includes("://")) {
       rules.push({ kind: "prefix", prefix: line });
     } else {
@@ -56,8 +60,95 @@ export function isKept(url: string, rules: readonly KeepRule[]): boolean {
         return host === rule.domain || host.endsWith(`.${rule.domain}`);
       case "prefix":
         return url.startsWith(rule.prefix);
+      case "exact":
+        return url === rule.url;
       case "regex":
         return rule.regex.test(url);
     }
   });
+}
+
+/** The four kinds of rule, as the keep list editor names them. */
+export type RuleType = "site" | "starts-with" | "exact" | "pattern";
+
+/** A rule line of the keep list, with its 1-based line number in the source. */
+export interface KeepListLine {
+  readonly line: number;
+  readonly type: RuleType;
+  /** What the user typed for this rule, without the type's prefix ("=", "re:"). */
+  readonly value: string;
+}
+
+/** The rule lines of a keep list, in order. Comments, blank lines and broken lines are left out. */
+export function keepListLines(source: string): KeepListLine[] {
+  const lines: KeepListLine[] = [];
+  source.split(/\r?\n/).forEach((raw, index) => {
+    const parsed = parseKeepList(raw);
+    const rule = parsed.rules[0];
+    if (rule === undefined) return;
+    const text = raw.trim();
+    const line = index + 1;
+    switch (rule.kind) {
+      case "domain":
+        lines.push({ line, type: "site", value: rule.domain });
+        break;
+      case "prefix":
+        lines.push({ line, type: "starts-with", value: rule.prefix });
+        break;
+      case "exact":
+        lines.push({ line, type: "exact", value: rule.url });
+        break;
+      case "regex":
+        lines.push({ line, type: "pattern", value: text.slice(3) });
+        break;
+    }
+  });
+  return lines;
+}
+
+/**
+ * The keep-list line for a new rule, or why the value can't be one. A full address typed as a
+ * Site keeps only its host name.
+ */
+export function ruleLine(
+  type: RuleType,
+  input: string
+): { readonly ok: true; readonly line: string } | { readonly ok: false; readonly error: string } {
+  const value = input.trim();
+  if (value === "") return { ok: false, error: "Type something to keep." };
+  switch (type) {
+    case "site": {
+      const host = value.includes("://") ? hostOf(value) : value.toLowerCase().replace(/^\.+/, "");
+      if (host === "" || /[\s/]/.test(host)) {
+        return { ok: false, error: "A site is a name like example.com." };
+      }
+      return { ok: true, line: host };
+    }
+    case "starts-with":
+    case "exact": {
+      if (hostOf(value) === "") {
+        return { ok: false, error: "Use a full address, starting with https://" };
+      }
+      return { ok: true, line: type === "exact" ? `=${value}` : value };
+    }
+    case "pattern": {
+      const broken = parseKeepList(`re:${value}`).errors[0];
+      if (broken !== undefined) return { ok: false, error: broken.message };
+      return { ok: true, line: `re:${value}` };
+    }
+  }
+}
+
+/** The keep list with one more line at the end. */
+export function addLine(source: string, line: string): string {
+  const trimmed = source.replace(/\s+$/, "");
+  return trimmed === "" ? line : `${trimmed}\n${line}`;
+}
+
+/** The keep list without the given 1-based line. Other lines, comments included, stay as they are. */
+export function removeLine(source: string, line: number): string {
+  return source
+    .split(/\r?\n/)
+    .filter((_, index) => index !== line - 1)
+    .join("\n");
 }

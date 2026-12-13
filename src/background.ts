@@ -159,11 +159,9 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.action.onClicked.addListener(() => {
-  chrome.tabs
-    .create({ url: chrome.runtime.getURL("history/history.html") })
-    .catch((error: unknown) => {
-      console.error("[browser-lens]", error);
-    });
+  chrome.tabs.create({ url: "chrome://history/" }).catch((error: unknown) => {
+    console.error("[browser-lens]", error);
+  });
 });
 
 chrome.history.onVisitRemoved.addListener((removed) => {

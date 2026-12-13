@@ -1,33 +1,28 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js";
 import { parseKeepList } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import { openLedger } from "../ledger/ledger-db";
-import { loadSettings } from "../settings";
+import { loadSettings, updateSettings } from "../settings";
 import { Icon, type IconName } from "../ui/icons";
 import { DeepScanView } from "./deep-scan-view";
 import { hostOf, summarizeDomains } from "./domains";
 import { HistoryView } from "./history-view";
+import { KeepListView } from "./keep-list-view";
+import { parseRoute, routeHash, type View } from "./route";
+import { SettingsView } from "./settings-view";
 import { GroupView, type PageGroup } from "./group-view";
 import { matches, parseQuery, toEntry, type HistoryEntry } from "./query";
 import { describeSession, groupSessions } from "./sessions";
 
 const db = openLedger();
 
-const TABS = ["history", "domains", "sessions", "hidden"] as const;
-type Tab = (typeof TABS)[number];
-const NAV: readonly { tab: Tab; label: string; icon: IconName }[] = [
-  { tab: "history", label: "History", icon: "clock" },
-  { tab: "domains", label: "Domains", icon: "globe" },
-  { tab: "sessions", label: "Sessions", icon: "layers" },
-  { tab: "hidden", label: "Hidden entries", icon: "scan" }
+const BROWSE: readonly { view: View; label: string; icon: IconName }[] = [
+  { view: "history", label: "History", icon: "clock" },
+  { view: "domains", label: "Domains", icon: "globe" },
+  { view: "sessions", label: "Sessions", icon: "layers" },
+  { view: "hidden", label: "Hidden entries", icon: "scan" }
 ];
-
-/** The tab named in the page address, so a reload stays on the same tab. */
-function tabFromHash(): Tab {
-  const name = location.hash.slice(1);
-  return TABS.find((tab) => tab === name) ?? "history";
-}
 
 async function loadHistory(): Promise<HistoryEntry[]> {
   const items = await chrome.history.search({ text: "", startTime: 0, maxResults: 100_000 });
@@ -59,17 +54,59 @@ function formatClock(time: number): string {
 const navItem =
   "flex h-9 items-center gap-2.5 rounded-control px-3 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
 
+function NavButton(props: {
+  view: View;
+  label: string;
+  icon: IconName;
+  tone?: string;
+  current: View;
+  onPick: (view: View) => void;
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      id={`tab-${props.view}`}
+      aria-current={props.current === props.view ? "page" : undefined}
+      class={[navItem, { "bg-sel font-medium text-fg": props.current === props.view }]}
+      onClick={() => props.onPick(props.view)}
+    >
+      <Icon name={props.icon} class={props.tone ?? ""} />
+      {props.label}
+    </button>
+  );
+}
+
 export function HistoryApp(): JSX.Element {
-  const [tab, setTabRaw] = createSignal<Tab>(tabFromHash());
-  const [query, setQuery] = createSignal("");
+  // The view and the History search live in the address, so Back, Forward and reload work.
+  const start = parseRoute(location.hash);
+  const [tab, setTabRaw] = createSignal<View>(start.view);
+  const [query, setQueryRaw] = createSignal(start.query);
   const [version, setVersion] = createSignal(0);
   const refresh = (): void => {
     setVersion((value) => value + 1);
   };
-  const setTab = (next: Tab): void => {
-    history.replaceState(null, "", `#${next}`);
-    setTabRaw(next);
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  const go = (view: View, search: string): void => {
+    clearTimeout(typing);
+    const hash = routeHash({ view, query: search });
+    if (hash !== location.hash) history.pushState(null, "", hash);
+    setTabRaw(view);
+    setQueryRaw(search);
   };
+  const setTab = (view: View): void => go(view, view === "history" ? query() : "");
+  /**
+   * Typing in the search updates the address once typing pauses, replacing it rather than
+   * adding a Back step per key.
+   */
+  const setQuery = (search: string): void => {
+    setQueryRaw(search);
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      const hash = routeHash({ view: "history", query: query() });
+      if (tab() === "history" && hash !== location.hash) history.replaceState(null, "", hash);
+    }, 500);
+  };
+  const [settingsVersion, setSettingsVersion] = createSignal(0);
 
   const entries = createMemo(() => {
     version();
@@ -77,8 +114,16 @@ export function HistoryApp(): JSX.Element {
   });
   const settings = createMemo(() => {
     version();
+    settingsVersion();
     return loadSettings();
   });
+  createEffect(
+    () => settings().theme,
+    (theme) => {
+      if (theme === "system") delete document.documentElement.dataset["theme"];
+      else document.documentElement.dataset["theme"] = theme;
+    }
+  );
   const rules = createMemo(() => parseKeepList(settings().keepList).rules);
   const chains = createMemo(async () => {
     version();
@@ -141,8 +186,10 @@ export function HistoryApp(): JSX.Element {
     }));
   });
 
-  const onHash = (): void => {
-    setTabRaw(tabFromHash());
+  const onPop = (): void => {
+    const route = parseRoute(location.hash);
+    setTabRaw(route.view);
+    setQueryRaw(route.query);
   };
   onSettled(() => {
     // Deleted rows disappear: reload when anything (this page, chrome://history, the cascade)
@@ -153,15 +200,13 @@ export function HistoryApp(): JSX.Element {
       timer = setTimeout(refresh, 300);
     };
     chrome.history.onVisitRemoved.addListener(onRemoved);
-    window.addEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onPop);
     return () => {
       clearTimeout(timer);
       chrome.history.onVisitRemoved.removeListener(onRemoved);
-      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onPop);
     };
   });
-
-  const optionsUrl = chrome.runtime.getURL("options/options.html");
 
   return (
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
@@ -174,14 +219,14 @@ export function HistoryApp(): JSX.Element {
         </div>
         <div class="px-3 pb-1 text-xs font-semibold tracking-wide text-faint uppercase">Browse</div>
         <nav class="flex flex-col gap-0.5" aria-label="Views">
-          <For each={NAV}>
+          <For each={BROWSE}>
             {(item) => (
               <button
                 type="button"
-                id={`tab-${item.tab}`}
-                aria-current={tab() === item.tab ? "page" : undefined}
-                class={[navItem, { "bg-sel font-medium text-fg": tab() === item.tab }]}
-                onClick={() => setTab(item.tab)}
+                id={`tab-${item.view}`}
+                aria-current={tab() === item.view ? "page" : undefined}
+                class={[navItem, { "bg-sel font-medium text-fg": tab() === item.view }]}
+                onClick={() => setTab(item.view)}
               >
                 <Icon name={item.icon} />
                 {item.label}
@@ -192,16 +237,23 @@ export function HistoryApp(): JSX.Element {
         <div class="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-faint uppercase">
           Rules
         </div>
-        <a class={navItem} href={optionsUrl}>
-          <Icon name="shield" class="text-keep" />
-          Keep list
-        </a>
+        <NavButton
+          view="keep-list"
+          label="Keep list"
+          icon="shield"
+          tone="text-keep"
+          current={tab()}
+          onPick={setTab}
+        />
         <div class="flex-1" />
         <div class="border-t border-border pt-3">
-          <a class={navItem} href={optionsUrl}>
-            <Icon name="settings" />
-            Settings
-          </a>
+          <NavButton
+            view="settings"
+            label="Settings"
+            icon="settings"
+            current={tab()}
+            onPick={setTab}
+          />
         </div>
       </aside>
 
@@ -257,10 +309,7 @@ export function HistoryApp(): JSX.Element {
                 rules={rules()}
                 askFirst={settings().askBeforeDeleting}
                 cascade={settings().cascadeEnabled}
-                onShow={(group) => {
-                  setQuery(`site:${group.id}`);
-                  setTab("history");
-                }}
+                onShowAll={(group) => go("history", `site:${group.id}`)}
               />
             </Show>
             <Show when={tab() === "sessions"}>
@@ -278,6 +327,24 @@ export function HistoryApp(): JSX.Element {
             </Show>
             <Show when={tab() === "hidden"}>
               <DeepScanView askFirst={settings().askBeforeDeleting} />
+            </Show>
+            <Show when={tab() === "keep-list"}>
+              <KeepListView
+                source={settings().keepList}
+                entries={entries()}
+                onChange={async (keepList) => {
+                  await updateSettings({ keepList });
+                  setSettingsVersion((value) => value + 1);
+                }}
+              />
+            </Show>
+            <Show when={tab() === "settings"}>
+              <SettingsView
+                settings={settings()}
+                db={db}
+                version={version() + settingsVersion()}
+                onSaved={() => setSettingsVersion((value) => value + 1)}
+              />
             </Show>
           </Loading>
         </main>

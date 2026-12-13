@@ -16,7 +16,9 @@ shows them, and deletes them so address-bar autocomplete stays clean.
 - `src/deletion/`: the guard and the single function that deletes from history.
 - `src/deep-scan/`: reads a copy of the browser's History SQLite file with sql.js.
 - `src/retention/`: optional automatic cleanup rules, off by default.
-- `src/history/`, `src/options/`: the two extension pages (Solid 2).
+- `src/history/`: the extension's page (Solid 2). It replaces chrome://history and holds every
+  view, settings included; the view and search live in the address hash (`route.ts`).
+- `src/options/`: only redirects the browser's Options entry to the settings view.
 - `src/ui/`: shared components and `theme.css`, the only place colours are defined.
 - `test/`: unit tests (`bun test`). `e2e/`: Playwright tests that load the built extension.
 - `spike/`, `prototype/`: throwaway experiments. Not linted, not built. Do not extend them.
@@ -99,7 +101,8 @@ Read [docs/design-system.md](docs/design-system.md) before building or changing 
 - Colours come only from the tokens in `src/ui/theme.css`: Tailwind classes such as `text-muted`
   or `bg-surface`, or `var(--bl-*)` in CSS. The default Tailwind palette is removed.
 - No raw colours, no Tailwind arbitrary values (`p-[13px]`), and no middle dots or bullets joining
-  facts on one line. `scripts/design-lint.ts` checks all three; its `LEGACY` list only shrinks.
+  facts on one line. `scripts/design-lint.ts` checks all three. Its `LEGACY` list
+  is empty now and must stay so.
 - Muted by default: colour on small icons only, red only for deleting.
 - Labels and buttons never truncate or end in an ellipsis. Only URLs shorten, in the middle.
 - Contrast is tested in light and dark (`test/theme-contrast.test.ts`). New tokens must pass it.
