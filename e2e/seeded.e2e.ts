@@ -1,0 +1,117 @@
+import type { Page } from "@playwright/test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { buildExtension } from "../scripts/build-extension";
+import { launchExtension, type Extension } from "./support/browser";
+import { waitUntil } from "./support/in-turn";
+import { shootAllViews } from "./support/screens";
+import { seedProfile } from "./support/seed";
+
+// Regression tests on weeks of synthetic history: redirect chains the Ledger watched live,
+// plus backdated history written into the History file, which only Deep Scan can see.
+// Screenshots of every view land in test-results/seeded for a person to look at.
+
+const SIGN_IN_HOP =
+  "https://accounts.example.test/o/oauth2/v2/auth?client_id=123456789012-abcdefghijklmnop.apps.example.test&redirect_uri=https%3A%2F%2Fapp.example.test%2Fcallback&response_type=code&scope=openid%20email%20profile&state=eyJhbGciOiJIUzI1NiJ9.eyJyZXR1cm4iOiIvIn0";
+
+let server: ReturnType<typeof Bun.serve>;
+let profile: string;
+let historyCopy: string;
+let browser: Extension;
+let page: Page;
+const errors: string[] = [];
+
+beforeAll(async () => {
+  const extension = await buildExtension();
+  const folder = mkdtempSync(path.join(os.tmpdir(), "browser-lens-seeded-"));
+  profile = path.join(folder, "profile");
+  server = await seedProfile({ profile, extension });
+  historyCopy = path.join(folder, "History");
+  copyFileSync(path.join(profile, "Default", "History"), historyCopy);
+  browser = await launchExtension({
+    profile,
+    extension,
+    ...(server.port === undefined ? {} : { hostsToPort: server.port })
+  });
+  page = await browser.context.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+}, 120_000);
+
+afterAll(async () => {
+  await browser.context.close();
+  await server.stop();
+  rmSync(path.dirname(profile), { recursive: true, force: true });
+});
+
+const historyPage = (hash = ""): string =>
+  `chrome-extension://${browser.id}/history/history.html${hash}`;
+
+const visits = async (url: string): Promise<number> =>
+  browser.worker.evaluate(
+    async (target) => (await chrome.history.getVisits({ url: target })).length,
+    url
+  );
+
+test("History shows live chains with their hops, and backdated days", async () => {
+  await page.goto(historyPage());
+  const deep = page.locator("li.entry", { hasText: "Twelve redirects later" }).first();
+  expect(await deep.locator(".hops").textContent()).toContain("12 hidden hops");
+  // A visit just after midnight is today; one just before is yesterday.
+  // A visit just after midnight is today; one just before is yesterday. Days are sections
+  // of one feed, newest first.
+  const days = page.locator("section[data-day]");
+  const early = 'li.entry a[href="https://early.example.test/"]';
+  const late = 'li.entry a[href="https://late.example.test/"]';
+  await days.nth(0).locator(early).waitFor();
+  await days.nth(1).locator(late).waitFor();
+  expect(await days.nth(0).locator(late).count()).toBe(0);
+  expect(await days.nth(1).locator(early).count()).toBe(0);
+}, 30_000);
+
+test("search finds CJK titles and flags tracker parameters", async () => {
+  await page.goto(historyPage("#history?q=site%3Ajp.example.test"));
+  await page.locator("li.entry", { hasText: "速報ニュース" }).first().waitFor();
+  await page.goto(historyPage("#history?q=site%3Ablog.example.org"));
+  const tracked = page.locator("li.entry", { hasText: "Weekly digest" }).first();
+  await tracked.locator(".text-tracker").first().waitFor();
+}, 30_000);
+
+test("Deep Scan finds backdated hops and deletes one without touching its page", async () => {
+  await page.goto(historyPage("#hidden"));
+  await page.locator("#history-file").setInputFiles(historyCopy);
+  await page.locator("#scan-summary").waitFor();
+  // Only the backdated https hop; the live chain left an http one.
+  await page.locator("#scan-search").fill("re:^https://accounts\\.example\\.test/");
+  const hop = page.locator("li.entry", { hasText: "/o/oauth2/v2/auth" });
+  expect(await hop.textContent()).toContain("Led to app.example.test/dashboard");
+  // The embedded sign-in frame is found as an embedded page, not a redirect hop.
+  await page.locator("li.entry", { hasText: "Embedded page" }).first().waitFor();
+
+  const before = await visits("https://app.example.test/dashboard");
+  expect(before).toBeGreaterThan(0);
+  expect(await visits(SIGN_IN_HOP)).toBeGreaterThan(0);
+  await hop.locator("input[type=checkbox]").click();
+  await page.locator("#delete").click();
+  const confirm = page.locator("#confirm-delete");
+  if (await confirm.isVisible()) await confirm.click();
+  // Deletion finishes after the click returns.
+  await waitUntil(async () => (await visits(SIGN_IN_HOP)) === 0);
+  expect(await visits(SIGN_IN_HOP)).toBe(0);
+  expect(await visits("https://app.example.test/dashboard")).toBe(before);
+}, 30_000);
+
+test("no view scrolls sideways or logs an error, in light and dark", async () => {
+  const problems = await shootAllViews(
+    page,
+    browser.id,
+    historyCopy,
+    path.join(import.meta.dir, "..", "test-results", "seeded")
+  );
+  expect(problems).toEqual([]);
+  expect(errors).toEqual([]);
+}, 120_000);
