@@ -3,6 +3,8 @@ import { parseKeepList, type KeepRule } from "./keep-list";
 
 const SettingsSchema = v.object({
   cascadeEnabled: v.optional(v.boolean(), true),
+  /** Deleting two or more entries asks for a second click. */
+  askBeforeDeleting: v.optional(v.boolean(), true),
   keepList: v.optional(v.string(), ""),
   retentionEnabled: v.optional(v.boolean(), false),
   retentionRules: v.optional(v.string(), "")
@@ -12,6 +14,7 @@ export type Settings = v.InferOutput<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   cascadeEnabled: true,
+  askBeforeDeleting: true,
   keepList: "",
   retentionEnabled: false,
   retentionRules: ""

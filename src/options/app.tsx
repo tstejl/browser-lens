@@ -23,6 +23,9 @@ async function recentLog(): Promise<CascadeLogEntry[]> {
 function SettingsForm(props: { initial: Settings }) {
   // Draft state seeded from the stored settings; written back only on Save.
   const [cascadeEnabled, setCascadeEnabled] = createSignal(() => props.initial.cascadeEnabled);
+  const [askBeforeDeleting, setAskBeforeDeleting] = createSignal(
+    () => props.initial.askBeforeDeleting
+  );
   const [keepList, setKeepList] = createSignal(() => props.initial.keepList);
   const [retentionEnabled, setRetentionEnabled] = createSignal(
     () => props.initial.retentionEnabled
@@ -36,6 +39,7 @@ function SettingsForm(props: { initial: Settings }) {
   const save = async (): Promise<void> => {
     await saveSettings({
       cascadeEnabled: cascadeEnabled(),
+      askBeforeDeleting: askBeforeDeleting(),
       keepList: keepList(),
       retentionEnabled: retentionEnabled(),
       retentionRules: retentionRules()
@@ -60,6 +64,15 @@ function SettingsForm(props: { initial: Settings }) {
           onChange={(event) => setCascadeEnabled(event.currentTarget.checked)}
         />{" "}
         Remove hidden redirect hops when their page is deleted from history
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          id="ask-before-deleting"
+          checked={askBeforeDeleting()}
+          onChange={(event) => setAskBeforeDeleting(event.currentTarget.checked)}
+        />{" "}
+        Ask before deleting two or more entries
       </label>
 
       <h2>Keep list</h2>

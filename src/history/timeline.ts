@@ -1,16 +1,10 @@
+import { dayKey } from "./days";
 import type { HistoryEntry } from "./query";
 
 export interface DayGroup {
   /** Local date key, e.g. "2026-12-12". */
   readonly key: string;
   readonly entries: readonly HistoryEntry[];
-}
-
-function dayKey(time: number): string {
-  const date = new Date(time);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${String(date.getFullYear())}-${month}-${day}`;
 }
 
 /** Groups entries by local day of their last visit, newest day and newest entry first. */

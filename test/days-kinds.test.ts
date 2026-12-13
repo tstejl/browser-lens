@@ -1,0 +1,134 @@
+import { describe, expect, test } from "bun:test";
+import { parseKeepList } from "../src/keep-list";
+import {
+  dayKey,
+  daysWithHistory,
+  entriesOn,
+  hourCounts,
+  keyToDate,
+  nextDay,
+  previousDay,
+  relativeDay
+} from "../src/history/days";
+import { kindCounts, kindsOf, pickByKinds } from "../src/history/kinds";
+import type { HistoryEntry } from "../src/history/query";
+import { shortUrl } from "../src/history/short-url";
+
+const at = (url: string, date: Date): HistoryEntry => ({
+  url,
+  title: "",
+  lastVisitTime: date.getTime(),
+  visitCount: 1,
+  typedCount: 0
+});
+
+describe("days", () => {
+  const entries = [
+    at("a", new Date(2026, 11, 12, 1, 30)),
+    at("b", new Date(2026, 11, 12, 14, 5)),
+    at("c", new Date(2026, 11, 9, 23, 59)),
+    at("d", new Date(2026, 11, 12, 14, 50))
+  ];
+
+  test("keys are local dates and round-trip", () => {
+    expect(dayKey(new Date(2026, 0, 5, 0, 0).getTime())).toBe("2026-01-05");
+    expect(dayKey(keyToDate("2026-03-31").getTime())).toBe("2026-03-31");
+  });
+
+  test("lists days with history newest first", () => {
+    expect(daysWithHistory(entries)).toEqual(["2026-12-12", "2026-12-09"]);
+  });
+
+  test("previous and next skip empty days", () => {
+    const days = ["2026-12-12", "2026-12-09", "2026-12-01"];
+    expect(previousDay(days, "2026-12-12")).toBe("2026-12-09");
+    expect(previousDay(days, "2026-12-10")).toBe("2026-12-09");
+    expect(previousDay(days, "2026-12-01")).toBeNull();
+    expect(nextDay(days, "2026-12-01")).toBe("2026-12-09");
+    expect(nextDay(days, "2026-12-10")).toBe("2026-12-12");
+    expect(nextDay(days, "2026-12-12")).toBeNull();
+  });
+
+  test("one day's entries, newest first", () => {
+    expect(entriesOn(entries, "2026-12-12").map((e) => e.url)).toEqual(["d", "b", "a"]);
+  });
+
+  test("counts pages per hour", () => {
+    const counts = hourCounts(entriesOn(entries, "2026-12-12"));
+    expect(counts).toHaveLength(24);
+    expect(counts[14]).toBe(2);
+    expect(counts[1]).toBe(1);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(3);
+  });
+
+  test("names today and yesterday, across a month boundary", () => {
+    expect(relativeDay("2026-12-01", "2026-12-01")).toBe("today");
+    expect(relativeDay("2026-11-30", "2026-12-01")).toBe("yesterday");
+    expect(relativeDay("2026-11-29", "2026-12-01")).toBeNull();
+  });
+});
+
+describe("kinds", () => {
+  const hops = new Map([["https://shop.example/item", 2]]);
+  const hopCount = (url: string): number => hops.get(url) ?? 0;
+  const entries = [
+    at("https://shop.example/item", new Date()),
+    at("https://news.example/a?utm_source=x", new Date()),
+    at("https://docs.example/page", new Date()),
+    at("https://kept.example/clean", new Date()),
+    at("https://kept.example/tracked?utm_campaign=y", new Date())
+  ];
+  const rules = parseKeepList("kept.example").rules;
+
+  test("every page has at least one kind", () => {
+    expect([...kindsOf("https://docs.example/page", 0)]).toEqual(["ordinary"]);
+    expect([...kindsOf("https://a.example/?utm_source=x", 3)].toSorted()).toEqual([
+      "hops",
+      "trackers"
+    ]);
+  });
+
+  test("counts pages per kind", () => {
+    expect(kindCounts(entries, hopCount)).toEqual({ ordinary: 2, hops: 1, trackers: 2 });
+  });
+
+  test("picks the ticked kinds and skips clean kept pages", () => {
+    const all = pickByKinds(entries, new Set(["ordinary", "hops", "trackers"]), hopCount, rules);
+    expect(all.urls).toEqual([
+      "https://shop.example/item",
+      "https://news.example/a?utm_source=x",
+      "https://docs.example/page",
+      "https://kept.example/tracked?utm_campaign=y"
+    ]);
+    expect(all.skippedKept).toBe(1);
+
+    const trackers = pickByKinds(entries, new Set(["trackers"]), hopCount, rules);
+    expect(trackers).toEqual({
+      urls: ["https://news.example/a?utm_source=x", "https://kept.example/tracked?utm_campaign=y"],
+      skippedKept: 0
+    });
+    expect(pickByKinds(entries, new Set(), hopCount, rules)).toEqual({ urls: [], skippedKept: 0 });
+  });
+});
+
+describe("short URLs", () => {
+  test("keeps the host whole and drops a bare slash", () => {
+    expect(shortUrl("https://example.com/")).toEqual({ host: "example.com", rest: "" });
+    expect(shortUrl("https://example.com:8080/a?b=1#c")).toEqual({
+      host: "example.com:8080",
+      rest: "/a?b=1#c"
+    });
+  });
+
+  test("shortens long paths in the middle, keeping both ends", () => {
+    const { rest } = shortUrl(`https://example.com/start/${"x".repeat(100)}/end.html`, 30);
+    expect(rest).toHaveLength(30);
+    expect(rest.startsWith("/start/")).toBe(true);
+    expect(rest.endsWith("/end.html")).toBe(true);
+    expect(rest).toContain("…");
+  });
+
+  test("falls back to the raw text for unparsable URLs", () => {
+    expect(shortUrl("not a url")).toEqual({ host: "", rest: "not a url" });
+  });
+});
