@@ -116,6 +116,45 @@ test("the history page doesn't grow over many refreshes and tab switches", async
   expect(after - before).toBeLessThan(400_000);
 }, 120_000);
 
+test("a restarted service worker still captures chains and cascades deletes", async () => {
+  // Stop the worker as Chrome does after 30 s idle; the next event must restart it.
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const stopped = new Promise<void>((resolve) => {
+    cdp.on("ServiceWorker.workerVersionUpdated", (event) => {
+      if (event.versions.some((version) => version.runningStatus === "stopped")) resolve();
+    });
+  });
+  await cdp.send("ServiceWorker.enable");
+  await cdp.send("ServiceWorker.stopAllWorkers");
+  await stopped;
+  await cdp.detach();
+
+  await page.goto(`${base()}/r/restart`);
+  const restarted =
+    context.serviceWorkers().at(-1) ?? (await context.waitForEvent("serviceworker"));
+  const hop = `${base()}/r/restart`;
+  const visits = async (url: string): Promise<number> =>
+    restarted.evaluate(
+      async (target) => (await chrome.history.getVisits({ url: target })).length,
+      url
+    );
+  expect(await visits(hop)).toBeGreaterThan(0);
+
+  // Only the cascade deletes hops, so the hop disappearing proves the restarted worker
+  // recorded the chain and handled the removal.
+  await Bun.sleep(500);
+  await restarted.evaluate((url) => chrome.history.deleteUrl({ url }), `${base()}/p/restart`);
+  const deadline = Date.now() + 5000;
+  const waitGone = async (): Promise<number> => {
+    const count = await visits(hop);
+    if (count === 0 || Date.now() > deadline) return count;
+    await Bun.sleep(100);
+    return waitGone();
+  };
+  expect(await waitGone()).toBe(0);
+}, 30_000);
+
 test("no extension page logged an error", () => {
   expect(errors).toEqual([]);
 });
