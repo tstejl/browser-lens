@@ -52,7 +52,7 @@ function formatClock(time: number): string {
 }
 
 const navItem =
-  "flex h-9 items-center gap-2.5 rounded-control px-3 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
+  "flex h-9 w-full items-center gap-2.5 rounded-control px-3 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
 
 function NavButton(props: {
   view: View;
