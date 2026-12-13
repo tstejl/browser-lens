@@ -11,6 +11,7 @@ import { trackerParams } from "./trackers";
  */
 export type Kind = "ordinary" | "hops" | "trackers";
 export const KINDS: readonly Kind[] = ["ordinary", "hops", "trackers"];
+export const ALL_KINDS: ReadonlySet<Kind> = new Set(KINDS);
 
 export function kindsOf(url: string, hopCount: number): Set<Kind> {
   const kinds = new Set<Kind>();

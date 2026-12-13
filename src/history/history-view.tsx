@@ -1,18 +1,19 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
-import { planCascade } from "../cascade/plan";
 import { deleteFromHistory } from "../deletion/delete-from-history";
 import type { KeepRule } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
+import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
 import { confirmText } from "./confirm-text";
+import { createHiddenHopCount } from "./hidden-hops";
 import { dayKey, hourCounts, keyToDate, nextDay, previousDay, relativeDay } from "./days";
-import { KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
+import { ALL_KINDS, KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { shortUrl } from "./short-url";
@@ -27,7 +28,6 @@ const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
   hops: { label: "Pages with hidden hops", icon: "hop", tone: "text-hop" },
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
-const ALL_KINDS: ReadonlySet<Kind> = new Set(KINDS);
 
 function dayTitle(key: string): string {
   return keyToDate(key).toLocaleDateString(undefined, {
@@ -315,33 +315,12 @@ export function HistoryView(props: {
     }));
   };
 
-  // Hidden hops the cascade will remove with the selection: the same plan the service worker
-  // runs, so hops on the keep list or still reached from other pages are not counted.
-  const [hiddenHops, setHiddenHops] = createSignal(0);
-  let planRun = 0;
-  createEffect(
-    () => [...selected()],
-    (pages) => {
-      const run = ++planRun;
-      if (pages.length === 0 || !props.cascade) {
-        setHiddenHops(0);
-        return;
-      }
-      const count = async (): Promise<number> => {
-        try {
-          return (await planCascade(pages, cascadeLookups(props.db, props.rules))).deleteUrls
-            .length;
-        } catch {
-          return 0;
-        }
-      };
-      // oxlint-disable-next-line typescript/no-floating-promises -- count() never rejects.
-      count().then((value) => {
-        if (run === planRun) setHiddenHops(value);
-        return value;
-      });
-    }
-  );
+  const hiddenHops = createHiddenHopCount({
+    db: props.db,
+    rules: () => props.rules,
+    cascade: () => props.cascade,
+    pages: () => [...selected()]
+  });
 
   const selectedDays = createMemo(() => {
     let count = 0;
@@ -445,76 +424,74 @@ export function HistoryView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <div class="sticky top-0 z-10 -mx-2 bg-bg px-2 py-2.5">
-        <div class="flex min-h-14 items-center gap-3 rounded-panel border border-border bg-surface py-1.5 pr-2 pl-3 shadow-sm">
-          <Show
-            when={!props.searching}
-            fallback={
-              <span id="count" class="px-1 font-semibold">
-                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
-              </span>
-            }
+      <StickyBar>
+        <Show
+          when={!props.searching}
+          fallback={
+            <span id="count" class="px-1 font-semibold">
+              {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
+            </span>
+          }
+        >
+          <button
+            type="button"
+            id="previous-day"
+            class={iconButton}
+            aria-label="Previous day"
+            disabled={prev() === null}
+            onClick={() => {
+              const key = prev();
+              if (key !== null) jumpTo(key);
+            }}
           >
-            <button
-              type="button"
-              id="previous-day"
-              class={iconButton}
-              aria-label="Previous day"
-              disabled={prev() === null}
-              onClick={() => {
-                const key = prev();
-                if (key !== null) jumpTo(key);
+            <Icon name="left" />
+          </button>
+          <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
+            <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
+            <span id="day-title" class="font-semibold">
+              {dayTitle(current())}
+            </span>
+            <input
+              type="date"
+              id="pick-day"
+              aria-label="Go to a day"
+              class="absolute inset-0 cursor-pointer opacity-0"
+              max={dayKey(Date.now())}
+              value={current()}
+              onChange={(event) => {
+                if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
               }}
-            >
-              <Icon name="left" />
-            </button>
-            <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
-              <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
-              <span id="day-title" class="font-semibold">
-                {dayTitle(current())}
-              </span>
-              <input
-                type="date"
-                id="pick-day"
-                aria-label="Go to a day"
-                class="absolute inset-0 cursor-pointer opacity-0"
-                max={dayKey(Date.now())}
-                value={current()}
-                onChange={(event) => {
-                  if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              id="next-day"
-              class={iconButton}
-              aria-label="Next day"
-              disabled={next() === null}
-              onClick={() => {
-                const key = next();
-                if (key !== null) jumpTo(key);
-              }}
-            >
-              <Icon name="right" />
-            </button>
-            <HourStrip
-              counts={hourCounts(currentEntries())}
-              onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
             />
-          </Show>
-          <SelectionBar
-            count={selected().size}
-            head={`${plural(selected().size, "page")} selected`}
-            sub={summarySub()}
-            askFirst={props.askFirst}
-            confirmTitle={confirm().title}
-            confirmFacts={confirm().facts}
-            onClear={clear}
-            onDelete={deleteSelected}
+          </label>
+          <button
+            type="button"
+            id="next-day"
+            class={iconButton}
+            aria-label="Next day"
+            disabled={next() === null}
+            onClick={() => {
+              const key = next();
+              if (key !== null) jumpTo(key);
+            }}
+          >
+            <Icon name="right" />
+          </button>
+          <HourStrip
+            counts={hourCounts(currentEntries())}
+            onPick={(hour) => scrollToId(`hour-${current()}-${String(hour)}`)}
           />
-        </div>
-      </div>
+        </Show>
+        <SelectionBar
+          count={selected().size}
+          head={`${plural(selected().size, "page")} selected`}
+          sub={summarySub()}
+          askFirst={props.askFirst}
+          confirmTitle={confirm().title}
+          confirmFacts={confirm().facts}
+          onClear={clear}
+          onDelete={deleteSelected}
+        />
+      </StickyBar>
 
       <Show
         when={days().length > 0}

@@ -1,7 +1,7 @@
 import type { StoredChain } from "../ledger/ledger-db";
 
 /** Why a hop URL was left in history instead of being deleted. */
-export type SkipReason = "keep-list" | "has-visible-visits" | "final-of-other-chain";
+type SkipReason = "keep-list" | "has-visible-visits" | "final-of-other-chain";
 
 export interface CascadePlan {
   /** Hop URLs to remove (through deleteFromHistory). */

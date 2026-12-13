@@ -19,11 +19,7 @@ import { Glob } from "bun";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const TOKEN_FILE = "src/ui/theme.css";
-const LEGACY = new Set([
-  "src/history/history.css raw-colour",
-  "src/options/options.css raw-colour",
-  "src/history/deep-scan-view.tsx separator"
-]);
+const LEGACY = new Set(["src/options/options.css raw-colour"]);
 
 type Rule = "raw-colour" | "arbitrary-value" | "separator";
 interface Finding {

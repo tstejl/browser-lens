@@ -37,7 +37,13 @@ type Phase = "idle" | "confirm" | "busy";
  * closes it.
  */
 export function SelectionBar(props: {
+  /** Entries Delete would remove. */
   count: number;
+  /**
+   * Whether anything is selected. Defaults to count > 0; a view can select groups whose pages
+   * are all protected, which shows the summary with nothing to delete.
+   */
+  active?: boolean | undefined;
   head: string;
   sub?: string | undefined;
   askFirst: boolean;
@@ -47,6 +53,7 @@ export function SelectionBar(props: {
   onDelete: () => Promise<void>;
 }): JSX.Element {
   const [phase, setPhase] = createSignal<Phase>("idle");
+  const active = (): boolean => props.active ?? props.count > 0;
   let root: HTMLDivElement | undefined;
   let opener: HTMLButtonElement | undefined;
 
@@ -95,7 +102,7 @@ export function SelectionBar(props: {
 
   return (
     <div id="selection-bar" class="flex min-w-0 flex-1 items-center gap-3">
-      <Show when={props.count > 0}>
+      <Show when={active()}>
         <div id="selection-summary" class="flex min-w-0 flex-col leading-tight">
           <span class="font-semibold whitespace-nowrap">{props.head}</span>
           <Show when={props.sub}>
@@ -108,7 +115,7 @@ export function SelectionBar(props: {
         type="button"
         id="clear-selection"
         class={`${button} w-21 border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
-        disabled={phase() === "busy" || props.count === 0}
+        disabled={phase() === "busy" || !active()}
         onClick={() => {
           setPhase("idle");
           props.onClear();

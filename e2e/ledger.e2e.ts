@@ -209,12 +209,13 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   await history.locator("#history-file").setInputFiles(path.join(profile, "Default", "History"));
   await history.locator("#scan-summary").waitFor();
 
-  const row = history.locator("#deep-scan li.entry", { hasText: hop });
-  expect(await row.innerText()).toContain("redirect hop");
+  const row = history.locator("#deep-scan li.entry", { hasText: hop.replace("http://", "") });
+  expect(await row.innerText()).toContain("Redirect hop");
   await row.locator("input[type=checkbox]").click();
-  await history.locator("#scan-delete").click();
-  await history.locator("#scan-confirm").click();
-  await row.getByText("removed").waitFor();
+  expect(await history.locator("#selection-summary").innerText()).toBe("1 hidden URL selected");
+  // A single entry deletes at once; the row disappears.
+  await history.locator("#delete").click();
+  await row.waitFor({ state: "detached" });
   expect(await visitCount(hop)).toBe(0);
 }, 45_000);
 
@@ -261,10 +262,16 @@ test("the Domains tab deletes a whole domain with its hidden hops", async () => 
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
   await history.locator("#tab-domains").click();
-  const row = history.locator("#domains tr", { hasText: "localhost" });
-  await row.locator("button.delete-domain").click();
-  expect(await history.locator("#preview").innerText()).toContain("hidden hop");
-  await history.locator("#confirm-delete").click();
+  const row = history.locator("#domains li.group-row", { hasText: "localhost" });
+  await row.locator("input[type=checkbox]").check();
+  await history.locator("#selection-summary", { hasText: "hidden hop" }).waitFor();
+  expect(await history.locator("#selection-summary").innerText()).toContain("1 domain selected");
+  await history.locator("#delete").click();
+  // Two or more pages ask first; the domain may hold a single page here.
+  if ((await history.locator("#delete-confirm").count()) > 0) {
+    await history.locator("#confirm-delete").click();
+  }
+  await row.waitFor({ state: "detached" });
 
   expect(
     await waitFor(
@@ -321,11 +328,16 @@ test("the Sessions tab deletes a whole session with its hidden hops", async () =
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
   await history.locator("#tab-sessions").click();
-  const row = history.locator("#sessions tr", { hasText: "localhost" });
+  const row = history.locator("#sessions li.group-row", { hasText: "localhost" });
   expect(await row.count()).toBe(1);
-  await row.locator("button.delete-session").click();
-  expect(await history.locator("#preview").innerText()).toContain("hidden hop");
-  await history.locator("#confirm-delete").click();
+  await row.locator("input[type=checkbox]").check();
+  await history.locator("#selection-summary", { hasText: "hidden hop" }).waitFor();
+  await history.locator("#delete").click();
+  // Two or more pages ask first; a session of one page goes at once.
+  if ((await history.locator("#delete-confirm").count()) > 0) {
+    await history.locator("#confirm-delete").click();
+  }
+  await row.waitFor({ state: "detached" });
 
   expect(
     await waitFor(
