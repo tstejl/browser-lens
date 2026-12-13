@@ -52,7 +52,7 @@ function formatClock(time: number): string {
 }
 
 const navItem =
-  "flex h-9 items-center gap-2.5 rounded-control px-3 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
+  "flex h-9 w-full items-center gap-2.5 rounded-control px-3 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
 
 function NavButton(props: {
   view: View;
@@ -240,7 +240,7 @@ export function HistoryApp(): JSX.Element {
         <NavButton
           view="keep-list"
           label="Keep list"
-          icon="shield"
+          icon="pin"
           tone="text-keep"
           current={tab()}
           onPick={setTab}
@@ -290,6 +290,7 @@ export function HistoryApp(): JSX.Element {
             <Show when={tab() === "history"}>
               <HistoryView
                 db={db}
+                onSameSite={(host) => go("history", `site:${host}`)}
                 entries={entries()}
                 hops={hops()}
                 rules={rules()}

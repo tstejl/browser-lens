@@ -5,6 +5,8 @@ import {
   keepListLines,
   parseKeepList,
   removeLine,
+  replaceLine,
+  wwwVariant,
   ruleLine
 } from "../src/keep-list";
 
@@ -108,5 +110,28 @@ describe("addLine and removeLine", () => {
     expect(removeLine("# x\na.com\nb.com", 2)).toBe("# x\nb.com");
     expect(removeLine("a.com\r\nb.com", 1)).toBe("b.com");
     expect(removeLine("a.com", 5)).toBe("a.com");
+  });
+});
+
+describe("replaceLine", () => {
+  test("replaces one line and keeps the rest", () => {
+    expect(replaceLine("# x\na.com\nb.com", 2, "=https://a.com/")).toBe(
+      "# x\n=https://a.com/\nb.com"
+    );
+    expect(replaceLine("a.com\r\nb.com", 2, "c.com")).toBe("a.com\nc.com");
+    expect(replaceLine("a.com", 5, "c.com")).toBe("a.com");
+  });
+});
+
+describe("wwwVariant", () => {
+  test("adds or removes www. on http(s) addresses", () => {
+    expect(wwwVariant("https://example.com/a?b=1")).toBe("https://www.example.com/a?b=1");
+    expect(wwwVariant("http://www.example.com")).toBe("http://example.com");
+    expect(wwwVariant("  https://www.example.com/x ")).toBe("https://example.com/x");
+  });
+
+  test("ignores anything that is not an http(s) address", () => {
+    expect(wwwVariant("example.com")).toBeNull();
+    expect(wwwVariant("chrome://history")).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ import { trackerParams } from "./trackers";
 const DAYS_PER_BATCH = 3;
 
 const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
-  ordinary: { label: "Ordinary pages", icon: "circle", tone: "text-faint" },
+  ordinary: { label: "Ordinary pages", icon: null, tone: "text-faint" },
   hops: { label: "Pages with hidden hops", icon: "hop", tone: "text-hop" },
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
@@ -81,6 +81,7 @@ function Row(props: {
   kept: boolean;
   onToggle: (url: string, shift: boolean) => void;
   onDelete: (url: string) => void;
+  onSameSite: (host: string) => void;
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
   const trackers = createMemo(() => trackerParams(props.entry.url));
@@ -120,24 +121,10 @@ function Row(props: {
             <span class="text-muted">{url().host}</span>
             <span class="text-faint">{url().rest}</span>
           </div>
-        </div>
-        <div class="flex shrink-0 items-center gap-3 pt-px text-xs text-muted">
-          <Show when={props.kept}>
-            <span class="inline-flex items-center gap-1" title="On your keep list">
-              <Icon name="shield" size={14} class="text-keep" />
-              Kept
-            </span>
-          </Show>
-          <Show when={trackers().length > 0}>
-            <span class="inline-flex items-center gap-1" title="Tracking parameters">
-              <Icon name="tag" size={14} class="text-tracker" />
-              {trackers().join(", ")}
-            </span>
-          </Show>
           <Show when={props.hops.length > 0}>
             <button
               type="button"
-              class="hops inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 hover:bg-sel"
+              class="hops mt-1 -ml-1.5 inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
               aria-expanded={open() ? "true" : "false"}
               onClick={() => setOpen((value) => !value)}
             >
@@ -145,14 +132,46 @@ function Row(props: {
               {plural(props.hops.length, "hidden hop")}
             </button>
           </Show>
-          <button
-            type="button"
-            class="row-delete rounded-chip px-1.5 py-0.5 font-medium text-danger opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 hover:bg-sel focus-visible:opacity-100"
-            aria-label={`Delete ${name()}`}
-            onClick={() => props.onDelete(props.entry.url)}
-          >
-            Delete
-          </button>
+        </div>
+        {/* Marks describe the page; on hover or focus the row's actions take their place. */}
+        <div class="grid shrink-0 justify-items-end pt-px text-xs text-muted">
+          <div class="marks col-start-1 row-start-1 flex items-center gap-3 transition-opacity duration-150 ease-out group-focus-within:opacity-0 group-hover:opacity-0">
+            <Show when={trackers().length > 0}>
+              <span class="inline-flex items-center gap-1" title="Tracking parameters">
+                <Icon name="tag" size={14} class="text-tracker" />
+                {trackers().join(", ")}
+              </span>
+            </Show>
+            <Show when={props.kept}>
+              <span class="kept-mark inline-flex items-center gap-1">
+                <Icon name="pin" size={14} class="text-keep" />
+                Kept
+              </span>
+            </Show>
+          </div>
+          <div class="row-actions col-start-1 row-start-1 flex items-center gap-1.5 opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100">
+            <button
+              type="button"
+              class="same-site inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
+              onClick={() =>
+                props.onSameSite(
+                  (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
+                )
+              }
+            >
+              <Icon name="globe" size={13} class="text-muted" />
+              Same site
+            </button>
+            <button
+              type="button"
+              class="row-delete inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
+              aria-label={`Delete ${name()}`}
+              onClick={() => props.onDelete(props.entry.url)}
+            >
+              <Icon name="trash" size={13} />
+              Delete
+            </button>
+          </div>
         </div>
       </div>
       <Show when={open() && props.hops.length > 0}>
@@ -229,9 +248,12 @@ export function HistoryView(props: {
   cascade: boolean;
   query: { ok: true; matches: (entry: HistoryEntry) => boolean } | { ok: false };
   searching: boolean;
+  /** Shows every page of one site (a `site:` search). */
+  onSameSite: (host: string) => void;
 }): JSX.Element {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
-  const [skipped, setSkipped] = createSignal(0);
+  // Kept pages a bulk tick left out. Only these rows show the Kept mark, to explain the gap.
+  const [skippedKept, setSkippedKept] = createSignal<ReadonlySet<string>>(new Set());
   const [shown, setShown] = createSignal(DAYS_PER_BATCH);
   const [dayInView, setDayInView] = createSignal<string | null>(null);
   // Rows deleted here leave at once; the list reloads from the browser a moment later.
@@ -240,7 +262,7 @@ export function HistoryView(props: {
 
   const clear = (): void => {
     setSelection(EMPTY_SELECTION);
-    setSkipped(0);
+    setSkippedKept(new Set<string>());
   };
   createEffect(
     () => [props.searching, props.query],
@@ -293,13 +315,15 @@ export function HistoryView(props: {
   const toggleBulk = (entries: readonly HistoryEntry[], kinds: ReadonlySet<Kind>): void => {
     const picked = pick(entries, kinds);
     const ticked = new Set(selected());
+    const kept = new Set(skippedKept());
     if (stateOf(picked.urls, ticked) === "all") {
       for (const url of picked.urls) ticked.delete(url);
-      setSkipped(0);
+      for (const url of picked.skipped) kept.delete(url);
     } else {
       for (const url of picked.urls) ticked.add(url);
-      setSkipped(picked.skippedKept);
+      for (const url of picked.skipped) kept.add(url);
     }
+    setSkippedKept(kept);
     setSelection({ selected: ticked, anchor: selection().anchor });
   };
 
@@ -329,6 +353,7 @@ export function HistoryView(props: {
     }
     return count;
   });
+  const skipped = (): number => [...skippedKept()].filter((url) => !selected().has(url)).length;
   const summarySub = (): string | undefined => {
     const parts = [
       selectedDays() > 1 ? `on ${String(selectedDays())} days` : null,
@@ -351,7 +376,7 @@ export function HistoryView(props: {
     });
     const facts: ConfirmFact[] = text.facts.map((fact) =>
       fact.kind === "kept"
-        ? { icon: "shield", tone: "text-keep", text: fact.text }
+        ? { icon: "pin", tone: "text-keep", text: fact.text }
         : { icon: "info", tone: "text-faint", text: fact.text }
     );
     return { title: text.title, facts };
@@ -555,7 +580,8 @@ export function HistoryView(props: {
                                 entry={entry}
                                 hops={props.hops.get(entry.url) ?? []}
                                 selected={selected().has(entry.url)}
-                                kept={keepStatus(entry.url, props.rules) !== "not-kept"}
+                                kept={skippedKept().has(entry.url) && !selected().has(entry.url)}
+                                onSameSite={props.onSameSite}
                                 onToggle={(url, shift) =>
                                   setSelection(clickItem(order(), selection(), url, shift))
                                 }

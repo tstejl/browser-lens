@@ -116,6 +116,7 @@ test("deleting pages removes exactly them and their unprotected hops", async () 
   const first = await launch();
   const options = await first.context.newPage();
   await options.goto(`chrome-extension://${first.id}/history/history.html#keep-list`);
+  await options.locator("#add-rule-open").click();
   await options.locator("#rule-pattern").click();
   await options.locator("#rule-value").fill("/kept/");
   await options.locator("#add-rule-button").click();

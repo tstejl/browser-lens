@@ -101,7 +101,7 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
               <For each={entry.skipped}>
                 {(item) => (
                   <span class="flex items-center gap-1.5 text-xs break-all text-muted">
-                    <Icon name="shield" size={13} class="shrink-0 text-keep" />
+                    <Icon name="pin" size={13} class="shrink-0 text-keep" />
                     Kept {shortUrl(item.url).host}
                     {shortUrl(item.url).rest}, {SKIP_REASON[item.reason] ?? item.reason}
                   </span>

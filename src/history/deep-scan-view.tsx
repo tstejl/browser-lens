@@ -403,11 +403,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
                                 class="inline-flex items-center gap-1"
                                 title={PROTECTION_HINT[kind()]}
                               >
-                                <Icon
-                                  name={kind() === "Kept" ? "shield" : "circle"}
-                                  size={14}
-                                  class={kind() === "Kept" ? "text-keep" : "text-faint"}
-                                />
+                                <Show when={kind() === "Kept"}>
+                                  <Icon name="pin" size={14} class="text-keep" />
+                                </Show>
                                 {kind()}
                               </span>
                             )}

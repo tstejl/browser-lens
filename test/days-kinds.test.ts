@@ -90,14 +90,14 @@ describe("kinds", () => {
       "https://docs.example/page",
       "https://kept.example/tracked?utm_campaign=y"
     ]);
-    expect(all.skippedKept).toBe(1);
+    expect(all.skipped).toHaveLength(1);
 
     const trackers = pickByKinds(entries, new Set(["trackers"]), hopCount, rules);
     expect(trackers).toEqual({
       urls: ["https://news.example/a?utm_source=x", "https://kept.example/tracked?utm_campaign=y"],
-      skippedKept: 0
+      skipped: []
     });
-    expect(pickByKinds(entries, new Set(), hopCount, rules)).toEqual({ urls: [], skippedKept: 0 });
+    expect(pickByKinds(entries, new Set(), hopCount, rules)).toEqual({ urls: [], skipped: [] });
   });
 });
 

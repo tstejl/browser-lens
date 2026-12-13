@@ -6,7 +6,8 @@ import { Icon, type IconName } from "./icons";
 export interface KindOption {
   readonly id: string;
   readonly label: string;
-  readonly icon: IconName;
+  /** Null leaves the icon slot empty, so labels stay aligned. */
+  readonly icon: IconName | null;
   /** Tailwind text colour class for the icon, e.g. "text-hop". */
   readonly tone: string;
   readonly count: number;
@@ -283,11 +284,18 @@ export function KindMenu(props: {
                   state={kind.state}
                   onChange={() => props.onKind(kind.id)}
                 />
-                <Icon
-                  name={kind.icon}
-                  size={15}
-                  class={kind.count === 0 ? "text-faint" : kind.tone}
-                />
+                <Show
+                  when={kind.icon}
+                  fallback={<span class="w-3.75 shrink-0" aria-hidden="true" />}
+                >
+                  {(icon) => (
+                    <Icon
+                      name={icon()}
+                      size={15}
+                      class={kind.count === 0 ? "text-faint" : kind.tone}
+                    />
+                  )}
+                </Show>
                 <span class="flex-1">{kind.label}</span>
                 <span class="text-xs tabular-nums">{kind.count}</span>
               </label>
