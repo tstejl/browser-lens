@@ -16,8 +16,7 @@ import { createHiddenHopCount } from "./hidden-hops";
 import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
-import { UrlText } from "./url-text";
-import { shortUrl } from "./short-url";
+import { UrlLine } from "./url-line";
 import { trackerParams } from "./trackers";
 
 /** Rows rendered at first; "Show more" adds this many again. */
@@ -77,14 +76,7 @@ function GroupPages(props: {
               <span class="fade-line block" ref={fadeWhenClipped}>
                 {entry.title === "" ? entry.url : entry.title}
               </span>
-              <UrlText
-                class="block text-xs text-faint"
-                text={
-                  shortUrl(entry.url).rest === ""
-                    ? shortUrl(entry.url).host
-                    : shortUrl(entry.url).rest
-                }
-              />
+              <UrlLine url={entry.url} />
             </a>
           </div>
         )}
@@ -240,7 +232,13 @@ export function GroupView(props: {
                     {initial(group.title)}
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block font-medium break-words">{group.title}</span>
+                    <span
+                      class="fade-line block font-medium"
+                      ref={fadeWhenClipped}
+                      title={group.title}
+                    >
+                      {group.title}
+                    </span>
                     <span class="block text-xs text-muted">{group.detail}</span>
                   </span>
                   <span class="flex shrink-0 items-center gap-4 text-xs text-muted tabular-nums">

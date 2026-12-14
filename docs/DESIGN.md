@@ -180,6 +180,33 @@ James tested PRs 11–16. Everything works. His notes for the redesign:
   - paste a path and read it via `file://`. This needs "Allow access to file URLs" for the extension and the `file:///*` host permission, and the browser may hold a lock on the file on Windows. Verify before choosing.
   - show the profile path for the current browser and a copy button, ready for the picker's address bar.
 
+### 5.10 Site icons (favicons), planned
+
+Rows show a letter in a grey square where the site's own icon would help most: icons are read
+faster than host names. Chromium lets an extension page read the icons the browser already
+stores, without any network request:
+
+- Add the `favicon` permission to the manifest. It is not on the list of permissions that show an install warning; confirm on the first store upload.
+- Point an `<img>` at `chrome-extension://<id>/_favicon/?pageUrl=<encoded url>&size=32`
+  (build it with `chrome.runtime.getURL("/_favicon/")`). Extension pages need no
+  `web_accessible_resources` entry; only content scripts would.
+- The browser answers from its own favicon cache. Nothing leaves the device, so the privacy
+  promise in §8 still holds.
+
+Design notes:
+
+- Hidden hops (sign-in, redirect and tracker hosts) are rarely cached, and the browser then
+  returns its generic globe. Keep the letter square as the fallback for those, and decide in a
+  mock whether a page with only the globe shows the globe or the letter.
+- Size 16 px in a 24 px square at normal density, `size=32` for sharp pixels on high-DPI
+  screens. Lazy-load (`loading="lazy"`) so a 400-row day does not request 400 icons at once.
+- Seeded screenshots and e2e have no cached icons, so tests must cover the fallback path.
+- Check Dia and Brave: both are Chromium, but the `_favicon` endpoint is not verified there.
+
+Where it fits: the next UI batch after the current layout fixes (rows in History, Domains,
+Sessions and Hidden entries), before the screenshot regression tests in §11.1 so the baseline
+images include it.
+
 ## 6. Architecture
 
 ```
@@ -220,6 +247,7 @@ Browser Lens therefore **reads** the file (Deep Scan) but **deletes only via the
 | `alarms` | Scheduled cleanup rules | Required |
 | `webNavigation` | Chain boundaries, client redirects | Optional (Ledger feature) |
 | `webRequest` + host `<all_urls>` | Observe server redirects (observe-only, no blocking) | Optional (Ledger feature), requested at runtime via `optional_host_permissions` |
+| `favicon` | Site icons in lists, from the browser's own cache (§5.10) | Required once built |
 | `bookmarks` | "Protect bookmarked" | Optional |
 | `sidePanel` | Side-panel UI | Optional / where supported |
 

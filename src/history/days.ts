@@ -42,19 +42,21 @@ export function relativeDay(key: string, today: string): "today" | "yesterday" |
   return key === dayKey(before.getTime()) ? "yesterday" : null;
 }
 
-/** The hour chart shows at least this many hours, and the whole day when it fits. */
+/**
+ * The hour chart shows at least this many hours, and the whole day when it fits. With less
+ * room it hides, so the date and the selection bar stay on one row.
+ */
 export const MIN_HOURS = 4;
 /** Bars are 8 to 16 px wide, 3 px apart: wide enough to click and read, never chunky. */
 const MIN_BAR = 8;
 const MAX_BAR = 16;
 export const BAR_GAP = 3;
 
-/** How many hours of the chart fit in `width` pixels, and how wide each bar is. */
+/** How many hours of the chart fit in `width` pixels (0: too few), and how wide each bar is. */
 export function chartLayout(width: number): { hours: number; barWidth: number } {
-  const hours = Math.min(
-    24,
-    Math.max(MIN_HOURS, Math.floor((width + BAR_GAP) / (MIN_BAR + BAR_GAP)))
-  );
+  const fit = Math.min(24, Math.floor((width + BAR_GAP) / (MIN_BAR + BAR_GAP)));
+  if (fit < MIN_HOURS) return { hours: 0, barWidth: MIN_BAR };
+  const hours = fit;
   const barWidth = Math.min(
     MAX_BAR,
     Math.max(MIN_BAR, Math.floor((width - (hours - 1) * BAR_GAP) / hours))
