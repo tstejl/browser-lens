@@ -10,6 +10,7 @@ import { isKept, parseKeepList, type KeepRule } from "../keep-list";
 import { loadSettings } from "../settings";
 import { matches, parseQuery } from "./query";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
+import { Expand } from "../ui/expand";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
@@ -92,34 +93,42 @@ const plainButton =
 
 /** Where each browser keeps its History file, for the help under the file picker. */
 function WhereIsTheFile(): JSX.Element {
+  const [open, setOpen] = createSignal(false);
   return (
-    <details class="group">
-      <summary class="inline-flex cursor-pointer items-center gap-1.5 text-muted hover:text-fg">
+    <div>
+      <button
+        type="button"
+        aria-expanded={open() ? "true" : "false"}
+        class="where-file inline-flex items-center gap-1.5 text-muted hover:text-fg"
+        onClick={() => setOpen((value) => !value)}
+      >
         <Icon
           name="right"
           size={14}
-          class="transition-transform duration-150 group-open:rotate-90"
+          class={`transition-transform duration-150 ease-out ${open() ? "rotate-90" : ""}`}
         />
         Where is the History file?
-      </summary>
-      <p class="mt-2 text-muted">
-        Paste the path into the file picker's name box. If the browser won't let it be read while it
-        runs, copy the file somewhere else and pick the copy.
-      </p>
-      <ul class="mt-3 flex flex-col gap-1.5 text-xs">
-        <For each={PROFILE_PATHS}>
-          {(entry) => (
-            <li class="flex gap-4">
-              <span class="w-24 shrink-0 font-medium">{entry[0]}</span>
-              <span class="font-mono break-all text-muted">{entry[1]}</span>
-            </li>
-          )}
-        </For>
-      </ul>
-      <p class="mt-2 text-xs text-muted">
-        Other profiles use their folder name instead of Default.
-      </p>
-    </details>
+      </button>
+      <Expand open={open()}>
+        <p class="mt-2 text-muted">
+          Paste the path into the file picker's name box. If the browser won't let it be read while
+          it runs, copy the file somewhere else and pick the copy.
+        </p>
+        <ul class="mt-3 flex flex-col gap-1.5 text-xs">
+          <For each={PROFILE_PATHS}>
+            {(entry) => (
+              <li class="flex gap-4">
+                <span class="w-24 shrink-0 font-medium">{entry[0]}</span>
+                <span class="font-mono break-all text-muted">{entry[1]}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+        <p class="mt-2 text-xs text-muted">
+          Other profiles use their folder name instead of Default.
+        </p>
+      </Expand>
+    </div>
   );
 }
 

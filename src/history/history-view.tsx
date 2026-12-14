@@ -171,30 +171,28 @@ function Row(props: {
           </div>
           {/* Laid over the end of the row, so the actions never take width from the title. */}
           <div
-            class={[
-              "row-actions pointer-events-none absolute top-0 right-0 flex items-center gap-1.5 rounded-chip pl-3 opacity-0 transition-opacity duration-150 ease-out group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
-              props.selected ? "bg-sel" : "bg-line"
-            ]}
+            class="row-actions absolute -top-1 right-0 flex items-center gap-2"
+            data-selected={props.selected ? "" : undefined}
           >
             <button
               type="button"
-              class="same-site inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
+              class="same-site inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
               onClick={() =>
                 props.onSameSite(
                   (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
                 )
               }
             >
-              <Icon name="globe" size={13} class="text-muted" />
+              <Icon name="globe" size={14} class="text-muted" />
               Same site
             </button>
             <button
               type="button"
-              class="row-delete inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
+              class="row-delete inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
               aria-label={`Delete ${name()}`}
               onClick={() => props.onDelete(props.entry.url)}
             >
-              <Icon name="trash" size={13} />
+              <Icon name="trash" size={14} />
               Delete
             </button>
           </div>

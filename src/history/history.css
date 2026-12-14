@@ -63,11 +63,39 @@
     grid-template-rows: 0fr;
     opacity: 0;
     transition:
-      grid-template-rows var(--bl-duration-slow) ease-out,
-      opacity var(--bl-duration-slow) ease-out;
+      grid-template-rows var(--bl-duration-base) var(--bl-ease),
+      opacity var(--bl-duration-fast) var(--bl-ease);
   }
   .expand[data-open] {
     grid-template-rows: 1fr;
     opacity: 1;
+  }
+}
+
+/*
+ * A history row's actions, laid over the end of the row on hover or focus. They fade and slide
+ * in a few pixels; a gradient on their left edge fades the title out beneath them instead of
+ * cutting it off.
+ */
+@layer components {
+  .row-actions {
+    --row-bg: var(--bl-line);
+    padding-left: 2.5rem;
+    background: linear-gradient(to right, transparent, var(--row-bg) 2rem);
+    opacity: 0;
+    translate: 0.25rem 0;
+    pointer-events: none;
+    transition:
+      opacity var(--bl-duration-fast) var(--bl-ease),
+      translate var(--bl-duration-fast) var(--bl-ease);
+  }
+  .row-actions[data-selected] {
+    --row-bg: var(--bl-sel);
+  }
+  .entry:hover .row-actions,
+  .entry:focus-within .row-actions {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
   }
 }
