@@ -80,6 +80,10 @@ function scrollToId(id: string): void {
   window.scrollTo({ top });
 }
 
+/** A small labelled tag on a row: hidden hops, trackers, Kept. */
+const tag =
+  "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-1.5 whitespace-nowrap";
+
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-control border border-border bg-surface text-faint transition-colors duration-150 ease-out hover:bg-sel disabled:cursor-default disabled:opacity-40";
 
@@ -105,7 +109,7 @@ function Row(props: {
         props.selected ? "bg-sel" : "hover:bg-line"
       ]}
     >
-      <div class="flex items-start gap-3">
+      <div class="relative flex items-start gap-3">
         <input
           type="checkbox"
           aria-label="Select"
@@ -113,19 +117,11 @@ function Row(props: {
           checked={props.selected}
           onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
         />
-        <span
-          class={[
-            "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
-            fmt().twelveHour ? "w-16" : "w-12"
-          ]}
-        >
-          {fmt().time(props.entry.lastVisitTime)}
-        </span>
         <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
           {(url().host.replace(/^www\./u, "")[0] ?? "?").toUpperCase()}
         </span>
-        {/* Two lines: the title and the address, each cut to one line. */}
-        <div class="relative min-w-0 flex-1">
+        {/* The title and the address, each cut to one line, then the page's tags if it has any. */}
+        <div class="min-w-0 flex-1">
           {/* A long title fades out at the end, and hovering shows all of it. */}
           <div class="fade-line" ref={fadeWhenClipped}>
             <a
@@ -139,72 +135,74 @@ function Row(props: {
             </a>
           </div>
           <UrlLine url={props.entry.url} />
-          {/* Laid over the end of the text, so the actions take no width and leave the marks. */}
-          <div
-            class="row-actions absolute top-1/2 right-0 -mt-3.5 flex items-center gap-2 text-xs"
-            data-selected={props.selected ? "" : undefined}
-          >
-            <button
-              type="button"
-              class="same-site inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
-              onClick={() =>
-                props.onSameSite(
-                  (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
-                )
-              }
-            >
-              <Icon name="globe" size={14} class="text-muted" />
-              Same site
-            </button>
-            <button
-              type="button"
-              class="row-delete inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
-              aria-label={`Delete ${name()}`}
-              onClick={() => props.onDelete(props.entry.url)}
-            >
-              <Icon name="trash" size={14} />
-              Delete
-            </button>
-          </div>
+          <Show when={props.hops.length > 0 || trackers().length > 0 || props.kept}>
+            <div class="tags mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <Show when={props.hops.length > 0}>
+                <button
+                  type="button"
+                  class={[tag, "hops hover:bg-sel"]}
+                  aria-expanded={open() ? "true" : "false"}
+                  onClick={() => setOpen((value) => !value)}
+                >
+                  <Icon name="hop" size={13} class="text-hop" />
+                  {plural(props.hops.length, "hidden hop")}
+                </button>
+              </Show>
+              <Show when={trackers().length > 0}>
+                <TrackerChip params={trackers()} />
+              </Show>
+              <Show when={props.kept}>
+                <span class={[tag, "kept-mark"]}>
+                  <Icon name="pin" size={13} class="text-keep" />
+                  Kept
+                </span>
+              </Show>
+            </div>
+          </Show>
+          <Show when={open() && props.hops.length > 0}>
+            <ul class="hop-list mt-2 flex flex-col gap-1 text-xs">
+              <For each={props.hops}>
+                {(hop) => (
+                  <li class="flex gap-2 text-muted">
+                    <span class="w-16 shrink-0 text-faint">{hop.kind}</span>
+                    <UrlText class="min-w-0" text={hop.url} />
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
         </div>
-        {/* Marks sit in a column of their own, centred on both lines, so every row is two
-            lines high and every title and address ends at the same place. */}
-        <div class="marks flex w-36 shrink-0 items-center justify-end gap-1 self-center text-xs text-muted">
-          <Show when={props.hops.length > 0}>
-            <button
-              type="button"
-              class="hops inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 tabular-nums hover:bg-sel"
-              aria-label={plural(props.hops.length, "hidden hop")}
-              aria-expanded={open() ? "true" : "false"}
-              onClick={() => setOpen((value) => !value)}
-            >
-              <Icon name="hop" size={14} class="text-hop" />
-              {props.hops.length}
-            </button>
-          </Show>
-          <Show when={trackers().length > 0}>
-            <TrackerChip params={trackers()} />
-          </Show>
-          <Show when={props.kept}>
-            <span class="kept-mark inline-flex items-center gap-1 px-1.5">
-              <Icon name="pin" size={14} class="text-keep" />
-              Kept
-            </span>
-          </Show>
+        {/* The right end: the visit time, which the row's actions replace on hover. */}
+        <span class="row-time shrink-0 pt-px text-right text-xs whitespace-nowrap text-muted tabular-nums">
+          {fmt().time(props.entry.lastVisitTime)}
+        </span>
+        <div
+          class="row-actions absolute top-1 right-0 flex items-center gap-2 text-xs"
+          data-selected={props.selected ? "" : undefined}
+        >
+          <button
+            type="button"
+            class="same-site inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
+            onClick={() =>
+              props.onSameSite(
+                (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
+              )
+            }
+          >
+            <Icon name="globe" size={14} class="text-muted" />
+            Same site
+          </button>
+          <button
+            type="button"
+            class="row-delete inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
+            aria-label={`Delete ${name()}`}
+            onClick={() => props.onDelete(props.entry.url)}
+          >
+            <Icon name="trash" size={14} />
+            Delete
+          </button>
         </div>
       </div>
-      <Show when={open() && props.hops.length > 0}>
-        <ul class="hop-list mt-2 ml-22 flex flex-col gap-1 text-xs">
-          <For each={props.hops}>
-            {(hop) => (
-              <li class="flex gap-2 text-muted">
-                <span class="w-16 shrink-0 text-faint">{hop.kind}</span>
-                <UrlText class="min-w-0" text={hop.url} />
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
     </li>
   );
 }
@@ -247,10 +245,13 @@ function HourStrip(props: {
     return () => observer.disconnect();
   });
   return (
-    <div ref={(el) => (area = el)} class="min-w-0 flex-1 px-2 text-xs text-faint tabular-nums">
+    <div
+      ref={(el) => (area = el)}
+      class="min-w-0 flex-1 grow-12 basis-64 px-2 text-2xs text-faint tabular-nums"
+    >
       <div
         id="hour-strip"
-        class="flex items-start"
+        class="flex items-start justify-center"
         style={{ gap: `${String(BAR_GAP)}px` }}
         role="list"
         aria-label="Pages per hour, newest first"
@@ -572,7 +573,9 @@ export function HistoryView(props: {
             </Show>
           }
         >
-          <div class="flex min-w-0 flex-1 grow-12 basis-110 items-center gap-3">
+          {/* "contents": the date and the chart are items of the bar itself, so on a narrow
+              window the chart can wrap to the second line with Clear and Delete. */}
+          <div class="contents">
             {/* The calendar spans from the back button to the forward button. */}
             <div class="relative flex shrink-0 items-center gap-3">
               <button

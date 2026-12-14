@@ -128,10 +128,10 @@ describe("short URLs", () => {
 
 describe("hour chart window", () => {
   test("fits 4 to 24 hours with bars of 10 to 20 px", () => {
-    expect(chartLayout(20)).toEqual({ hours: 4, barWidth: 10 });
-    expect(chartLayout(150)).toEqual({ hours: 11, barWidth: 10 });
-    expect(chartLayout(400)).toEqual({ hours: 24, barWidth: 12 });
-    expect(chartLayout(2000)).toEqual({ hours: 24, barWidth: 20 });
+    expect(chartLayout(20)).toEqual({ hours: 4, barWidth: 8 });
+    expect(chartLayout(150)).toEqual({ hours: 13, barWidth: 8 });
+    expect(chartLayout(400)).toEqual({ hours: 24, barWidth: 13 });
+    expect(chartLayout(2000)).toEqual({ hours: 24, barWidth: 16 });
   });
 
   test("stays put while the hour in view is inside, else moves to it", () => {

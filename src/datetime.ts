@@ -1,8 +1,34 @@
 /** How the person wants dates and times shown. "system" follows the browser's language. */
 export interface DateTimePrefs {
   readonly time: "system" | "24" | "12";
-  readonly date: "system" | "mdy" | "dmy" | "iso";
-  readonly weekStart: "system" | "monday" | "sunday";
+  readonly date: DatePattern;
+  readonly weekStart: "system" | "monday" | "sunday" | "saturday";
+}
+
+/** "system", or a numeric pattern: year, month and day in that order, with that separator. */
+export type DatePattern = "system" | "y-m-d" | "y/m/d" | "d/m/y" | "m/d/y" | "d.m.y";
+
+export const DATE_PATTERNS: readonly DatePattern[] = [
+  "system",
+  "y-m-d",
+  "y/m/d",
+  "d/m/y",
+  "m/d/y",
+  "d.m.y"
+];
+
+/** Formats a date with a numeric pattern, for example "d.m.y" gives "13.12.2026". */
+export function numericDate(date: Date, pattern: Exclude<DatePattern, "system">): string {
+  const separator = pattern[1] ?? "-";
+  const parts: Record<string, string> = {
+    y: String(date.getFullYear()),
+    m: pad(date.getMonth() + 1),
+    d: pad(date.getDate())
+  };
+  return pattern
+    .split(separator)
+    .map((part) => parts[part] ?? "")
+    .join(separator);
 }
 
 export const DEFAULT_DATE_TIME: DateTimePrefs = {
@@ -15,6 +41,8 @@ export const DEFAULT_DATE_TIME: DateTimePrefs = {
 export interface DateTimeFormat {
   /** "22:07" or "10:07 PM". */
   time(ms: number): string;
+  /** "Dec 13", or the chosen numeric pattern such as "2026-12-13". */
+  date(ms: number): string;
   /** "Dec 13, 22:07": a recent moment, without the year. */
   when(ms: number): string;
   /** "Sun, Dec 13, 22:07": like `when`, with the weekday. */
@@ -29,16 +57,13 @@ export interface DateTimeFormat {
   hour(hour: number): string;
   /** "21" or "9p", for the small labels under the hour chart. */
   hourShort(hour: number): string;
-  /** First day of the week: 0 is Sunday, 1 is Monday. */
-  readonly weekStart: 0 | 1;
+  /** First day of the week: 0 is Sunday, 1 is Monday, 6 is Saturday. */
+  readonly weekStart: WeekStart;
   /** Whether times use a 12-hour clock. */
   readonly twelveHour: boolean;
 }
 
-const LOCALE_FOR_DATE: Record<Exclude<DateTimePrefs["date"], "system" | "iso">, string> = {
-  mdy: "en-US",
-  dmy: "en-GB"
-};
+export type WeekStart = 0 | 1 | 6;
 
 function usesTwelveHour(locale: string | undefined): boolean {
   const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
@@ -51,18 +76,21 @@ interface WeekInfoLocale {
 }
 
 /** The week start of the language's region; Monday where the browser cannot tell. */
-function localeWeekStart(locale: string): 0 | 1 {
+function localeWeekStart(locale: string): WeekStart {
   const info = new Intl.Locale(locale) as Intl.Locale & WeekInfoLocale;
   const firstDay = info.getWeekInfo?.().firstDay ?? info.weekInfo?.firstDay ?? 1;
-  return firstDay === 7 ? 0 : 1;
+  if (firstDay === 7) return 0;
+  return firstDay === 6 ? 6 : 1;
 }
+
+const WEEK_START: Record<Exclude<DateTimePrefs["weekStart"], "system">, WeekStart> = {
+  monday: 1,
+  sunday: 0,
+  saturday: 6
+};
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
-}
-
-function iso(date: Date): string {
-  return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /**
@@ -73,33 +101,34 @@ export function makeDateTimeFormat(
   prefs: DateTimePrefs,
   locale: string = navigator.language
 ): DateTimeFormat {
-  const dateLocale =
-    prefs.date === "system" || prefs.date === "iso" ? locale : LOCALE_FOR_DATE[prefs.date];
+  const pattern = prefs.date;
   const twelveHour = prefs.time === "system" ? usesTwelveHour(locale) : prefs.time === "12";
   const clock: Intl.DateTimeFormatOptions = twelveHour
     ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" }
     : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
-  // Times keep the browser's language (or English for a chosen date order) for AM and PM.
-  const timeFormat = new Intl.DateTimeFormat(prefs.date === "system" ? locale : dateLocale, clock);
+  const timeFormat = new Intl.DateTimeFormat(locale, clock);
   const time = (ms: number): string => timeFormat.format(ms);
-  const shortDate = new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "short" });
-  const shortDay = new Intl.DateTimeFormat(dateLocale, { weekday: "short" });
-  const longDay = new Intl.DateTimeFormat(dateLocale, {
+  const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  const shortDay = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  const longDay = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long"
   });
-  const longWeekday = new Intl.DateTimeFormat(dateLocale, { weekday: "long" });
-  const weekdayFormat = new Intl.DateTimeFormat(dateLocale, { weekday: "short" });
-  const monthFormat = new Intl.DateTimeFormat(dateLocale, { month: "long", year: "numeric" });
+  const longWeekday = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
   const dateOf = (ms: number): string =>
-    prefs.date === "iso" ? iso(new Date(ms)) : shortDate.format(ms);
+    pattern === "system" ? shortDate.format(ms) : numericDate(new Date(ms), pattern);
   return {
     time,
+    date: dateOf,
     when: (ms) => `${dateOf(ms)}, ${time(ms)}`,
     whenWithDay: (ms) => `${shortDay.format(ms)}, ${dateOf(ms)}, ${time(ms)}`,
     day: (date) =>
-      prefs.date === "iso" ? `${longWeekday.format(date)}, ${iso(date)}` : longDay.format(date),
+      pattern === "system"
+        ? longDay.format(date)
+        : `${longWeekday.format(date)}, ${numericDate(date, pattern)}`,
     month: (date) => monthFormat.format(date),
     weekday: (date) => weekdayFormat.format(date).slice(0, 2),
     hour: (hour) => {
@@ -110,8 +139,7 @@ export function makeDateTimeFormat(
       if (!twelveHour) return pad(hour);
       return `${String(hour % 12 === 0 ? 12 : hour % 12)}${hour < 12 ? "a" : "p"}`;
     },
-    weekStart:
-      prefs.weekStart === "system" ? localeWeekStart(locale) : prefs.weekStart === "sunday" ? 0 : 1,
+    weekStart: prefs.weekStart === "system" ? localeWeekStart(locale) : WEEK_START[prefs.weekStart],
     twelveHour
   };
 }

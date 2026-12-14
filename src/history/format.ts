@@ -1,12 +1,10 @@
+import { createSignal } from "solid-js";
 import { DEFAULT_DATE_TIME, makeDateTimeFormat, type DateTimeFormat } from "../datetime";
 
 /**
- * The page's date and time formatter. It follows the browser's language: an extension cannot
- * read the operating system's region settings, so the language's own conventions decide the
- * clock, the date order and the first day of the week.
+ * The page's date and time formatter. The app replaces it when the Date and time settings
+ * load or change, and every view reads it through `fmt()`, so they all update together.
  */
-const formatter = makeDateTimeFormat(DEFAULT_DATE_TIME);
+const [fmt, setFmt] = createSignal<DateTimeFormat>(makeDateTimeFormat(DEFAULT_DATE_TIME));
 
-export function fmt(): DateTimeFormat {
-  return formatter;
-}
+export { fmt, setFmt };

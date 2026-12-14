@@ -2,6 +2,13 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Loading, Show, untrack } from "solid-js";
 import type { CascadeLogEntry, LedgerDb } from "../ledger/ledger-db";
 import { parseRetention } from "../retention/policy";
+import {
+  DATE_PATTERNS,
+  DEFAULT_DATE_TIME,
+  makeDateTimeFormat,
+  type DateTimeFormat,
+  type DateTimePrefs as DateTime
+} from "../datetime";
 import { updateSettings, type Settings } from "../settings";
 import { centreOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
@@ -67,12 +74,100 @@ function Segmented<T extends string>(props: {
   );
 }
 
-function SettingRow(props: { label: string; children: JSX.Element }): JSX.Element {
+/** The formatter for some date and time choices, to show an example of each. */
+function examples(prefs: Partial<DateTime>): DateTimeFormat {
+  return makeDateTimeFormat({ ...DEFAULT_DATE_TIME, ...prefs });
+}
+
+/** "y-m-d" as people write it: "YYYY-MM-DD". */
+function patternName(pattern: DateTime["date"]): string {
+  if (pattern === "system") return "System";
+  return pattern.toUpperCase().replace("Y", "YYYY").replace("M", "MM").replace("D", "DD");
+}
+
+/** The name of a weekday, 0 being Sunday, in the browser's language. */
+function weekdayName(day: number): string {
+  return new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(new Date(2026, 0, 4 + day));
+}
+
+/** A group of settings: a small heading over a card whose rows are divided by thin lines. */
+function Group(props: { title: string; children: JSX.Element; extra?: JSX.Element }): JSX.Element {
   return (
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span class="w-28 shrink-0 font-medium">{props.label}</span>
-      {props.children}
+    <section class="flex flex-col gap-1.5">
+      <div class="flex items-center gap-2 px-1">
+        <h2 class="text-sm font-semibold text-faint">{props.title}</h2>
+        {props.extra}
+      </div>
+      <div class="flex flex-col divide-y divide-line rounded-panel border border-border bg-surface px-5">
+        {props.children}
+      </div>
+    </section>
+  );
+}
+
+/** One setting: its name and an optional sentence on the left, the control on the right. */
+function Row(props: {
+  label: string;
+  detail?: string;
+  for?: string;
+  children: JSX.Element;
+}): JSX.Element {
+  return (
+    <div class="flex flex-wrap items-center gap-x-8 gap-y-2 py-3.5">
+      <div class="min-w-0 flex-1 basis-60">
+        <label for={props.for} class="block font-medium">
+          {props.label}
+        </label>
+        <Show when={props.detail}>{(detail) => <p class="text-muted">{detail()}</p>}</Show>
+      </div>
+      <div class="shrink-0">{props.children}</div>
     </div>
+  );
+}
+
+/** An on/off switch: a checkbox drawn as a switch, so forms and tests treat it as one. */
+function Switch(props: {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}): JSX.Element {
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      id={props.id}
+      class="switch"
+      checked={props.checked}
+      onChange={(event) => props.onChange(event.currentTarget.checked)}
+    />
+  );
+}
+
+/** A dropdown of choices, each shown with an example of what it gives. */
+function Select<T extends string>(props: {
+  id: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}): JSX.Element {
+  return (
+    <select
+      id={props.id}
+      class="h-9 w-64 rounded-control border border-border bg-surface px-2.5 text-fg outline-none focus:border-accent"
+      value={props.value}
+      onChange={(event) => {
+        const picked = props.options.find((item) => item.value === event.currentTarget.value);
+        if (picked !== undefined) props.onChange(picked.value);
+      }}
+    >
+      <For each={props.options}>
+        {(item) => (
+          <option value={item.value} selected={item.value === props.value}>
+            {item.label}
+          </option>
+        )}
+      </For>
+    </select>
   );
 }
 
@@ -83,34 +178,9 @@ const SKIP_REASON: Record<string, string> = {
   "recent-visit": "visited recently"
 };
 
-const card = "flex flex-col gap-4 rounded-panel border border-border bg-surface p-5";
 const shape =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors duration-150 ease-out";
 const button = `${shape} border-border enabled:hover:bg-sel disabled:cursor-default disabled:opacity-40`;
-
-function Toggle(props: {
-  id: string;
-  label: string;
-  detail: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}): JSX.Element {
-  return (
-    <label class="flex cursor-pointer items-start gap-3">
-      <input
-        type="checkbox"
-        id={props.id}
-        class="mt-0.5 size-4 accent-accent"
-        checked={props.checked}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
-      />
-      <span>
-        <span class="block font-medium">{props.label}</span>
-        <span class="block text-muted">{props.detail}</span>
-      </span>
-    </label>
-  );
-}
 
 function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element {
   return (
@@ -192,60 +262,120 @@ export function SettingsView(props: {
     props.onSaved();
   };
 
+  const sample = new Date();
+  const dateOptions = createMemo(() =>
+    DATE_PATTERNS.map((pattern) => ({
+      value: pattern,
+      label: `${patternName(pattern)} (${examples({ date: pattern }).date(sample.getTime())})`
+    }))
+  );
+  const timeOptions = createMemo(() =>
+    (["system", "24", "12"] as const).map((time) => ({
+      value: time,
+      label: `${time === "system" ? "System" : `${time}-hour`} (${examples({ time }).time(sample.getTime())})`
+    }))
+  );
+  const weekOptions = createMemo(() => [
+    {
+      value: "system" as const,
+      label: `System (${weekdayName(examples({}).weekStart)})`
+    },
+    { value: "monday" as const, label: "Monday" },
+    { value: "sunday" as const, label: "Sunday" },
+    { value: "saturday" as const, label: "Saturday" }
+  ]);
+  const setDateTime = (change: Partial<DateTime>): Promise<void> =>
+    save({ dateTime: { ...props.settings.dateTime, ...change } });
+
   return (
-    <div class="flex flex-col gap-4">
+    <div class="mx-auto flex w-full max-w-180 flex-col gap-7">
       <div class="flex items-center gap-3 px-1">
-        <h1 class="flex-1 text-base font-semibold">Settings</h1>
+        <h1 class="flex-1 text-xl font-semibold">Settings</h1>
         <span id="status" class="text-sm text-muted" aria-live="polite">
           {status()}
         </span>
       </div>
 
-      <section class={card}>
-        <h2 class="text-base font-semibold">Deleting</h2>
-        <Toggle
-          id="ask-before-deleting"
+      <Group title="Deleting">
+        <Row
           label="Ask before deleting two or more entries"
-          detail="A small confirmation opens under Delete. A single entry always goes at once."
-          checked={props.settings.askBeforeDeleting}
-          onChange={(checked) => void save({ askBeforeDeleting: checked })}
-        />
-        <Toggle
-          id="cascade-enabled"
+          detail="A single entry always goes at once."
+          for="ask-before-deleting"
+        >
+          <Switch
+            id="ask-before-deleting"
+            checked={props.settings.askBeforeDeleting}
+            onChange={(checked) => void save({ askBeforeDeleting: checked })}
+          />
+        </Row>
+        <Row
           label="Remove hidden hops with their page"
-          detail="When a page is deleted, the redirects that led to it are deleted too."
-          checked={props.settings.cascadeEnabled}
-          onChange={(checked) => void save({ cascadeEnabled: checked })}
-        />
-      </section>
+          detail="The redirects that led to a deleted page go too."
+          for="cascade-enabled"
+        >
+          <Switch
+            id="cascade-enabled"
+            checked={props.settings.cascadeEnabled}
+            onChange={(checked) => void save({ cascadeEnabled: checked })}
+          />
+        </Row>
+      </Group>
 
-      <section class={card}>
-        <h2 class="text-base font-semibold">Appearance</h2>
-        <div class="flex flex-col gap-3">
-          <SettingRow label="Theme">
-            <Segmented
-              id="theme"
-              label="Theme"
-              options={THEMES}
-              value={props.settings.theme}
-              onChange={(theme, event) => void changeTheme(theme, event)}
-            />
-          </SettingRow>
-          <SettingRow label="Density">
-            <Segmented
-              id="density"
-              label="Density"
-              options={DENSITIES}
-              value={props.settings.density}
-              onChange={(density) => void save({ density })}
-            />
-          </SettingRow>
-        </div>
-      </section>
+      <Group title="Appearance">
+        <Row label="Theme">
+          <Segmented
+            id="theme"
+            label="Theme"
+            options={THEMES}
+            value={props.settings.theme}
+            onChange={(theme, event) => void changeTheme(theme, event)}
+          />
+        </Row>
+        <Row label="Density" detail="Compact makes text and spacing smaller everywhere.">
+          <Segmented
+            id="density"
+            label="Density"
+            options={DENSITIES}
+            value={props.settings.density}
+            onChange={(density) => void save({ density })}
+          />
+        </Row>
+      </Group>
 
-      <section class={card}>
-        <div class="flex items-center gap-2">
-          <h2 class="text-base font-semibold">Automatic cleanup</h2>
+      <Group title="Date and time">
+        <Row
+          label="Date format"
+          detail="System follows the browser's language. Day headings keep the weekday."
+          for="date-format"
+        >
+          <Select
+            id="date-format"
+            options={dateOptions()}
+            value={props.settings.dateTime.date}
+            onChange={(date) => void setDateTime({ date })}
+          />
+        </Row>
+        <Row label="Time format" for="time-format">
+          <Select
+            id="time-format"
+            options={timeOptions()}
+            value={props.settings.dateTime.time}
+            onChange={(time) => void setDateTime({ time })}
+          />
+        </Row>
+        <Row label="Week starts on" detail="For the calendar." for="week-start">
+          <Select
+            id="week-start"
+            options={weekOptions()}
+            value={props.settings.dateTime.weekStart}
+            onChange={(weekStart) => void setDateTime({ weekStart })}
+          />
+        </Row>
+      </Group>
+
+      <Group
+        title="Automatic cleanup"
+        extra={
           <span
             class="inline-flex text-faint"
             title="A hop is deleted only if every visit to it is older than its rule, it is not on the keep list, and the history page shows no visits to it. Runs every 15 minutes, for hops recorded since install."
@@ -253,15 +383,20 @@ export function SettingsView(props: {
           >
             <Icon name="info" size={15} />
           </span>
-        </div>
-        <Toggle
-          id="retention-enabled"
-          label="Delete hidden hops automatically after a while"
-          detail="Off by default. Pages you visited are never touched, only the hops that led to them."
-          checked={props.settings.retentionEnabled}
-          onChange={(checked) => void save({ retentionEnabled: checked })}
-        />
-        <div class="flex flex-col gap-2">
+        }
+      >
+        <Row
+          label="Delete hidden hops after a while"
+          detail="Off by default. Pages you visited are never touched."
+          for="retention-enabled"
+        >
+          <Switch
+            id="retention-enabled"
+            checked={props.settings.retentionEnabled}
+            onChange={(checked) => void save({ retentionEnabled: checked })}
+          />
+        </Row>
+        <div class="flex flex-col gap-2 py-3.5">
           <label for="retention-rules" class="font-medium">
             Rules
           </label>
@@ -310,14 +445,15 @@ export function SettingsView(props: {
             </button>
           </div>
         </div>
-      </section>
+      </Group>
 
-      <section class={card}>
-        <h2 class="text-base font-semibold">Recent cleanups</h2>
-        <Loading fallback={<p class="text-muted">Loading</p>}>
-          <CleanupLog entries={log()} />
-        </Loading>
-      </section>
+      <Group title="Recent cleanups">
+        <div class="py-3.5">
+          <Loading fallback={<p class="text-muted">Loading</p>}>
+            <CleanupLog entries={log()} />
+          </Loading>
+        </div>
+      </Group>
     </div>
   );
 }
