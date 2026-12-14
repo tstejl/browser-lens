@@ -24,6 +24,7 @@ import {
   relativeDay
 } from "./days";
 import { ALL_KINDS, KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
+import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
@@ -40,31 +41,11 @@ const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
 
-function dayTitle(key: string): string {
-  return keyToDate(key).toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long"
-  });
-}
-
 function relativeLabel(key: string): string | null {
   const relative = relativeDay(key, dayKey(Date.now()));
   if (relative === "today") return "Today";
   if (relative === "yesterday") return "Yesterday";
   return null;
-}
-
-function hourLabel(hour: number): string {
-  return `${String(hour).padStart(2, "0")}:00`;
-}
-
-function formatTime(time: number): string {
-  return new Date(time).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
 }
 
 function plural(count: number, one: string, many = `${one}s`): string {
@@ -123,7 +104,7 @@ function Row(props: {
           onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
         />
         <span class="w-12 pt-px text-xs text-muted tabular-nums">
-          {formatTime(props.entry.lastVisitTime)}
+          {fmt().time(props.entry.lastVisitTime)}
         </span>
         <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
           {(url().host.replace(/^www\./u, "")[0] ?? "?").toUpperCase()}
@@ -271,7 +252,7 @@ function HourStrip(props: {
           <For each={hours()}>
             {(hour) => {
               const count = (): number => props.counts[hour] ?? 0;
-              const label = (): string => `${hourLabel(hour)}, ${plural(count(), "page")}`;
+              const label = (): string => `${fmt().hour(hour)}, ${plural(count(), "page")}`;
               return (
                 <button
                   type="button"
@@ -558,7 +539,7 @@ export function HistoryView(props: {
             <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
               <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
               <span id="day-title" class="font-semibold">
-                {dayTitle(current())}
+                {fmt().day(keyToDate(current()))}
               </span>
               <input
                 type="date"
@@ -619,7 +600,7 @@ export function HistoryView(props: {
               <section id={`day-${day.key}`} data-day={day.key} class="flex flex-col gap-3">
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
-                    label={dayTitle(day.key)}
+                    label={fmt().day(keyToDate(day.key))}
                     class="select-day text-lg font-semibold"
                     state={stateOf(urls(), selected())}
                     onChange={() => toggleBulk(day.entries, ALL_KINDS)}
@@ -629,7 +610,7 @@ export function HistoryView(props: {
                   </Show>
                   <span class="text-sm text-faint">{plural(day.entries.length, "page")}</span>
                   <KindMenu
-                    label={`Select in ${dayTitle(day.key)}`}
+                    label={`Select in ${fmt().day(keyToDate(day.key))}`}
                     all={{ count: day.entries.length, state: stateOf(urls(), selected()) }}
                     onAll={() => toggleBulk(day.entries, ALL_KINDS)}
                     kinds={kindOptions(day.entries)}
@@ -647,7 +628,7 @@ export function HistoryView(props: {
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
                           <TriCheckbox
-                            label={hourLabel(hour.hour)}
+                            label={fmt().hour(hour.hour)}
                             class="select-hour tabular-nums"
                             state={stateOf(hourUrls(), selected())}
                             onChange={() => toggleBulk(hour.entries, ALL_KINDS)}

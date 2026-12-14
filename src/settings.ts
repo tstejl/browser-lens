@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { DEFAULT_DATE_TIME } from "./datetime";
 import { parseKeepList, type KeepRule } from "./keep-list";
 
 const SettingsSchema = v.object({
@@ -9,7 +10,25 @@ const SettingsSchema = v.object({
   retentionEnabled: v.optional(v.boolean(), false),
   retentionRules: v.optional(v.string(), ""),
   /** "system" follows the operating system's light or dark mode. */
-  theme: v.optional(v.fallback(v.picklist(["system", "light", "dark"]), "system"), "system")
+  theme: v.optional(v.fallback(v.picklist(["system", "light", "dark"]), "system"), "system"),
+  /** Date and time formats; each part falls back to "system" on its own. */
+  dateTime: v.optional(
+    v.fallback(
+      v.object({
+        time: v.optional(v.fallback(v.picklist(["system", "24", "12"]), "system"), "system"),
+        date: v.optional(
+          v.fallback(v.picklist(["system", "mdy", "dmy", "iso"]), "system"),
+          "system"
+        ),
+        weekStart: v.optional(
+          v.fallback(v.picklist(["system", "monday", "sunday"]), "system"),
+          "system"
+        )
+      }),
+      DEFAULT_DATE_TIME
+    ),
+    DEFAULT_DATE_TIME
+  )
 });
 
 export type Settings = v.InferOutput<typeof SettingsSchema>;
@@ -20,7 +39,8 @@ export const DEFAULT_SETTINGS: Settings = {
   keepList: "",
   retentionEnabled: false,
   retentionRules: "",
-  theme: "system"
+  theme: "system",
+  dateTime: DEFAULT_DATE_TIME
 };
 
 export function parseSettings(value: unknown): Settings {

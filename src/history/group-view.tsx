@@ -11,6 +11,7 @@ import { StickyBar } from "../ui/sticky-bar";
 import { keepStatus, pickGroups } from "./bulk";
 import { confirmText } from "./confirm-text";
 import { createHiddenHopCount } from "./hidden-hops";
+import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
@@ -44,16 +45,6 @@ const rowClass = "flex min-w-0 flex-1 items-center gap-3 rounded-row py-2.5 pr-3
 /** Pages listed under an opened group row. */
 const PAGES_SHOWN = 10;
 
-function formatWhen(time: number): string {
-  return new Date(time).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
-}
-
 function GroupPages(props: {
   entries: readonly HistoryEntry[];
   onShowAll: () => void;
@@ -67,7 +58,7 @@ function GroupPages(props: {
         {(entry) => (
           <div class="flex items-start gap-3">
             <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
-              {formatWhen(entry.lastVisitTime)}
+              {fmt().when(entry.lastVisitTime)}
             </span>
             <a
               href={entry.url}

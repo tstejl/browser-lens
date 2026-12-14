@@ -3,9 +3,11 @@ import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show }
 import { parseKeepList } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import { openLedger } from "../ledger/ledger-db";
+import { makeDateTimeFormat } from "../datetime";
 import { loadSettings, updateSettings } from "../settings";
 import { Icon, type IconName } from "../ui/icons";
 import { DeepScanView } from "./deep-scan-view";
+import { fmt, setFmt } from "./format";
 import { hostOf, summarizeDomains } from "./domains";
 import { HistoryView } from "./history-view";
 import { KeepListView } from "./keep-list-view";
@@ -29,25 +31,6 @@ async function loadHistory(): Promise<HistoryEntry[]> {
   return items.flatMap((item) => {
     const entry = toEntry(item);
     return entry === null ? [] : [entry];
-  });
-}
-
-function formatWhen(time: number): string {
-  return new Date(time).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
-}
-
-function formatClock(time: number): string {
-  return new Date(time).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
   });
 }
 
@@ -124,6 +107,12 @@ export function HistoryApp(): JSX.Element {
       else document.documentElement.dataset["theme"] = theme;
     }
   );
+  createEffect(
+    () => settings().dateTime,
+    (prefs) => {
+      setFmt(makeDateTimeFormat(prefs));
+    }
+  );
   const rules = createMemo(() => parseKeepList(settings().keepList).rules);
   const chains = createMemo(async () => {
     version();
@@ -159,7 +148,7 @@ export function HistoryApp(): JSX.Element {
     return groupSessions(entries()).map((session) => ({
       id: `${session.site} ${String(session.start)}`,
       title: describeSession(session),
-      detail: `${formatWhen(session.start)} to ${formatClock(session.end)}`,
+      detail: `${fmt().whenWithDay(session.start)} to ${fmt().time(session.end)}`,
       entries: session.entries,
       hiddenHops: session.entries.reduce((sum, page) => sum + (hopsByFinal.get(page.url) ?? 0), 0)
     }));
@@ -180,7 +169,7 @@ export function HistoryApp(): JSX.Element {
     return summarizeDomains(entries(), hopsByHost).map((domain) => ({
       id: domain.host,
       title: domain.host,
-      detail: `Last visit ${formatWhen(domain.lastVisit)}`,
+      detail: `Last visit ${fmt().whenWithDay(domain.lastVisit)}`,
       entries: byHost.get(domain.host) ?? [],
       hiddenHops: domain.hiddenHops
     }));

@@ -9,6 +9,7 @@ import { deleteFromHistory } from "../deletion/delete-from-history";
 import { isKept, parseKeepList, type KeepRule } from "../keep-list";
 import { loadSettings } from "../settings";
 import { matches, parseQuery } from "./query";
+import { fmt } from "./format";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Expand } from "../ui/expand";
 import { Icon } from "../ui/icons";
@@ -63,23 +64,9 @@ function plural(count: number, one: string, many = `${one}s`): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-function formatClock(time: number): string {
-  return new Date(time).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
-}
-
 function formatWhen(time: number): string {
   if (time === 0) return "";
-  return new Date(time).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
+  return fmt().when(time);
 }
 
 function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckState {
@@ -273,7 +260,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 <Icon name="check" size={20} class="text-keep" />
                 <div class="min-w-0 flex-1">
                   <div class="font-medium break-all">{loaded().name}</div>
-                  <div class="text-muted">Loaded at {formatClock(loaded().loadedAt)}</div>
+                  <div class="text-muted">Loaded at {fmt().time(loaded().loadedAt)}</div>
                 </div>
               </>
             )}
