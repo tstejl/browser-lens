@@ -238,7 +238,8 @@ export function SearchBox(props: {
                       ]}
                     >
                       <Icon name="info" size={15} class="shrink-0" />
-                      {error ?? "JavaScript regular expression, case-insensitive"}
+                      {error ??
+                        "JavaScript regular expression with the i flag: letters match either case"}
                     </p>
                   );
                 })()}
