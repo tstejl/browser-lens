@@ -28,8 +28,8 @@ const iconButton =
 
 /**
  * Search in the sticky bar: an icon until it is needed, then a field that opens over the bar's
- * navigation. "/" opens it from anywhere; Escape or the x clears and closes it. A single
- * `site:` filter shows as a chip with its own x, so getting back to everything is one click.
+ * navigation. "/" opens it from anywhere; Escape or the x clears and closes it. The query
+ * stays plain text, so there is one way to clear it.
  */
 export function SearchBox(props: {
   value: string;
@@ -59,9 +59,22 @@ export function SearchBox(props: {
     setOpen(true);
     requestAnimationFrame(() => input?.focus());
   };
+  // Closing plays the opening animation backwards, then removes the field.
+  const [closing, setClosing] = createSignal(false);
   const close = (): void => {
     props.onInput("");
-    setOpen(false);
+    setInstant(false);
+    setClosing(true);
+    const duration = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--bl-duration-fast")
+    );
+    setTimeout(
+      () => {
+        setClosing(false);
+        setOpen(false);
+      },
+      Number.isFinite(duration) ? duration : 0
+    );
   };
   const help = createMemo(() => searchHelp(props.value, props.sites));
   /** The menu's rows that can be picked, as the search each one produces. */
@@ -84,7 +97,6 @@ export function SearchBox(props: {
     props.onInput(value);
     input?.focus();
   };
-  const site = (): string | null => /^site:(\S+)$/u.exec(props.value.trim())?.[1] ?? null;
 
   const onKey = (event: KeyboardEvent): void => {
     const target = event.target;
@@ -122,37 +134,17 @@ export function SearchBox(props: {
         <label
           class={[
             "search-box flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-accent bg-bg px-3 text-faint",
-            instant() ? "" : "grow-in"
+            closing() ? "shrink-out" : instant() ? "" : "grow-in"
           ]}
         >
           <Icon name="search" />
-          <Show when={site() !== null && !focused()}>
-            <span class="site-chip inline-flex shrink-0 items-center gap-1 rounded-chip bg-line py-0.5 pr-1 pl-2 text-sm text-fg">
-              site:{site()}
-              <button
-                type="button"
-                aria-label="Remove the site filter"
-                class="inline-flex rounded-chip p-0.5 text-faint hover:bg-sel hover:text-fg"
-                onClick={(event) => {
-                  event.preventDefault();
-                  props.onInput("");
-                  input?.focus();
-                }}
-              >
-                <Icon name="x" size={13} />
-              </button>
-            </span>
-          </Show>
           <input
             ref={(el) => (input = el)}
             id="search"
             type="search"
             aria-label={props.label}
             placeholder={props.placeholder}
-            class={[
-              "min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint",
-              site() !== null && !focused() ? "w-0 opacity-0" : ""
-            ]}
+            class="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
             value={props.value}
             onInput={(event) => props.onInput(event.currentTarget.value)}
             onFocus={() => setFocused(true)}

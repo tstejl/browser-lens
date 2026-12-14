@@ -168,6 +168,7 @@ Read [docs/design-system.md](docs/design-system.md) before building or changing 
   is empty now and must stay so.
 - Muted by default: colour on small icons only, red only for deleting.
 - Labels and buttons never truncate or end in an ellipsis. Only URLs shorten, in the middle.
+  Page titles in lists keep to one line and fade out (`.fade-line`), with the full title on hover.
 - Contrast is tested in light and dark (`test/theme-contrast.test.ts`). New tokens must pass it.
 - Animate with the `--bl-duration-*` tokens, which drop to 0 under reduced motion.
 

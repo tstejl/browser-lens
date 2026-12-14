@@ -352,6 +352,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                     return (
                       <li
                         data-row={entry.url}
+                        data-selected={isSelected() ? "" : undefined}
                         class={[
                           "entry flex items-start gap-3 rounded-row px-3 py-2 transition-colors duration-150 ease-out",
                           isSelected() ? "bg-sel" : "hover:bg-line"

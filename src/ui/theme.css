@@ -58,6 +58,8 @@
   --bl-duration-base: 180ms;
   --bl-duration-slow: 220ms;
   --bl-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Snappier, for things that open from a button: most of the movement in the first frames. */
+  --bl-ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root[data-theme="light"] {
