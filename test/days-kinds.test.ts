@@ -7,7 +7,7 @@ import {
   nextDay,
   previousDay,
   relativeDay,
-  hoursThatFit,
+  chartLayout,
   hourWindowStart
 } from "../src/history/days";
 import { kindCounts, kindsOf, pickByKinds } from "../src/history/kinds";
@@ -126,10 +126,11 @@ describe("short URLs", () => {
 });
 
 describe("hour chart window", () => {
-  test("fits between 4 and 12 hours", () => {
-    expect(hoursThatFit(20, 14)).toBe(4);
-    expect(hoursThatFit(100, 14)).toBe(7);
-    expect(hoursThatFit(1000, 14)).toBe(12);
+  test("fits 4 to 24 hours with bars of 10 to 20 px", () => {
+    expect(chartLayout(20)).toEqual({ hours: 4, barWidth: 10 });
+    expect(chartLayout(150)).toEqual({ hours: 11, barWidth: 10 });
+    expect(chartLayout(400)).toEqual({ hours: 24, barWidth: 12 });
+    expect(chartLayout(2000)).toEqual({ hours: 24, barWidth: 20 });
   });
 
   test("stays put while the hour in view is inside, else moves to it", () => {

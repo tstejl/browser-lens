@@ -15,7 +15,8 @@ import { createHiddenHopCount } from "./hidden-hops";
 import {
   dayKey,
   hourCounts,
-  hoursThatFit,
+  BAR_GAP,
+  chartLayout,
   hourWindowStart,
   keyToDate,
   MIN_HOURS,
@@ -195,18 +196,10 @@ function Row(props: {
   );
 }
 
-/** An hour as two digits, for the ends of the hour chart. */
-function two(hour: number | undefined): string {
-  return String(hour ?? 0).padStart(2, "0");
-}
-
-/** Pixels per bar of the hour chart: the bar and the gap after it. */
-const BAR_PITCH = 16;
-
 /**
- * A small chart of pages per hour for one day, newest hour first. It shows as many hours as fit
- * (4 to 12) so every bar stays wide enough to click, and follows the hour in view. Click a bar
- * to jump to that hour.
+ * A small chart of pages per hour for one day, newest hour first, with every third hour
+ * labelled. It shows the whole day when 24 bars fit, otherwise as many hours as fit, following
+ * the hour in view. Click a bar to jump to that hour.
  */
 function HourStrip(props: {
   counts: readonly number[];
@@ -214,7 +207,8 @@ function HourStrip(props: {
   anchor: number | null;
   onPick: (hour: number) => void;
 }): JSX.Element {
-  const [size, setSize] = createSignal(MIN_HOURS);
+  const [layout, setLayout] = createSignal({ hours: MIN_HOURS, barWidth: 10 });
+  const size = (): number => layout().hours;
   const [start, setStart] = createSignal<number | null>(null);
   const newest = (): number => {
     for (let hour = 23; hour >= 0; hour -= 1) if ((props.counts[hour] ?? 0) > 0) return hour;
@@ -234,30 +228,30 @@ function HourStrip(props: {
   let area: HTMLDivElement | undefined;
   onSettled(() => {
     const observer = new ResizeObserver(([item]) => {
-      if (item !== undefined) setSize(hoursThatFit(item.contentRect.width, BAR_PITCH));
+      if (item !== undefined) setLayout(chartLayout(item.contentRect.width));
     });
     if (area !== undefined) observer.observe(area);
     return () => observer.disconnect();
   });
   return (
-    <div class="flex min-w-0 flex-1 items-center gap-2 text-xs text-faint tabular-nums">
-      <span class="w-5 shrink-0 text-right">{two(hours()[0])}</span>
-      <div ref={(el) => (area = el)} class="min-w-0 flex-1">
-        <div
-          id="hour-strip"
-          class="flex h-7 items-end gap-1"
-          role="list"
-          aria-label="Pages per hour, newest first"
-        >
-          <For each={hours()}>
-            {(hour) => {
-              const count = (): number => props.counts[hour] ?? 0;
-              const label = (): string => `${fmt().hour(hour)}, ${plural(count(), "page")}`;
-              return (
+    <div ref={(el) => (area = el)} class="min-w-0 flex-1 text-xs text-faint tabular-nums">
+      <div
+        id="hour-strip"
+        class="flex items-start"
+        style={{ gap: `${String(BAR_GAP)}px` }}
+        role="list"
+        aria-label="Pages per hour, newest first"
+      >
+        <For each={hours()}>
+          {(hour) => {
+            const count = (): number => props.counts[hour] ?? 0;
+            const label = (): string => `${fmt().hour(hour)}, ${plural(count(), "page")}`;
+            return (
+              <div role="listitem" class="flex shrink-0 flex-col items-center gap-0.5">
                 <button
                   type="button"
-                  role="listitem"
-                  class="group flex h-full w-3 items-end disabled:cursor-default"
+                  class="group flex h-7 w-full items-end disabled:cursor-default"
+                  style={{ width: `${String(layout().barWidth)}px` }}
                   disabled={count() === 0}
                   aria-label={label()}
                   title={label()}
@@ -273,12 +267,14 @@ function HourStrip(props: {
                     }}
                   />
                 </button>
-              );
-            }}
-          </For>
-        </div>
+                <span class="h-3.5 leading-none whitespace-nowrap" aria-hidden="true">
+                  {hour % 3 === 0 ? fmt().hourShort(hour) : ""}
+                </span>
+              </div>
+            );
+          }}
+        </For>
       </div>
-      <span class="w-5 shrink-0">{two(hours().at(-1))}</span>
     </div>
   );
 }
