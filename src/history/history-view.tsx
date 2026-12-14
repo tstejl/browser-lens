@@ -34,6 +34,7 @@ import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 import { groupByDay, groupByHour } from "./timeline";
+import { TrackerChip } from "./tracker-chip";
 import { trackerParams } from "./trackers";
 
 /** Days rendered at first; more are added as the end of the feed scrolls into view. */
@@ -131,27 +132,28 @@ function Row(props: {
             <UrlText class="text-muted" text={url().host} />
             <UrlText class="text-faint" text={url().rest} />
           </div>
-          <Show when={props.hops.length > 0}>
-            <button
-              type="button"
-              class="hops mt-1 -ml-1.5 inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
-              aria-expanded={open() ? "true" : "false"}
-              onClick={() => setOpen((value) => !value)}
-            >
-              <Icon name="hop" size={14} class="text-hop" />
-              {plural(props.hops.length, "hidden hop")}
-            </button>
+          <Show when={props.hops.length > 0 || trackers().length > 0}>
+            <div class="mt-1 -ml-1.5 flex flex-wrap items-center gap-1">
+              <Show when={props.hops.length > 0}>
+                <button
+                  type="button"
+                  class="hops inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
+                  aria-expanded={open() ? "true" : "false"}
+                  onClick={() => setOpen((value) => !value)}
+                >
+                  <Icon name="hop" size={14} class="text-hop" />
+                  {plural(props.hops.length, "hidden hop")}
+                </button>
+              </Show>
+              <Show when={trackers().length > 0}>
+                <TrackerChip params={trackers()} />
+              </Show>
+            </div>
           </Show>
         </div>
         {/* Marks describe the page; on hover or focus the row's actions take their place. */}
         <div class="relative shrink-0 pt-px text-xs text-muted">
           <div class="marks flex items-center gap-3 transition-opacity duration-150 ease-out group-focus-within:opacity-0 group-hover:opacity-0">
-            <Show when={trackers().length > 0}>
-              <span class="inline-flex items-center gap-1" title="Tracking parameters">
-                <Icon name="tag" size={14} class="text-tracker" />
-                {trackers().join(", ")}
-              </span>
-            </Show>
             <Show when={props.kept}>
               <span class="kept-mark inline-flex items-center gap-1">
                 <Icon name="pin" size={14} class="text-keep" />
