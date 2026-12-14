@@ -10,14 +10,18 @@ const DONE_MS = 2000;
 
 /**
  * Reloads every view from the browser and says so: the icon turns while it reads, then
- * "Up to date" for two seconds, then "Updated" with the time.
+ * "Up to date" for two seconds, then "Updated" with the time, or how many pages were visited
+ * since.
  */
 export function RefreshButton(props: {
   /** Reads the browser's history again; resolves when it has. */
   reload: () => Promise<void>;
+  /** When the views last read history. */
+  updatedAt: number;
+  /** Pages visited since then. */
+  newPages: number;
 }): JSX.Element {
   const [phase, setPhase] = createSignal<"idle" | "busy" | "done">("idle");
-  const [updatedAt, setUpdatedAt] = createSignal(Date.now());
   let settle: ReturnType<typeof setTimeout> | undefined;
 
   const run = async (): Promise<void> => {
@@ -30,7 +34,6 @@ export function RefreshButton(props: {
         setTimeout(resolve, MIN_BUSY_MS);
       })
     ]);
-    setUpdatedAt(Date.now());
     setPhase("done");
     settle = setTimeout(() => setPhase("idle"), DONE_MS);
   };
@@ -56,7 +59,11 @@ export function RefreshButton(props: {
           {phase() === "busy" ? "Refreshing" : phase() === "done" ? "Up to date" : "Refresh"}
         </span>
         <span class="text-xs text-faint">
-          {phase() === "busy" ? "Reading history" : `Updated ${fmt().time(updatedAt())}`}
+          {phase() === "busy"
+            ? "Reading history"
+            : props.newPages > 0 && phase() === "idle"
+              ? `${String(props.newPages)} new ${props.newPages === 1 ? "page" : "pages"}`
+              : `Updated ${fmt().time(props.updatedAt)}`}
         </span>
       </span>
     </button>

@@ -3,7 +3,7 @@ import { createMemo, createSignal, For, Loading, Show, untrack } from "solid-js"
 import type { CascadeLogEntry, LedgerDb } from "../ledger/ledger-db";
 import { parseRetention } from "../retention/policy";
 import { updateSettings, type Settings } from "../settings";
-import { Icon } from "../ui/icons";
+import { Icon, type IconName } from "../ui/icons";
 import { UrlText } from "./url-text";
 import { fmt } from "./format";
 import { shortUrl } from "./short-url";
@@ -20,10 +20,10 @@ async function recentCleanups(db: LedgerDb): Promise<CascadeLogEntry[]> {
   return latest.toReversed();
 }
 
-const THEMES: readonly { value: Settings["theme"]; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" }
+const THEMES: readonly { value: Settings["theme"]; label: string; icon: IconName }[] = [
+  { value: "system", label: "System", icon: "monitor" },
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" }
 ];
 
 type DateTime = Settings["dateTime"];
@@ -51,7 +51,7 @@ const WEEK_OPTIONS: readonly { value: DateTime["weekStart"]; label: string }[] =
 function Segmented<T extends string>(props: {
   id: string;
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
 }): JSX.Element {
@@ -73,6 +73,7 @@ function Segmented<T extends string>(props: {
             ]}
             onClick={() => props.onChange(item.value)}
           >
+            <Show when={item.icon}>{(icon) => <Icon name={icon()} size={14} />}</Show>
             {item.label}
           </button>
         )}

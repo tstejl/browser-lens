@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { durationMs } from "../ui/motion";
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js";
 import { parseKeepList } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
@@ -66,7 +67,15 @@ export function HistoryApp(): JSX.Element {
   const [tab, setTabRaw] = createSignal<View>(start.view);
   const [query, setQueryRaw] = createSignal(start.query);
   const [version, setVersion] = createSignal(0);
+  /** Pages removed from history since the last load; their rows leave without a reload. */
+  const [gone, setGone] = createSignal<ReadonlySet<string>>(new Set());
+  /** Pages visited since the last load. The list waits for Refresh or the pill to show them. */
+  const [visited, setVisited] = createSignal<ReadonlySet<string>>(new Set());
+  const [loadedAt, setLoadedAt] = createSignal(Date.now());
   const refresh = (): void => {
+    setGone(new Set<string>());
+    setVisited(new Set<string>());
+    setLoadedAt(Date.now());
     setVersion((value) => value + 1);
   };
   let typing: ReturnType<typeof setTimeout> | undefined;
@@ -92,9 +101,14 @@ export function HistoryApp(): JSX.Element {
   };
   const [settingsVersion, setSettingsVersion] = createSignal(0);
 
-  const entries = createMemo(() => {
+  const loaded = createMemo(() => {
     version();
     return loadHistory();
+  });
+  const entries = createMemo(() => {
+    const removed = gone();
+    const list = loaded();
+    return removed.size === 0 ? list : list.filter((entry) => !removed.has(entry.url));
   });
   const settings = createMemo(() => {
     version();
@@ -181,19 +195,28 @@ export function HistoryApp(): JSX.Element {
     setTabRaw(route.view);
     setQueryRaw(route.query);
   };
+  // Removed pages leave the list wherever they were deleted (this page, chrome://history,
+  // the cascade), without reloading: a reload would also pull in new visits, and the list
+  // should change only when the user acts. New visits are counted for the pill instead.
+  const onRemoved = (removed: chrome.history.RemovedResult): void => {
+    if (removed.allHistory) {
+      refresh();
+      return;
+    }
+    const urls = removed.urls ?? [];
+    // After the row's own fold-away, so a row deleted here never vanishes mid-animation.
+    setTimeout(() => setGone(new Set([...gone(), ...urls])), durationMs("base") + 50);
+  };
+  const onVisited = (item: chrome.history.HistoryItem): void => {
+    if (item.url !== undefined) setVisited(new Set([...visited(), item.url]));
+  };
   onSettled(() => {
-    // Deleted rows disappear: reload when anything (this page, chrome://history, the cascade)
-    // removes history. New visits wait for Refresh.
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onRemoved = (): void => {
-      clearTimeout(timer);
-      timer = setTimeout(refresh, 300);
-    };
     chrome.history.onVisitRemoved.addListener(onRemoved);
+    chrome.history.onVisited.addListener(onVisited);
     window.addEventListener("popstate", onPop);
     return () => {
-      clearTimeout(timer);
       chrome.history.onVisitRemoved.removeListener(onRemoved);
+      chrome.history.onVisited.removeListener(onVisited);
       window.removeEventListener("popstate", onPop);
     };
   });
@@ -238,6 +261,8 @@ export function HistoryApp(): JSX.Element {
         <div class="flex-1" />
         <div class="flex flex-col gap-0.5 border-t border-border pt-3">
           <RefreshButton
+            updatedAt={loadedAt()}
+            newPages={visited().size}
             reload={async () => {
               await loadHistory();
               refresh();
@@ -269,10 +294,16 @@ export function HistoryApp(): JSX.Element {
                 searching={query().trim() !== ""}
                 search={query()}
                 onSearch={setQuery}
+                newPages={visited().size}
+                onShowNew={() => {
+                  refresh();
+                  window.scrollTo({ top: 0 });
+                }}
               />
             </Show>
             <Show when={tab() === "domains"}>
               <GroupView
+                loadedAt={loadedAt()}
                 id="domains"
                 title="Domains"
                 noun="domain"
@@ -286,6 +317,7 @@ export function HistoryApp(): JSX.Element {
             </Show>
             <Show when={tab() === "sessions"}>
               <GroupView
+                loadedAt={loadedAt()}
                 id="sessions"
                 title="Sessions"
                 about="Pages of one site visited within 30 minutes of each other form a session."
