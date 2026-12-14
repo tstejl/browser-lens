@@ -38,11 +38,10 @@ function loadSql(): Promise<SqlJsStatic> {
   return sqlPromise;
 }
 
-type Protection = "kept" | "typed" | "visible" | null;
+type Protection = "kept" | "visible" | null;
 
 function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protection {
   if (isKept(entry.url, rules)) return "kept";
-  if (entry.typedCount > 0) return "typed";
   if (entry.visibleVisits > 0) return "visible";
   return null;
 }
@@ -50,7 +49,6 @@ function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protectio
 /** Why Select all leaves an entry out, in a plain sentence under its address. */
 const PROTECTION_TEXT: Record<Exclude<Protection, null>, string> = {
   kept: "On your keep list, so Select all skips it",
-  typed: "You typed this address yourself, so Select all skips it",
   visible: "Also in your normal history, so Select all skips it"
 };
 
@@ -149,7 +147,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
             title: entry.title,
             lastVisitTime: entry.lastHiddenVisit,
             visitCount: entry.hiddenVisits,
-            typedCount: entry.typedCount
+            typedCount: 0
           },
           q.terms
         )

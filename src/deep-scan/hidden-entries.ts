@@ -5,7 +5,6 @@ export interface VisitRow {
   readonly urlId: number;
   readonly url: string;
   readonly title: string;
-  readonly typedCount: number;
   readonly visitTime: number;
   readonly transition: number;
   readonly fromVisit: number;
@@ -17,7 +16,6 @@ export interface HiddenEntry {
   readonly hiddenVisits: number;
   /** Visible visits of the same URL. deleteUrl would remove those too. */
   readonly visibleVisits: number;
-  readonly typedCount: number;
   readonly lastHiddenVisit: number;
   readonly reasons: readonly HiddenReason[];
   /** Pages the hidden visits' redirect chains ended on, if known. */
@@ -47,7 +45,6 @@ export function collectHiddenEntries(rows: readonly VisitRow[]): HiddenEntry[] {
     title: string;
     hidden: number;
     visible: number;
-    typedCount: number;
     last: number;
     reasons: Set<HiddenReason>;
     ledTo: Set<string>;
@@ -59,7 +56,6 @@ export function collectHiddenEntries(rows: readonly VisitRow[]): HiddenEntry[] {
       title: row.title,
       hidden: 0,
       visible: 0,
-      typedCount: row.typedCount,
       last: 0,
       reasons: new Set<HiddenReason>(),
       ledTo: new Set<string>()
@@ -83,7 +79,6 @@ export function collectHiddenEntries(rows: readonly VisitRow[]): HiddenEntry[] {
       title: acc.title,
       hiddenVisits: acc.hidden,
       visibleVisits: acc.visible,
-      typedCount: acc.typedCount,
       lastHiddenVisit: acc.last,
       reasons: [...acc.reasons],
       ledTo: [...acc.ledTo]

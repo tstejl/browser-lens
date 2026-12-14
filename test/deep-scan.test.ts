@@ -89,7 +89,7 @@ describe("scanHistoryFile", () => {
     expect(luna).toMatchObject({ hiddenVisits: 1, visibleVisits: 1, lastHiddenVisit: 5000 });
     expect(frame?.reasons).toEqual(["embedded page"]);
     expect(twoFactor?.ledTo).toEqual(["https://github.com/"]);
-    expect(http).toMatchObject({ typedCount: 1, ledTo: ["https://github.com/"] });
+    expect(http).toMatchObject({ ledTo: ["https://github.com/"] });
   });
 
   test("rejects a file that isn't a History database", () => {
