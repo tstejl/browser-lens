@@ -92,8 +92,15 @@
   .row-actions[data-selected] {
     --row-bg: var(--bl-sel);
   }
+  .row-time {
+    transition: opacity var(--bl-duration-fast) var(--bl-ease);
+  }
+  .entry:hover .row-time,
+  .entry:has(:focus-visible) .row-time {
+    opacity: 0;
+  }
   .entry:hover .row-actions,
-  .entry:focus-within .row-actions {
+  .entry:has(:focus-visible) .row-actions {
     opacity: 1;
     translate: 0 0;
     pointer-events: auto;
@@ -140,9 +147,14 @@
   }
   .shrink-out {
     /* Its own name: switching to the same keyframes would not restart the animation. */
-    animation: shrink-out var(--bl-duration-fast) var(--bl-ease) forwards;
+    animation: shrink-out var(--bl-duration-base) var(--bl-ease) forwards;
   }
   @keyframes shrink-out {
+    /* An explicit start: from the field's "none" clip the browser could only jump, not animate. */
+    from {
+      clip-path: inset(0 0 0 0 round var(--radius-control));
+      opacity: 1;
+    }
     to {
       clip-path: inset(0 calc(100% - 2.25rem) 0 0 round var(--radius-control));
       opacity: 0.6;
@@ -194,10 +206,38 @@ li[data-selected] + li[data-selected] {
   }
 }
 
-/* Rows follow the density setting (tokens in src/ui/theme.css). */
-.entry {
-  padding-block: var(--bl-row-pad);
-}
-.entry .fade-line {
-  font-size: var(--bl-row-title);
+/* An on/off switch drawn from a checkbox (role="switch"). */
+@layer components {
+  .switch {
+    appearance: none;
+    position: relative;
+    width: 2.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    background: var(--bl-bar);
+    cursor: pointer;
+    transition: background-color var(--bl-duration-fast) var(--bl-ease);
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 999px;
+    background: var(--bl-surface);
+    box-shadow: var(--bl-shadow);
+    transition: translate var(--bl-duration-fast) var(--bl-ease);
+  }
+  .switch:checked {
+    background: var(--bl-fg);
+  }
+  .switch:checked::before {
+    translate: 1rem 0;
+  }
+  .switch:focus-visible {
+    outline: 2px solid var(--bl-accent);
+    outline-offset: 2px;
+  }
 }

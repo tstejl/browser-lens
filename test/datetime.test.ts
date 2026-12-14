@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_DATE_TIME, makeDateTimeFormat } from "../src/datetime";
+import { DATE_PATTERNS, DEFAULT_DATE_TIME, makeDateTimeFormat, numericDate } from "../src/datetime";
 
 // 13 December 2026, 22:07 local time, a Sunday.
 const at = new Date(2026, 11, 13, 22, 7).getTime();
@@ -27,18 +27,38 @@ describe("makeDateTimeFormat", () => {
   });
 
   test("explicit choices override the language", () => {
-    const fmt = makeDateTimeFormat({ time: "24", date: "iso", weekStart: "sunday" }, "en-US");
+    const fmt = makeDateTimeFormat({ time: "24", date: "y-m-d", weekStart: "sunday" }, "en-US");
     expect(n(fmt.time(at))).toBe("22:07");
     expect(n(fmt.when(at))).toBe("2026-12-13, 22:07");
+    expect(fmt.date(at)).toBe("2026-12-13");
     expect(fmt.day(day)).toBe("Sunday, 2026-12-13");
     expect(fmt.weekStart).toBe(0);
 
-    const dmy = makeDateTimeFormat({ time: "12", date: "dmy", weekStart: "monday" }, "en-US");
-    expect(n(dmy.when(at))).toBe("13 Dec, 10:07 pm");
+    const dmy = makeDateTimeFormat({ time: "12", date: "d/m/y", weekStart: "monday" }, "en-GB");
+    expect(n(dmy.when(at))).toBe("13/12/2026, 10:07 pm");
     expect(dmy.weekStart).toBe(1);
-    const mdy = makeDateTimeFormat({ time: "system", date: "mdy", weekStart: "system" }, "de-DE");
-    expect(mdy.day(day)).toBe("Sunday, December 13");
-    expect(mdy.twelveHour).toBe(false);
+    const sat = makeDateTimeFormat(
+      { time: "system", date: "d.m.y", weekStart: "saturday" },
+      "de-DE"
+    );
+    expect(sat.day(day)).toBe("Sonntag, 13.12.2026");
+    expect(sat.twelveHour).toBe(false);
+    expect(sat.weekStart).toBe(6);
+  });
+
+  test("every numeric pattern puts the parts in its order", () => {
+    const date = new Date(2026, 2, 4);
+    expect(DATE_PATTERNS.filter((p) => p !== "system").map((p) => numericDate(date, p))).toEqual([
+      "2026-03-04",
+      "2026/03/04",
+      "04/03/2026",
+      "03/04/2026",
+      "04.03.2026"
+    ]);
+  });
+
+  test("a region whose week starts on Saturday", () => {
+    expect(makeDateTimeFormat(DEFAULT_DATE_TIME, "ar-EG").weekStart).toBe(6);
   });
 
   test("hour labels in both clocks", () => {

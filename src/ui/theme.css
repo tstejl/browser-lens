@@ -72,15 +72,12 @@
   color-scheme: dark;
 }
 
-/* Density: list rows. Compact sets titles one step smaller and rows closer together. */
-:root {
-  --bl-row-pad: 0.5rem;
-  --bl-row-title: 0.875rem;
-}
-
+/*
+ * Density. Text and spacing are in rem, so Compact scales the whole page by setting the root
+ * size: smaller text and tighter spacing everywhere at once. Borders stay in px.
+ */
 :root[data-density="compact"] {
-  --bl-row-pad: 0.25rem;
-  --bl-row-title: 0.8125rem;
+  font-size: 93.75%;
 }
 
 /* The theme switch reveals the new theme in a growing circle (src/ui/reveal.ts), not a fade. */
@@ -138,6 +135,10 @@
   --radius-control: 8px;
   --radius-row: 10px;
   --radius-panel: 14px;
+
+  /* Chart labels: a step below text-xs. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1;
 
   --font-*: initial;
   --font-sans: "Inter Variable", system-ui, sans-serif;

@@ -124,6 +124,12 @@ export function HistoryApp(): JSX.Element {
     }
   );
   createEffect(
+    () => settings().dateTime,
+    (prefs) => {
+      setFmt(makeDateTimeFormat(prefs));
+    }
+  );
+  createEffect(
     () => settings().density,
     (density) => {
       document.documentElement.dataset["density"] = density;
@@ -143,12 +149,6 @@ export function HistoryApp(): JSX.Element {
   const onScheme = (event: MediaQueryListEvent): void => {
     setSystemDark(event.matches);
   };
-  createEffect(
-    () => settings().dateTime,
-    (prefs) => {
-      setFmt(makeDateTimeFormat(prefs));
-    }
-  );
   const rules = createMemo(() => parseKeepList(settings().keepList).rules);
   const chains = createMemo(async () => {
     version();

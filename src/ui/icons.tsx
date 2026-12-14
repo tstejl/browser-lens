@@ -115,11 +115,12 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 export function Icon(props: { name: IconName; size?: number; class?: string }): JSX.Element {
+  // In rem, so icons follow the density setting with the text beside them.
+  const size = (): string => `${String((props.size ?? 16) / 16)}rem`;
   return (
     <svg
       class={props.class}
-      width={props.size ?? 16}
-      height={props.size ?? 16}
+      style={{ width: size(), height: size(), "flex-shrink": "0" }}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

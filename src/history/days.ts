@@ -1,3 +1,4 @@
+import type { WeekStart } from "../datetime";
 import type { HistoryEntry } from "./query";
 
 /** Local calendar day of a timestamp, e.g. "2026-12-12". Keys sort in date order. */
@@ -43,10 +44,10 @@ export function relativeDay(key: string, today: string): "today" | "yesterday" |
 
 /** The hour chart shows at least this many hours, and the whole day when it fits. */
 export const MIN_HOURS = 4;
-/** Bars are 10 to 20 px wide, 4 px apart: wide enough to click, never chunky. */
-const MIN_BAR = 10;
-const MAX_BAR = 20;
-export const BAR_GAP = 4;
+/** Bars are 8 to 16 px wide, 3 px apart: wide enough to click and read, never chunky. */
+const MIN_BAR = 8;
+const MAX_BAR = 16;
+export const BAR_GAP = 3;
 
 /** How many hours of the chart fit in `width` pixels, and how wide each bar is. */
 export function chartLayout(width: number): { hours: number; barWidth: number } {
@@ -75,10 +76,11 @@ export function hourWindowStart(size: number, anchor: number, previous: number |
 }
 
 /**
- * The days of a month as calendar rows of seven, starting on `weekStart` (0 Sunday, 1 Monday).
+ * The days of a month as calendar rows of seven, starting on `weekStart` (0 Sunday, 1 Monday,
+ * 6 Saturday).
  * Cells before the first and after the last day are null.
  */
-export function monthGrid(year: number, month: number, weekStart: 0 | 1): (Date | null)[] {
+export function monthGrid(year: number, month: number, weekStart: WeekStart): (Date | null)[] {
   const first = new Date(year, month, 1);
   const lead = (first.getDay() - weekStart + 7) % 7;
   const length = new Date(year, month + 1, 0).getDate();

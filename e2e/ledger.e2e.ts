@@ -446,6 +446,21 @@ test("the switch by the logo flips the theme, and density changes row height", a
   await history.locator('#theme-system[aria-checked="true"]').waitFor();
 }, 30_000);
 
+test("an empty search closes on a click outside it; one with text stays", async () => {
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("#search-open").click();
+  await history.locator("#search").waitFor();
+  await history.mouse.click(5, 600);
+  await history.locator("#search-open").waitFor();
+
+  await history.locator("#search-open").click();
+  await history.locator("#search").fill("final");
+  await history.mouse.click(5, 600);
+  await history.waitForTimeout(400);
+  expect(await history.locator("#search").inputValue()).toBe("final");
+}, 30_000);
+
 test("a keep list rule can be edited, type included, and removed", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/final`);

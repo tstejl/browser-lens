@@ -51,7 +51,7 @@ export function TrackerChip(props: { params: readonly string[] }): JSX.Element {
       <button
         type="button"
         class={[
-          "inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted tabular-nums hover:bg-sel",
+          "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-1.5 text-xs whitespace-nowrap text-muted hover:bg-sel",
           pinned() ? "bg-sel" : ""
         ]}
         aria-label={label()}
@@ -71,13 +71,13 @@ export function TrackerChip(props: { params: readonly string[] }): JSX.Element {
           setPinned((value) => !value);
         }}
       >
-        <Icon name="tag" size={14} class="text-tracker" />
-        {props.params.length}
+        <Icon name="tag" size={13} class="text-tracker" />
+        {props.params.length === 1 ? "1 tracker" : `${String(props.params.length)} trackers`}
       </button>
       <Show when={open()}>
         <span
           role="tooltip"
-          class="tracker-list pop-in absolute top-full right-0 z-20 mt-1 flex w-max max-w-80 flex-col gap-1 rounded-control border border-border bg-raised p-2.5 text-xs shadow-raised"
+          class="tracker-list pop-in absolute top-full left-0 z-20 mt-1 flex w-max max-w-80 flex-col gap-1 rounded-control border border-border bg-raised p-2.5 text-xs shadow-raised"
         >
           <span class="text-muted">Tracking parameters</span>
           <For each={props.params}>
