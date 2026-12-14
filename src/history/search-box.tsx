@@ -18,7 +18,7 @@ const menuRow =
 
 /** The ways to search, shown while the field is empty. */
 const SYNTAX = [
-  { syntax: "words", text: "Titles and addresses that contain them" },
+  { syntax: "words", text: "Words in the title or address" },
   { syntax: "site:example.com", text: "One site and its subdomains" },
   { syntax: "re:pattern", text: "A regular expression on the address" }
 ] as const;
@@ -238,8 +238,12 @@ export function SearchBox(props: {
                       ]}
                     >
                       <Icon name="info" size={15} class="shrink-0" />
-                      {error ??
-                        "JavaScript regular expression with the i flag: letters match either case"}
+                      {error ?? (
+                        <span>
+                          JavaScript regular expression, evaluated as{" "}
+                          <code class="font-mono">/pattern/i</code>
+                        </span>
+                      )}
                     </p>
                   );
                 })()}

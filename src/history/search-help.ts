@@ -34,7 +34,9 @@ export function searchHelp(value: string, sites: readonly SiteCount[]): SearchHe
       .filter((site) => site.host.includes(typed))
       .toSorted((a, b) => b.pages - a.pages || a.host.localeCompare(b.host))
       .slice(0, SITES_SHOWN);
-    return found.length === 0 ? null : { kind: "sites", sites: found };
+    // Once the word names one site exactly, there is nothing left to suggest.
+    const done = found.length === 1 && found[0]?.host === typed;
+    return found.length === 0 || done ? null : { kind: "sites", sites: found };
   }
   if (token.startsWith("re:")) {
     const parsed = parseQuery(value);

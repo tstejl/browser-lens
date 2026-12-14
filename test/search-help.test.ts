@@ -16,6 +16,10 @@ describe("searchHelp", () => {
     expect(searchHelp("   ", sites)).toEqual({ kind: "syntax" });
   });
 
+  test("site: suggests nothing once it names the only match exactly", () => {
+    expect(searchHelp("site:news.example.org", sites)).toBeNull();
+  });
+
   test("site: suggests matching sites, most pages first", () => {
     expect(searchHelp("site:git", sites)).toEqual({
       kind: "sites",

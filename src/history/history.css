@@ -145,3 +145,10 @@
     }
   }
 }
+
+/* The field has its own clear button; hide the browser's. */
+@layer components {
+  #search::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}

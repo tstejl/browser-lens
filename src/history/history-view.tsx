@@ -107,7 +107,12 @@ function Row(props: {
           checked={props.selected}
           onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
         />
-        <span class="w-12 pt-px text-xs text-muted tabular-nums">
+        <span
+          class={[
+            "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
+            fmt().twelveHour ? "w-16" : "w-12"
+          ]}
+        >
           {fmt().time(props.entry.lastVisitTime)}
         </span>
         <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
@@ -237,7 +242,7 @@ function HourStrip(props: {
     return () => observer.disconnect();
   });
   return (
-    <div ref={(el) => (area = el)} class="min-w-0 flex-1 text-xs text-faint tabular-nums">
+    <div ref={(el) => (area = el)} class="min-w-0 flex-1 px-2 text-xs text-faint tabular-nums">
       <div
         id="hour-strip"
         class="flex items-start"
@@ -250,11 +255,14 @@ function HourStrip(props: {
             const count = (): number => props.counts[hour] ?? 0;
             const label = (): string => `${fmt().hour(hour)}, ${plural(count(), "page")}`;
             return (
-              <div role="listitem" class="flex shrink-0 flex-col items-center gap-0.5">
+              <div
+                role="listitem"
+                class="relative shrink-0 pb-4"
+                style={{ width: `${String(layout().barWidth)}px` }}
+              >
                 <button
                   type="button"
                   class="group flex h-7 w-full items-end disabled:cursor-default"
-                  style={{ width: `${String(layout().barWidth)}px` }}
                   disabled={count() === 0}
                   aria-label={label()}
                   title={label()}
@@ -270,7 +278,10 @@ function HourStrip(props: {
                     }}
                   />
                 </button>
-                <span class="h-3.5 leading-none whitespace-nowrap" aria-hidden="true">
+                <span
+                  class="absolute bottom-0 left-1/2 -translate-x-1/2 leading-none whitespace-nowrap"
+                  aria-hidden="true"
+                >
                   {hour % 3 === 0 ? fmt().hourShort(hour) : ""}
                 </span>
               </div>
@@ -538,7 +549,7 @@ export function HistoryView(props: {
             </Show>
           }
         >
-          <div class="flex min-w-0 flex-1 grow-3 basis-110 items-center gap-3">
+          <div class="flex min-w-0 flex-1 grow-12 basis-110 items-center gap-3">
             {/* The calendar spans from the back button to the forward button. */}
             <div class="relative flex shrink-0 items-center gap-3">
               <button
