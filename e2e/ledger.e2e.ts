@@ -408,10 +408,12 @@ test("a keep list rule can be edited, type included, and removed", async () => {
   await rule.waitFor();
 
   await rule.locator("button.edit-rule").click();
-  await keep.locator("#rule-exact").click();
-  await keep.locator("#rule-value").fill(`${base()}/final`);
-  await keep.locator("#rule-preview", { hasText: "Keeps 1 page" }).waitFor();
-  await keep.locator("#save-rule-button").click();
+  // The add panel is still shrinking shut, so look inside the list for the edit form.
+  const form = keep.locator("#keep-rules");
+  await form.locator("#rule-exact").click();
+  await form.locator("#rule-value").fill(`${base()}/final`);
+  await form.locator("#rule-preview", { hasText: "Keeps 1 page" }).waitFor();
+  await form.locator("#save-rule-button").click();
   const edited = keep.locator("li.keep-rule", { hasText: `${base()}/final` });
   await edited.waitFor();
   expect(await edited.innerText()).toContain("Exact");
