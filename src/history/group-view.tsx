@@ -117,6 +117,11 @@ export function GroupView(props: {
   /** Singular noun for a group, e.g. "domain". */
   noun: string;
   groups: readonly PageGroup[];
+  /**
+   * Changes when history is read again. Groups deleted here stay hidden until then, even if a
+   * kept page leaves part of one behind, so a deleted row never comes back on its own.
+   */
+  loadedAt: number;
   db: LedgerDb;
   rules: readonly KeepRule[];
   askFirst: boolean;
@@ -137,7 +142,7 @@ export function GroupView(props: {
     setOpen(next);
   };
   createEffect(
-    () => props.groups,
+    () => props.loadedAt,
     () => {
       setRemoved(new Set<string>());
       setSelection(EMPTY_SELECTION);

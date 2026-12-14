@@ -324,6 +324,9 @@ export function HistoryView(props: {
   /** The search text, and the setter the search field calls. */
   search: string;
   onSearch: (value: string) => void;
+  /** Pages visited since the list was loaded, offered in a pill under the bar. */
+  newPages: number;
+  onShowNew: () => void;
 }): JSX.Element {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   // Kept pages a bulk tick left out. Only these rows show the Kept mark, to explain the gap.
@@ -540,7 +543,21 @@ export function HistoryView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <StickyBar>
+      <StickyBar
+        below={
+          props.newPages > 0 ? (
+            <button
+              type="button"
+              id="new-pages"
+              class="pop-in mt-1 inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-raised px-3 text-sm text-fg shadow-raised transition duration-150 ease-out hover:bg-sel active:scale-97"
+              onClick={() => props.onShowNew()}
+            >
+              <Icon name="refresh" size={14} class="text-muted" />
+              {plural(props.newPages, "new page")}
+            </button>
+          ) : undefined
+        }
+      >
         <SearchBox
           value={props.search}
           onInput={props.onSearch}

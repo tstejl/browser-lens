@@ -1,3 +1,5 @@
+import { durationMs } from "./motion";
+
 /**
  * Folds list rows away before they are removed: height, padding and margin close while the row
  * fades, over `--bl-duration-base` (0 under reduced motion). Resolves when the rows are closed,
@@ -5,10 +7,10 @@
  */
 export async function foldAway(rows: readonly HTMLElement[]): Promise<void> {
   if (rows.length === 0) return;
-  const style = getComputedStyle(document.documentElement);
-  const duration = Number.parseFloat(style.getPropertyValue("--bl-duration-base")) || 0;
+  const duration = durationMs("base");
   if (duration === 0) return;
-  const easing = style.getPropertyValue("--bl-ease").trim() || "ease-out";
+  const easing =
+    getComputedStyle(document.documentElement).getPropertyValue("--bl-ease").trim() || "ease-out";
   const animations = rows.map((row) => {
     row.style.overflow = "hidden";
     return row.animate(

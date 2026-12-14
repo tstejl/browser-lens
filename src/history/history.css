@@ -139,7 +139,14 @@
     animation: grow-in var(--bl-duration-base) var(--bl-ease-snap);
   }
   .shrink-out {
-    animation: grow-in var(--bl-duration-fast) var(--bl-ease-snap) reverse forwards;
+    /* Its own name: switching to the same keyframes would not restart the animation. */
+    animation: shrink-out var(--bl-duration-fast) var(--bl-ease) forwards;
+  }
+  @keyframes shrink-out {
+    to {
+      clip-path: inset(0 calc(100% - 2.25rem) 0 0 round var(--radius-control));
+      opacity: 0.6;
+    }
   }
   @keyframes grow-in {
     from {

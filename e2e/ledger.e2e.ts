@@ -258,6 +258,24 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
   expect(await visitCount(`${base()}/middle-clean`)).toBeGreaterThan(0);
 }, 30_000);
 
+test("pages visited after the list loaded wait behind a pill", async () => {
+  const history = await context.newPage();
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("#sticky-bar").waitFor();
+  const fresh = `${base()}/visited-later`;
+  expect(await history.locator(`a[href="${fresh}"]`).count()).toBe(0);
+
+  const page = await context.newPage();
+  await page.goto(fresh);
+  // The list does not change on its own; the pill offers the new page.
+  const pill = history.locator("#new-pages", { hasText: "1 new page" });
+  await pill.waitFor();
+  expect(await history.locator(`a[href="${fresh}"]`).count()).toBe(0);
+  await pill.click();
+  await history.locator(`a[href="${fresh}"]`).first().waitFor();
+  await pill.waitFor({ state: "detached" });
+}, 30_000);
+
 test("the Domains tab deletes a whole domain with its hidden hops", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/start`);

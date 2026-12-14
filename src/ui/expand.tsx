@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
+import { durationMs } from "./motion";
 
 /**
  * A section that grows open and shrinks shut (the `.expand` class in history.css). Its content
@@ -14,15 +15,9 @@ export function Expand(props: { open: boolean; children: JSX.Element }): JSX.Ele
     (open) => {
       if (!open) {
         setShown(false);
-        const duration = Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--bl-duration-base")
-        );
-        setTimeout(
-          () => {
-            if (!props.open) setMounted(false);
-          },
-          Number.isFinite(duration) ? duration : 0
-        );
+        setTimeout(() => {
+          if (!props.open) setMounted(false);
+        }, durationMs("base"));
         return;
       }
       setMounted(true);
