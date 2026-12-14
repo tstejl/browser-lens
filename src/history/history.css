@@ -143,6 +143,11 @@
     animation: shrink-out var(--bl-duration-base) var(--bl-ease) forwards;
   }
   @keyframes shrink-out {
+    /* An explicit start: from the field's "none" clip the browser could only jump, not animate. */
+    from {
+      clip-path: inset(0 0 0 0 round var(--radius-control));
+      opacity: 1;
+    }
     to {
       clip-path: inset(0 calc(100% - 2.25rem) 0 0 round var(--radius-control));
       opacity: 0.6;
