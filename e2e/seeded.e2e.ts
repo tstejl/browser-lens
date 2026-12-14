@@ -60,7 +60,7 @@ const visits = async (url: string): Promise<number> =>
 test("History shows live chains with their hops, and backdated days", async () => {
   await page.goto(historyPage());
   const deep = page.locator("li.entry", { hasText: "Twelve redirects later" }).first();
-  expect(await deep.locator(".hops").textContent()).toContain("12 hidden hops");
+  expect(await deep.locator(".hops").getAttribute("aria-label")).toBe("12 hidden hops");
   // A visit just after midnight is today; one just before is yesterday.
   // A visit just after midnight is today; one just before is yesterday. Days are sections
   // of one feed, newest first.
