@@ -6,6 +6,8 @@ import type { Hop } from "../ledger/chain-tracker";
 import { openLedger } from "../ledger/ledger-db";
 import { makeDateTimeFormat } from "../datetime";
 import { loadSettings, updateSettings } from "../settings";
+import { otherMode, shownMode, type Mode } from "../theme-mode";
+import { applyTheme, centreOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
 import { DeepScanView } from "./deep-scan-view";
 import { fmt, setFmt } from "./format";
@@ -118,10 +120,29 @@ export function HistoryApp(): JSX.Element {
   createEffect(
     () => settings().theme,
     (theme) => {
-      if (theme === "system") delete document.documentElement.dataset["theme"];
-      else document.documentElement.dataset["theme"] = theme;
+      applyTheme(theme);
     }
   );
+  createEffect(
+    () => settings().density,
+    (density) => {
+      document.documentElement.dataset["density"] = density;
+    }
+  );
+  // The switch by the logo shows the other mode, so it needs to know the system's.
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const [systemDark, setSystemDark] = createSignal(darkQuery.matches);
+  const mode = (): Mode => shownMode(settings().theme, systemDark());
+  const switchMode = async (event: MouseEvent): Promise<void> => {
+    const next = otherMode(mode());
+    const { x, y } = centreOf(event);
+    revealTheme(next, x, y);
+    await updateSettings({ theme: next });
+    setSettingsVersion((value) => value + 1);
+  };
+  const onScheme = (event: MediaQueryListEvent): void => {
+    setSystemDark(event.matches);
+  };
   createEffect(
     () => settings().dateTime,
     (prefs) => {
@@ -214,21 +235,36 @@ export function HistoryApp(): JSX.Element {
     chrome.history.onVisitRemoved.addListener(onRemoved);
     chrome.history.onVisited.addListener(onVisited);
     window.addEventListener("popstate", onPop);
+    darkQuery.addEventListener("change", onScheme);
     return () => {
       chrome.history.onVisitRemoved.removeListener(onRemoved);
       chrome.history.onVisited.removeListener(onVisited);
       window.removeEventListener("popstate", onPop);
+      darkQuery.removeEventListener("change", onScheme);
     };
   });
 
   return (
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
       <aside class="sticky top-0 flex h-screen w-56 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 py-5">
-        <div class="mb-4 flex items-center gap-2.5 px-2.5 font-semibold">
+        <div class="mb-4 flex items-center gap-2.5 pr-0.5 pl-2.5 font-semibold">
           <span class="inline-flex size-7 items-center justify-center rounded-control bg-fg text-bg">
             <Icon name="search" size={15} />
           </span>
           Browser Lens
+          {/* Shows what a click gives: a moon in light mode, a sun in dark mode. */}
+          <Loading fallback={<span class="ml-auto size-8" />}>
+            <button
+              type="button"
+              id="theme-switch"
+              class="ml-auto inline-flex size-8 items-center justify-center rounded-control border border-border text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
+              aria-label={mode() === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={mode() === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              onClick={(event) => void switchMode(event)}
+            >
+              <Icon name={mode() === "dark" ? "sun" : "moon"} size={16} />
+            </button>
+          </Loading>
         </div>
         <div class="px-3 pb-1 text-xs font-semibold tracking-wide text-faint uppercase">Browse</div>
         <nav class="flex flex-col gap-0.5" aria-label="Views">

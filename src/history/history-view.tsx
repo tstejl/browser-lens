@@ -101,7 +101,7 @@ function Row(props: {
       data-row={props.entry.url}
       data-selected={props.selected ? "" : undefined}
       class={[
-        "entry group rounded-row px-3 py-2 transition-colors duration-150 ease-out",
+        "entry group rounded-row px-3 transition-colors duration-150 ease-out",
         props.selected ? "bg-sel" : "hover:bg-line"
       ]}
     >

@@ -3,6 +3,7 @@ import { createMemo, createSignal, For, Loading, Show, untrack } from "solid-js"
 import type { CascadeLogEntry, LedgerDb } from "../ledger/ledger-db";
 import { parseRetention } from "../retention/policy";
 import { updateSettings, type Settings } from "../settings";
+import { centreOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
 import { UrlText } from "./url-text";
 import { fmt } from "./format";
@@ -47,13 +48,18 @@ const WEEK_OPTIONS: readonly { value: DateTime["weekStart"]; label: string }[] =
   { value: "sunday", label: "Sunday" }
 ];
 
+const DENSITIES: readonly { value: Settings["density"]; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "compact", label: "Compact" }
+];
+
 /** A row of mutually exclusive buttons, such as the theme. */
 function Segmented<T extends string>(props: {
   id: string;
   label: string;
   options: readonly { value: T; label: string; icon?: IconName }[];
   value: T;
-  onChange: (value: T) => void;
+  onChange: (value: T, event: MouseEvent) => void;
 }): JSX.Element {
   return (
     <div role="radiogroup" aria-label={props.label} class="flex flex-wrap gap-1">
@@ -71,7 +77,7 @@ function Segmented<T extends string>(props: {
                 ? "border-fg bg-fg text-bg"
                 : "border-border text-muted hover:bg-sel hover:text-fg"
             ]}
-            onClick={() => props.onChange(item.value)}
+            onClick={(event) => props.onChange(item.value, event)}
           >
             <Show when={item.icon}>{(icon) => <Icon name={icon()} size={14} />}</Show>
             {item.label}
@@ -188,6 +194,11 @@ export function SettingsView(props: {
   const [rules, setRules] = createSignal(untrack(() => props.settings.retentionRules));
   const retention = createMemo(() => parseRetention(rules()));
 
+  const changeTheme = async (theme: Settings["theme"], event: MouseEvent): Promise<void> => {
+    const { x, y } = centreOf(event);
+    revealTheme(theme, x, y);
+    await save({ theme });
+  };
   const save = async (change: Partial<Settings>): Promise<void> => {
     await updateSettings(change);
     setStatus(`Saved at ${fmt().time(Date.now())}`);
@@ -231,13 +242,26 @@ export function SettingsView(props: {
 
       <section class={card}>
         <h2 class="text-base font-semibold">Appearance</h2>
-        <Segmented
-          id="theme"
-          label="Theme"
-          options={THEMES}
-          value={props.settings.theme}
-          onChange={(theme) => void save({ theme })}
-        />
+        <div class="flex flex-col gap-3">
+          <SettingRow label="Theme">
+            <Segmented
+              id="theme"
+              label="Theme"
+              options={THEMES}
+              value={props.settings.theme}
+              onChange={(theme, event) => void changeTheme(theme, event)}
+            />
+          </SettingRow>
+          <SettingRow label="Density">
+            <Segmented
+              id="density"
+              label="Density"
+              options={DENSITIES}
+              value={props.settings.density}
+              onChange={(density) => void save({ density })}
+            />
+          </SettingRow>
+        </div>
       </section>
 
       <section class={card}>

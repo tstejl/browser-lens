@@ -3,7 +3,7 @@
  * value in seconds (".18s") or milliseconds ("180ms"); both are handled. Under reduced motion
  * the tokens are 0, so this returns 0.
  */
-export function durationMs(token: "fast" | "base" | "slow"): number {
+export function durationMs(token: "fast" | "base" | "slow" | "reveal"): number {
   const raw = getComputedStyle(document.documentElement)
     .getPropertyValue(`--bl-duration-${token}`)
     .trim();

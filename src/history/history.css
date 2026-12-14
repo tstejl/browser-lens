@@ -193,3 +193,11 @@ li[data-selected] + li[data-selected] {
     mask-image: linear-gradient(to right, var(--bl-fg) calc(100% - 2.5rem), transparent);
   }
 }
+
+/* Rows follow the density setting (tokens in src/ui/theme.css). */
+.entry {
+  padding-block: var(--bl-row-pad);
+}
+.entry .fade-line {
+  font-size: var(--bl-row-title);
+}
