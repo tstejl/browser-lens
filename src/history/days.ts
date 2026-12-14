@@ -73,3 +73,17 @@ export function hourWindowStart(size: number, anchor: number, previous: number |
   }
   return Math.min(23, Math.max(lowest, anchor + 1));
 }
+
+/**
+ * The days of a month as calendar rows of seven, starting on `weekStart` (0 Sunday, 1 Monday).
+ * Cells before the first and after the last day are null.
+ */
+export function monthGrid(year: number, month: number, weekStart: 0 | 1): (Date | null)[] {
+  const first = new Date(year, month, 1);
+  const lead = (first.getDay() - weekStart + 7) % 7;
+  const length = new Date(year, month + 1, 0).getDate();
+  const cells: (Date | null)[] = Array.from({ length: lead }, () => null);
+  for (let day = 1; day <= length; day += 1) cells.push(new Date(year, month, day));
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}

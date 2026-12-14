@@ -99,3 +99,16 @@
     pointer-events: auto;
   }
 }
+
+/* Popovers and menus fade in and drop 4 px into place. Closing is instant. */
+@layer components {
+  .pop-in {
+    animation: pop-in var(--bl-duration-fast) var(--bl-ease);
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+}

@@ -22,6 +22,7 @@ describe("makeDateTimeFormat", () => {
     expect(n(gb.whenWithDay(at))).toBe("Sun, 13 Dec, 22:07");
     expect(gb.day(day)).toBe("Sunday 13 December");
     expect(gb.month(day)).toBe("December 2026");
+    expect(gb.weekday(day)).toBe("Su");
     expect(gb.weekStart).toBe(1);
   });
 

@@ -21,6 +21,8 @@ export interface DateTimeFormat {
   whenWithDay(ms: number): string;
   /** "Sunday, December 13": a day's title. */
   day(date: Date): string;
+  /** "Mo", "Tu": a short weekday for the calendar's column heads. */
+  weekday(date: Date): string;
   /** "December 2026", for the calendar. */
   month(date: Date): string;
   /** "21:00" or "9 PM", for an hour's heading. */
@@ -88,6 +90,7 @@ export function makeDateTimeFormat(
     month: "long"
   });
   const longWeekday = new Intl.DateTimeFormat(dateLocale, { weekday: "long" });
+  const weekdayFormat = new Intl.DateTimeFormat(dateLocale, { weekday: "short" });
   const monthFormat = new Intl.DateTimeFormat(dateLocale, { month: "long", year: "numeric" });
   const dateOf = (ms: number): string =>
     prefs.date === "iso" ? iso(new Date(ms)) : shortDate.format(ms);
@@ -98,6 +101,7 @@ export function makeDateTimeFormat(
     day: (date) =>
       prefs.date === "iso" ? `${longWeekday.format(date)}, ${iso(date)}` : longDay.format(date),
     month: (date) => monthFormat.format(date),
+    weekday: (date) => weekdayFormat.format(date).slice(0, 2),
     hour: (hour) => {
       if (!twelveHour) return `${pad(hour)}:00`;
       return `${String(hour % 12 === 0 ? 12 : hour % 12)} ${hour < 12 ? "AM" : "PM"}`;

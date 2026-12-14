@@ -8,6 +8,7 @@ import {
   previousDay,
   relativeDay,
   chartLayout,
+  monthGrid,
   hourWindowStart
 } from "../src/history/days";
 import { kindCounts, kindsOf, pickByKinds } from "../src/history/kinds";
@@ -142,5 +143,19 @@ describe("hour chart window", () => {
     expect(hourWindowStart(6, 23, 5)).toBe(23);
     // A window that no longer fits (the chart grew) is recomputed.
     expect(hourWindowStart(12, 2, 5)).toBe(11);
+  });
+});
+
+describe("monthGrid", () => {
+  test("lays out December 2026 for Monday and Sunday weeks", () => {
+    const monday = monthGrid(2026, 11, 1);
+    // 1 December 2026 is a Tuesday.
+    expect(monday.slice(0, 2).map((cell) => cell?.getDate() ?? null)).toEqual([null, 1]);
+    expect(monday).toHaveLength(35);
+    expect(monday.at(-1)).toBeNull();
+    const sunday = monthGrid(2026, 11, 0);
+    expect(sunday.slice(0, 3).map((cell) => cell?.getDate() ?? null)).toEqual([null, null, 1]);
+    expect(sunday.filter((cell) => cell !== null)).toHaveLength(31);
+    expect(sunday.length % 7).toBe(0);
   });
 });

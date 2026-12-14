@@ -25,6 +25,7 @@ import {
   relativeDay
 } from "./days";
 import { ALL_KINDS, KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
+import { Calendar } from "./calendar";
 import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
@@ -347,6 +348,8 @@ export function HistoryView(props: {
     }))
   );
   const dayKeys = createMemo(() => days().map((day) => day.key));
+  const dayKeySet = createMemo(() => new Set(dayKeys()));
+  const [calendarOpen, setCalendarOpen] = createSignal(false);
   const visibleDays = createMemo(() => days().slice(0, shown()));
   const order = createMemo(() =>
     visibleDays().flatMap((day) => day.entries.map((entry) => entry.url))
@@ -519,49 +522,67 @@ export function HistoryView(props: {
           }
         >
           <div class="flex min-w-0 flex-1 grow-3 basis-110 items-center gap-3">
-            <button
-              type="button"
-              id="previous-day"
-              class={iconButton}
-              aria-label="Previous day"
-              disabled={prev() === null}
-              onClick={() => {
-                const key = prev();
-                if (key !== null) jumpTo(key);
-              }}
-            >
-              <Icon name="left" />
-            </button>
-            <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
-              <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
-              <span id="day-title" class="font-semibold">
-                {fmt().day(keyToDate(current()))}
-              </span>
-              <input
-                type="date"
-                id="pick-day"
-                aria-label="Go to a day"
-                class="absolute inset-0 cursor-pointer opacity-0"
-                max={dayKey(Date.now())}
-                value={current()}
-                onChange={(event) => {
-                  if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
+            {/* The calendar spans from the back button to the forward button. */}
+            <div class="relative flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                id="previous-day"
+                class={iconButton}
+                aria-label="Previous day"
+                disabled={prev() === null}
+                onClick={() => {
+                  const key = prev();
+                  if (key !== null) jumpTo(key);
                 }}
-              />
-            </label>
-            <button
-              type="button"
-              id="next-day"
-              class={iconButton}
-              aria-label="Next day"
-              disabled={next() === null}
-              onClick={() => {
-                const key = next();
-                if (key !== null) jumpTo(key);
-              }}
-            >
-              <Icon name="right" />
-            </button>
+              >
+                <Icon name="left" />
+              </button>
+              <button
+                type="button"
+                id="pick-day"
+                aria-haspopup="dialog"
+                aria-expanded={calendarOpen() ? "true" : "false"}
+                class={[
+                  "flex w-52 shrink-0 flex-col items-center rounded-control px-2 py-0.5 leading-tight transition-colors duration-150 ease-out hover:bg-sel",
+                  calendarOpen() ? "bg-sel" : ""
+                ]}
+                onClick={() => setCalendarOpen((value) => !value)}
+              >
+                <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
+                <span id="day-title" class="inline-flex items-center gap-1 font-semibold">
+                  {fmt().day(keyToDate(current()))}
+                  <Icon
+                    name="down"
+                    size={13}
+                    class={`text-faint transition-transform duration-150 ease-out ${calendarOpen() ? "rotate-180" : ""}`}
+                  />
+                </span>
+              </button>
+              <button
+                type="button"
+                id="next-day"
+                class={iconButton}
+                aria-label="Next day"
+                disabled={next() === null}
+                onClick={() => {
+                  const key = next();
+                  if (key !== null) jumpTo(key);
+                }}
+              >
+                <Icon name="right" />
+              </button>
+              <Show when={calendarOpen()}>
+                <Calendar
+                  value={current()}
+                  days={dayKeySet()}
+                  onClose={() => setCalendarOpen(false)}
+                  onPick={(key) => {
+                    setCalendarOpen(false);
+                    jumpTo(key);
+                  }}
+                />
+              </Show>
+            </div>
             <HourStrip
               counts={hourCounts(currentEntries())}
               anchor={dayInView() === null ? null : hourInView()}
