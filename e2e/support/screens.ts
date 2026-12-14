@@ -37,7 +37,12 @@ async function shootView(page: Page, name: string, out: string): Promise<ViewPro
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
-    await page.screenshot({ path: path.join(out, `${scheme}-${String(width)}-${name}.png`) });
+    // Finishes colour transitions started by the scheme switch; headless Chrome can leave them
+    // frozen halfway, which shows buttons in neither scheme's colours.
+    await page.screenshot({
+      path: path.join(out, `${scheme}-${String(width)}-${name}.png`),
+      animations: "disabled"
+    });
     // Only the full width must never scroll sideways; narrower ones are for looking at.
     return width === WIDTHS[0] && overflow > 0
       ? [{ view: name, problem: `${scheme} scrolls ${String(overflow)}px sideways` }]

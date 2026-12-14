@@ -11,12 +11,12 @@ import { seedProfile } from "./support/seed";
 
 // Regression tests on weeks of synthetic history: redirect chains the Ledger watched live,
 // plus backdated history written into the History file, which only Deep Scan can see.
-// Screenshots of every view land in test-results/seeded for a person to look at.
 
 const SIGN_IN_HOP =
   "https://accounts.example.test/o/oauth2/v2/auth?client_id=123456789012-abcdefghijklmnop.apps.example.test&redirect_uri=https%3A%2F%2Fapp.example.test%2Fcallback&response_type=code&scope=openid%20email%20profile&state=eyJhbGciOiJIUzI1NiJ9.eyJyZXR1cm4iOiIvIn0";
 
 let server: ReturnType<typeof Bun.serve>;
+let folder: string;
 let profile: string;
 let historyCopy: string;
 let browser: Extension;
@@ -25,7 +25,7 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   const extension = await buildExtension();
-  const folder = mkdtempSync(path.join(os.tmpdir(), "browser-lens-seeded-"));
+  folder = mkdtempSync(path.join(os.tmpdir(), "browser-lens-seeded-"));
   profile = path.join(folder, "profile");
   server = await seedProfile({ profile, extension });
   historyCopy = path.join(folder, "History");
@@ -45,7 +45,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser.context.close();
   await server.stop();
-  rmSync(path.dirname(profile), { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 const historyPage = (hash = ""): string =>
@@ -110,7 +110,9 @@ test("no view scrolls sideways or logs an error, in light and dark", async () =>
     page,
     browser.id,
     historyCopy,
-    path.join(import.meta.dir, "..", "test-results", "seeded")
+    // Screenshots are a side effect of the layout check here and are thrown away with the
+    // profile; `bun run seeded --shots` makes the ones a person looks at.
+    path.join(folder, "shots")
   );
   expect(problems).toEqual([]);
   expect(errors).toEqual([]);

@@ -126,8 +126,29 @@ Rules for synthetic history:
   hidden or visible the way Deep Scan reads them.
 
 `e2e/seeded.e2e.ts` runs the same seeding in CI: regression checks on that history, and a
-layout check that no view scrolls sideways or logs an error. Its screenshots are uploaded as
-the `seeded-screenshots` artifact of the `e2e` job.
+layout check that no view scrolls sideways or logs an error. CI keeps no screenshots; they
+belong in the pull request.
+
+### Screenshots in pull requests
+
+A pull request that changes how a page looks shows before and after screenshots in its
+description, taken with `bun run seeded --shots` so they contain only synthetic history. Never
+use a screenshot of a real profile: the repository is public.
+
+1. Take the "after" set on the branch: `bun run seeded --shots /tmp/shots/after`. Take the
+   "before" set from `main` in a worktree:
+   `git worktree add /tmp/before origin/main && cd /tmp/before && bun install --frozen-lockfile && bun run seeded --shots /tmp/shots/before`.
+2. Pick the views the change affects, usually light at 1280 and one narrow or dark variant.
+   Look at every picture before posting it.
+3. Copy them to `.pr-screenshots/<pr-number>/` on the branch (`before-<name>.png`,
+   `after-<name>.png`), commit and push. Note that commit's SHA.
+4. Delete the folder in a second commit and push it straight after, so the merge never
+   contains the images. `test/pr-screenshots.test.ts` fails while the folder exists, so CI
+   is green only once it is gone; push both commits together so CI runs once.
+5. Embed the pictures in the description by that SHA, for example in a two-column table:
+   `![before](https://raw.githubusercontent.com/tstejl/browser-lens/<sha>/.pr-screenshots/<n>/before-history.png)`.
+   The commit stays reachable through the pull request after the branch is deleted, so the
+   links keep working; nothing extra is stored on `main` or on another branch.
 
 ## Solid 2
 
