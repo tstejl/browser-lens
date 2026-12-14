@@ -29,6 +29,10 @@ Other scales:
 - Spacing: Tailwind's 4px scale.
 - Motion: `--bl-duration-fast` 120ms, `--bl-duration-base` 180ms, `--bl-duration-slow` 220ms,
   `--bl-ease` (ease-out). All durations become 0 when the system asks for reduced motion.
+  `--bl-duration-reveal` (400ms) is only for the theme switch, whose new theme spreads in a
+  circle from the clicked control in both directions (`src/ui/reveal.ts`).
+- Density: list rows read `--bl-row-pad` and `--bl-row-title`, which `data-density="compact"`
+  on `<html>` makes smaller. Size list rows with these, not fixed padding.
 
 The accent is a single token, so it can be changed in one place.
 

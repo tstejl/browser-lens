@@ -412,6 +412,40 @@ test("a row's Same site action searches its site", async () => {
   await history.locator("#search-open").waitFor();
 }, 30_000);
 
+test("the switch by the logo flips the theme, and density changes row height", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
+
+  const history = await context.newPage();
+  await history.emulateMedia({ colorScheme: "light" });
+  await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  const theme = (): Promise<string | undefined> =>
+    history.evaluate(() => document.documentElement.dataset["theme"]);
+  const toggle = history.locator("#theme-switch");
+  expect(await toggle.getAttribute("aria-label")).toBe("Switch to dark mode");
+  await toggle.click();
+  await history.locator('#theme-switch[aria-label="Switch to light mode"]').waitFor();
+  expect(await theme()).toBe("dark");
+  await toggle.click();
+  await history.locator('#theme-switch[aria-label="Switch to dark mode"]').waitFor();
+  expect(await theme()).toBe("light");
+
+  const row = history.locator("li.entry").first();
+  const normal = (await row.boundingBox())?.height ?? 0;
+  await history.locator("#tab-settings").click();
+  await history.locator("#density-compact").click();
+  await history.locator('#density-compact[aria-checked="true"]').waitFor();
+  await history.locator("#tab-history").click();
+  const compact = (await history.locator("li.entry").first().boundingBox())?.height ?? 0;
+  expect(compact).toBeLessThan(normal);
+
+  // Back to the defaults for the tests that follow.
+  await history.locator("#tab-settings").click();
+  await history.locator("#density-normal").click();
+  await history.locator("#theme-system").click();
+  await history.locator('#theme-system[aria-checked="true"]').waitFor();
+}, 30_000);
+
 test("a keep list rule can be edited, type included, and removed", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/final`);

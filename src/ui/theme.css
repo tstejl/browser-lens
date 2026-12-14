@@ -57,6 +57,8 @@
   --bl-duration-fast: 120ms;
   --bl-duration-base: 180ms;
   --bl-duration-slow: 220ms;
+  /* The light/dark switch: the new theme spreads over the whole page. */
+  --bl-duration-reveal: 400ms;
   --bl-ease: cubic-bezier(0.2, 0, 0, 1);
   /* Snappier, for things that open from a button: most of the movement in the first frames. */
   --bl-ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
@@ -70,11 +72,30 @@
   color-scheme: dark;
 }
 
+/* Density: list rows. Compact sets titles one step smaller and rows closer together. */
+:root {
+  --bl-row-pad: 0.5rem;
+  --bl-row-title: 0.875rem;
+}
+
+:root[data-density="compact"] {
+  --bl-row-pad: 0.25rem;
+  --bl-row-title: 0.8125rem;
+}
+
+/* The theme switch reveals the new theme in a growing circle (src/ui/reveal.ts), not a fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --bl-duration-fast: 0ms;
     --bl-duration-base: 0ms;
     --bl-duration-slow: 0ms;
+    --bl-duration-reveal: 0ms;
   }
 }
 
