@@ -52,7 +52,10 @@ export function SearchBox(props: {
     }
   );
 
-  const show = (): void => {
+  // Opened from the keyboard, the field appears at once: shortcuts should feel instant.
+  const [instant, setInstant] = createSignal(false);
+  const show = (fromKeyboard = false): void => {
+    setInstant(fromKeyboard);
     setOpen(true);
     requestAnimationFrame(() => input?.focus());
   };
@@ -91,7 +94,7 @@ export function SearchBox(props: {
       (target instanceof HTMLElement && target.isContentEditable);
     if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
-      show();
+      show(true);
     }
   };
   onSettled(() => {
@@ -109,14 +112,19 @@ export function SearchBox(props: {
           class={iconButton}
           aria-label={`${props.label} (/)`}
           title={`${props.label} (/)`}
-          onClick={show}
+          onClick={() => show()}
         >
           <Icon name="search" />
         </button>
       }
     >
       <div class="relative flex min-w-0 flex-1 basis-72">
-        <label class="search-box grow-in flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-accent bg-bg px-3 text-faint">
+        <label
+          class={[
+            "search-box flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-accent bg-bg px-3 text-faint",
+            instant() ? "" : "grow-in"
+          ]}
+        >
           <Icon name="search" />
           <Show when={site() !== null && !focused()}>
             <span class="site-chip inline-flex shrink-0 items-center gap-1 rounded-chip bg-line py-0.5 pr-1 pl-2 text-sm text-fg">

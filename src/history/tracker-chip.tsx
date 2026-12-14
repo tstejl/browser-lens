@@ -26,7 +26,9 @@ export function TrackerChip(props: { params: readonly string[] }): JSX.Element {
   const [hovered, setHovered] = createSignal(false);
   const [focused, setFocused] = createSignal(false);
   const [pinned, setPinned] = createSignal(false);
-  const open = (): boolean => pinned() || hovered() || focused();
+  // Escape hides the names until the pointer or focus comes back.
+  const [dismissed, setDismissed] = createSignal(false);
+  const open = (): boolean => !dismissed() && (pinned() || hovered() || focused());
   let root: HTMLSpanElement | undefined;
   // Document listeners exist only while pinned, so a long list of rows adds none.
   createEffect(
@@ -40,7 +42,9 @@ export function TrackerChip(props: { params: readonly string[] }): JSX.Element {
       ref={(el) => (root = el)}
       class="tracker-chip relative inline-flex"
       onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setHovered(true);
+        if (event.pointerType !== "mouse") return;
+        setDismissed(false);
+        setHovered(true);
       }}
       onPointerLeave={() => setHovered(false)}
     >
@@ -52,9 +56,20 @@ export function TrackerChip(props: { params: readonly string[] }): JSX.Element {
         ]}
         aria-label={label()}
         aria-expanded={open() ? "true" : "false"}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setDismissed(false);
+          setFocused(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          setPinned(false);
+          setDismissed(true);
+        }}
         onBlur={() => setFocused(false)}
-        onClick={() => setPinned((value) => !value)}
+        onClick={() => {
+          setDismissed(false);
+          setPinned((value) => !value);
+        }}
       >
         <Icon name="tag" size={14} class="text-tracker" />
         {props.params.length}

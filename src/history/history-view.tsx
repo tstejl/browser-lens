@@ -34,6 +34,7 @@ import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 import { groupByDay, groupByHour } from "./timeline";
+import { foldAway, rowsFor } from "../ui/fold-away";
 import { TrackerChip } from "./tracker-chip";
 import { trackerParams } from "./trackers";
 
@@ -95,6 +96,7 @@ function Row(props: {
   const name = (): string => (props.entry.title === "" ? props.entry.url : props.entry.title);
   return (
     <li
+      data-row={props.entry.url}
       class={[
         "entry group rounded-row px-3 py-2 transition-colors duration-150 ease-out",
         props.selected ? "bg-sel" : "hover:bg-line"
@@ -461,6 +463,7 @@ export function HistoryView(props: {
       "user-selected",
       cascadeLookups(props.db, props.rules)
     );
+    await foldAway(rowsFor("data-row", result.allowed));
     setRemoved(new Set([...removed(), ...result.allowed]));
   };
   const deleteSelected = async (): Promise<void> => {

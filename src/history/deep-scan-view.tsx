@@ -12,6 +12,7 @@ import { matches, parseQuery } from "./query";
 import { fmt } from "./format";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Expand } from "../ui/expand";
+import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
@@ -226,6 +227,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
     urls.forEach((url, index) => {
       if (left[index] === 0) gone.add(url);
     });
+    await foldAway(
+      rowsFor(
+        "data-row",
+        [...gone].filter((url) => !removed().has(url))
+      )
+    );
     setRemoved(gone);
     setSelection(EMPTY_SELECTION);
   };
@@ -344,6 +351,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                     const isSelected = (): boolean => selection().selected.has(entry.url);
                     return (
                       <li
+                        data-row={entry.url}
                         class={[
                           "entry flex items-start gap-3 rounded-row px-3 py-2 transition-colors duration-150 ease-out",
                           isSelected() ? "bg-sel" : "hover:bg-line"

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import {
   addLine,
   isKept,
@@ -12,6 +12,7 @@ import {
   type RuleType
 } from "../keep-list";
 import { ConfirmButton } from "../ui/confirm-button";
+import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import type { HistoryEntry } from "./query";
 import { UrlText } from "./url-text";
@@ -72,7 +73,7 @@ function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 const button =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 transition-colors duration-150 ease-out";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 transition duration-150 ease-out";
 const quiet = `${button} h-8 border border-border text-sm hover:bg-sel`;
 
 function keeps(entries: readonly HistoryEntry[], line: string): HistoryEntry[] {
@@ -240,7 +241,10 @@ function RuleEditor(props: {
         <button
           type="submit"
           id={props.mode === "add" ? "add-rule-button" : "save-rule-button"}
-          class={[button, "h-8 bg-fg text-sm font-medium text-bg disabled:opacity-40"]}
+          class={[
+            button,
+            "h-8 bg-fg text-sm font-medium text-bg enabled:active:scale-97 disabled:opacity-40"
+          ]}
           disabled={!candidate().ok}
         >
           {props.mode === "add" ? "Add rule" : "Save"}
@@ -286,8 +290,30 @@ export function KeepListView(props: {
   const lines = createMemo(() => keepListLines(source()));
   const shown = createMemo(() => {
     const only = filter();
-    return only === null ? lines() : lines().filter((rule) => rule.type === only);
+    const rules = only === null ? lines() : lines().filter((rule) => rule.type === only);
+    // A key that survives edits to other lines, so only the row that changed re-renders.
+    const seen = new Map<string, number>();
+    return rules.map((rule) => {
+      const base = `${rule.type}:${rule.value}`;
+      const count = seen.get(base) ?? 0;
+      seen.set(base, count + 1);
+      return {
+        line: rule.line,
+        type: rule.type,
+        value: rule.value,
+        key: `${base}#${String(count)}`
+      };
+    });
   });
+  // Rows that appear after the list first rendered, such as a rule just added, fade in.
+  let settled = false;
+  onSettled(() => {
+    settled = true;
+  });
+  const removeRule = async (key: string, line: number): Promise<void> => {
+    await foldAway(rowsFor("data-rule", [key]));
+    await change(removeLine(source(), line));
+  };
   const countOf = (type: RuleType): number => lines().filter((rule) => rule.type === type).length;
   const matchesOf = (line: number): number =>
     keeps(props.entries, source().split(/\r?\n/)[line - 1] ?? "").length;
@@ -336,7 +362,10 @@ export function KeepListView(props: {
           <button
             type="button"
             id="add-rule-open"
-            class={[button, "ml-auto h-8 bg-fg text-sm font-medium text-bg disabled:opacity-40"]}
+            class={[
+              button,
+              "ml-auto h-8 bg-fg text-sm font-medium text-bg enabled:active:scale-97 disabled:opacity-40"
+            ]}
             disabled={editing() === "new"}
             onClick={() => setEditing("new")}
           >
@@ -365,59 +394,68 @@ export function KeepListView(props: {
           }
         >
           <ul id="keep-rules" class="flex flex-col">
-            <For each={shown()}>
-              {(rule) => (
-                <Show
-                  when={editing() === rule.line}
-                  fallback={
-                    <li class="keep-rule flex items-center gap-3 rounded-row px-3 py-2 hover:bg-line">
-                      <span class="w-24 shrink-0">
-                        <span class="rounded-chip bg-line px-1.5 py-0.5 text-xs text-muted">
-                          {LABEL[rule.type]}
-                        </span>
-                      </span>
-                      <UrlText class="min-w-0 flex-1 font-mono text-sm" text={rule.value} />
-                      <span class="shrink-0 text-xs text-muted tabular-nums">
-                        {plural(matchesOf(rule.line), "page")}
-                      </span>
-                      <button
-                        type="button"
-                        class={[quiet, "edit-rule"]}
-                        onClick={() => setEditing(rule.line)}
+            <For each={shown()} keyed={(rule) => rule.key}>
+              {(rule) => {
+                const fresh = settled;
+                return (
+                  <Show
+                    when={editing() === rule().line}
+                    fallback={
+                      <li
+                        data-rule={rule().key}
+                        class={[
+                          "keep-rule flex items-center gap-3 rounded-row px-3 py-2 hover:bg-line",
+                          fresh ? "pop-in" : ""
+                        ]}
                       >
-                        <Icon name="pencil" size={14} class="text-muted" />
-                        Edit
-                      </button>
-                      <ConfirmButton
-                        label="Remove"
-                        icon="x"
-                        class="remove-rule"
-                        title="Remove this rule?"
-                        detail={
-                          matchesOf(rule.line) === 0
-                            ? "It keeps no pages in your history right now."
-                            : `${plural(matchesOf(rule.line), "page")} will no longer be kept. Your history itself is not changed.`
-                        }
-                        onConfirm={() => void change(removeLine(source(), rule.line))}
+                        <span class="w-24 shrink-0">
+                          <span class="rounded-chip bg-line px-1.5 py-0.5 text-xs text-muted">
+                            {LABEL[rule().type]}
+                          </span>
+                        </span>
+                        <UrlText class="min-w-0 flex-1 font-mono text-sm" text={rule().value} />
+                        <span class="shrink-0 text-xs text-muted tabular-nums">
+                          {plural(matchesOf(rule().line), "page")}
+                        </span>
+                        <button
+                          type="button"
+                          class={[quiet, "edit-rule"]}
+                          onClick={() => setEditing(rule().line)}
+                        >
+                          <Icon name="pencil" size={14} class="text-muted" />
+                          Edit
+                        </button>
+                        <ConfirmButton
+                          label="Remove"
+                          icon="x"
+                          class="remove-rule"
+                          title="Remove this rule?"
+                          detail={
+                            matchesOf(rule().line) === 0
+                              ? "It keeps no pages in your history right now."
+                              : `${plural(matchesOf(rule().line), "page")} will no longer be kept. Your history itself is not changed.`
+                          }
+                          onConfirm={() => void removeRule(rule().key, rule().line)}
+                        />
+                      </li>
+                    }
+                  >
+                    <li>
+                      <RuleEditor
+                        mode="edit"
+                        type={rule().type}
+                        value={rule().value}
+                        entries={props.entries}
+                        onCancel={() => setEditing(null)}
+                        onSubmit={async (line) => {
+                          await change(replaceLine(source(), rule().line, line));
+                          setEditing(null);
+                        }}
                       />
                     </li>
-                  }
-                >
-                  <li>
-                    <RuleEditor
-                      mode="edit"
-                      type={rule.type}
-                      value={rule.value}
-                      entries={props.entries}
-                      onCancel={() => setEditing(null)}
-                      onSubmit={async (line) => {
-                        await change(replaceLine(source(), rule.line, line));
-                        setEditing(null);
-                      }}
-                    />
-                  </li>
-                </Show>
-              )}
+                  </Show>
+                );
+              }}
             </For>
           </ul>
         </Show>
