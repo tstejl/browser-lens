@@ -247,7 +247,7 @@ function HourStrip(props: {
   return (
     <div
       ref={(el) => (area = el)}
-      class="min-w-0 flex-1 grow-12 basis-64 px-2 text-2xs text-faint tabular-nums"
+      class="min-w-0 flex-1 text-2xs text-faint tabular-nums contain-inline-size"
     >
       <div
         id="hour-strip"
@@ -573,9 +573,9 @@ export function HistoryView(props: {
             </Show>
           }
         >
-          {/* "contents": the date and the chart are items of the bar itself, so on a narrow
-              window the chart can wrap to the second line with Clear and Delete. */}
-          <div class="contents">
+          {/* The date controls and the chart share one flex item: the chart takes the room left
+              on the row and never pushes Clear and Delete onto a second line. */}
+          <div class="flex grow-12 basis-0 items-center gap-3">
             {/* The calendar spans from the back button to the forward button. */}
             <div class="relative flex shrink-0 items-center gap-3">
               <button

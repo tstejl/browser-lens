@@ -111,11 +111,10 @@ export function SelectionBar(props: {
           </Show>
         </div>
       </Show>
-      <div class="flex-1" />
       <button
         type="button"
         id="clear-selection"
-        class={`${button} w-21 border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
+        class={`${button} ml-auto w-21 border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
         disabled={phase() === "busy" || !active()}
         onClick={() => {
           setPhase("idle");

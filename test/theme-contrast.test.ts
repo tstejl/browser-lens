@@ -49,6 +49,12 @@ function contrast(a: string, b: string): number {
 const SURFACES = ["bg", "surface", "raised", "sel"];
 const TEXT = 4.5;
 const NON_TEXT = 3;
+/**
+ * The selected and hovered background (sidebar item, selected rows) has no WCAG minimum, since
+ * the text on it carries the meaning. It still has to be visible at a glance against the
+ * page and the panels it sits on, so it must differ from them by at least this ratio.
+ */
+const SELECTED = 1.12;
 
 /** [foreground, background, minimum ratio] */
 const PAIRS: [string, string, number][] = [
@@ -86,6 +92,9 @@ describe("theme tokens", () => {
   });
 
   for (const mode of ["light", "dark"] as const) {
+    test.each(["bg", "surface"])(`${mode}: sel stands out from %s`, (bg) => {
+      expect(contrast(hex("sel", mode), hex(bg, mode))).toBeGreaterThanOrEqual(SELECTED);
+    });
     test.each(PAIRS)(`${mode}: %s on %s reaches %d:1`, (fg, bg, minimum) => {
       expect(contrast(hex(fg, mode), hex(bg, mode))).toBeGreaterThanOrEqual(minimum);
     });
