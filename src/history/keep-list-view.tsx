@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import {
   addLine,
   isKept,
@@ -11,6 +11,7 @@ import {
   wwwVariant,
   type RuleType
 } from "../keep-list";
+import { ConfirmButton } from "../ui/confirm-button";
 import { Icon } from "../ui/icons";
 import type { HistoryEntry } from "./query";
 import { UrlText } from "./url-text";
@@ -21,30 +22,41 @@ const TYPES: readonly {
   label: string;
   placeholder: string;
   explains: string;
+  /** One address the example rule keeps and one it does not. */
+  keeps: string;
+  skips: string;
 }[] = [
   {
     type: "site",
     label: "Site",
     placeholder: "example.com",
-    explains: "Keeps every page of the site and its subdomains."
+    explains: "Every page of the site and its subdomains. Rule: example.com",
+    keeps: "docs.example.com/a",
+    skips: "example.org"
   },
   {
     type: "starts-with",
     label: "Starts with",
     placeholder: "https://example.com/docs/",
-    explains: "Keeps every address that starts with this, including ones with extra parameters."
+    explains: "Addresses that begin with this. Rule: example.com/docs",
+    keeps: "example.com/docs/intro?ref=x",
+    skips: "example.com/blog"
   },
   {
     type: "exact",
     label: "Exact",
     placeholder: "https://example.com/page?id=1",
-    explains: "Keeps only this exact address. The same page with other parameters is not kept."
+    explains: "Only this address, character for character. Rule: example.com/a?id=1",
+    keeps: "example.com/a?id=1",
+    skips: "example.com/a?id=1&ref=x"
   },
   {
     type: "pattern",
     label: "Pattern",
     placeholder: "token=\\w+",
-    explains: "Keeps every address that matches this regular expression."
+    explains: "Addresses matching a JavaScript regular expression. Rule: token=",
+    keeps: "example.com/?token=abc",
+    skips: "example.com/?tok=abc"
   }
 ];
 
@@ -103,10 +115,20 @@ function RuleEditor(props: {
     return count === 0 ? null : { variant, count };
   });
 
+  /** After an add, what was added and how many pages it keeps; the panel stays open. */
+  const [added, setAdded] = createSignal<{ value: string; pages: number } | null>(null);
+  let field: HTMLInputElement | undefined;
   const submit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
     const result = candidate();
-    if (result.ok) await props.onSubmit(result.line);
+    if (!result.ok) return;
+    const pages = preview().length;
+    await props.onSubmit(result.line);
+    if (props.mode === "add") {
+      setAdded({ value: draft().trim(), pages });
+      setDraft("");
+      field?.focus();
+    }
   };
 
   return (
@@ -133,11 +155,22 @@ function RuleEditor(props: {
             >
               <span class="font-medium">{item.label}</span>
               <span class="text-xs text-muted">{item.explains}</span>
+              <span class="mt-1 flex flex-col gap-0.5 font-mono text-xs">
+                <span class="flex items-center gap-1.5 text-fg">
+                  <Icon name="check" size={12} class="shrink-0 text-keep" />
+                  <UrlText text={item.keeps} />
+                </span>
+                <span class="flex items-center gap-1.5 text-faint">
+                  <Icon name="x" size={12} class="shrink-0" />
+                  <UrlText text={item.skips} />
+                </span>
+              </span>
             </button>
           )}
         </For>
       </div>
       <input
+        ref={(el) => (field = el)}
         id="rule-value"
         aria-label={`${current()?.label ?? "Rule"} rule`}
         spellcheck={false}
@@ -147,6 +180,15 @@ function RuleEditor(props: {
         value={draft()}
         onInput={(event) => setDraft(event.currentTarget.value)}
       />
+      <Show when={added() !== null && draft().trim() === ""}>
+        <p id="rule-added" class="flex items-center gap-2 text-muted">
+          <Icon name="check" size={15} class="shrink-0 text-keep" />
+          <span>
+            Added <span class="font-mono text-fg">{added()?.value}</span>, keeps{" "}
+            {plural(added()?.pages ?? 0, "page")}. Type the next one.
+          </span>
+        </p>
+      </Show>
       <Show when={draft().trim() !== ""}>
         <Show
           when={candidate().ok}
@@ -193,7 +235,7 @@ function RuleEditor(props: {
       </Show>
       <div class="flex justify-end gap-2">
         <button type="button" class={[quiet, "cancel-rule"]} onClick={() => props.onCancel()}>
-          Cancel
+          {props.mode === "add" ? "Done" : "Cancel"}
         </button>
         <button
           type="submit"
@@ -227,14 +269,28 @@ export function KeepListView(props: {
   const [filter, setFilter] = createSignal<RuleType | null>(null);
   /** "new" while adding, a rule's line number while editing it, null otherwise. */
   const [editing, setEditing] = createSignal<"new" | number | null>(null);
-  const lines = createMemo(() => keepListLines(props.source));
+  // The list as last changed here. Changes apply to it at once rather than to the stored copy,
+  // which reloads a moment later, so two quick adds never build on a stale list.
+  const [source, setSource] = createSignal(untrack(() => props.source));
+  createEffect(
+    () => props.source,
+    (stored) => {
+      setSource(stored);
+    },
+    { defer: true }
+  );
+  const change = async (next: string): Promise<void> => {
+    setSource(next);
+    await props.onChange(next);
+  };
+  const lines = createMemo(() => keepListLines(source()));
   const shown = createMemo(() => {
     const only = filter();
     return only === null ? lines() : lines().filter((rule) => rule.type === only);
   });
   const countOf = (type: RuleType): number => lines().filter((rule) => rule.type === type).length;
   const matchesOf = (line: number): number =>
-    keeps(props.entries, props.source.split(/\r?\n/)[line - 1] ?? "").length;
+    keeps(props.entries, source().split(/\r?\n/)[line - 1] ?? "").length;
 
   return (
     <div class="flex flex-col gap-4">
@@ -296,8 +352,7 @@ export function KeepListView(props: {
             entries={props.entries}
             onCancel={() => setEditing(null)}
             onSubmit={async (line) => {
-              await props.onChange(addLine(props.source, line));
-              setEditing(null);
+              await change(addLine(source(), line));
             }}
           />
         </Show>
@@ -333,14 +388,18 @@ export function KeepListView(props: {
                         <Icon name="pencil" size={14} class="text-muted" />
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        class={[quiet, "remove-rule"]}
-                        onClick={() => void props.onChange(removeLine(props.source, rule.line))}
-                      >
-                        <Icon name="x" size={14} class="text-muted" />
-                        Remove
-                      </button>
+                      <ConfirmButton
+                        label="Remove"
+                        icon="x"
+                        class="remove-rule"
+                        title="Remove this rule?"
+                        detail={
+                          matchesOf(rule.line) === 0
+                            ? "It keeps no pages in your history right now."
+                            : `${plural(matchesOf(rule.line), "page")} will no longer be kept. Your history itself is not changed.`
+                        }
+                        onConfirm={() => void change(removeLine(source(), rule.line))}
+                      />
                     </li>
                   }
                 >
@@ -352,7 +411,7 @@ export function KeepListView(props: {
                       entries={props.entries}
                       onCancel={() => setEditing(null)}
                       onSubmit={async (line) => {
-                        await props.onChange(replaceLine(props.source, rule.line, line));
+                        await change(replaceLine(source(), rule.line, line));
                         setEditing(null);
                       }}
                     />

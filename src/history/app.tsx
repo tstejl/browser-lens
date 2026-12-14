@@ -10,6 +10,7 @@ import { DeepScanView } from "./deep-scan-view";
 import { fmt, setFmt } from "./format";
 import { hostOf, summarizeDomains } from "./domains";
 import { HistoryView } from "./history-view";
+import { RefreshButton } from "./refresh-button";
 import { KeepListView } from "./keep-list-view";
 import { parseRoute, routeHash, type View } from "./route";
 import { SettingsView } from "./settings-view";
@@ -235,7 +236,13 @@ export function HistoryApp(): JSX.Element {
           onPick={setTab}
         />
         <div class="flex-1" />
-        <div class="border-t border-border pt-3">
+        <div class="flex flex-col gap-0.5 border-t border-border pt-3">
+          <RefreshButton
+            reload={async () => {
+              await loadHistory();
+              refresh();
+            }}
+          />
           <NavButton
             view="settings"
             label="Settings"
@@ -247,33 +254,6 @@ export function HistoryApp(): JSX.Element {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex items-center gap-3 border-b border-border bg-surface px-7 py-4">
-          <Show when={tab() === "history"} fallback={<div class="flex-1" />}>
-            <label class="flex h-9.5 min-w-60 flex-1 items-center gap-2 rounded-row border border-border bg-bg px-3 text-faint focus-within:border-accent">
-              <Icon name="search" />
-              <input
-                id="search"
-                type="search"
-                aria-label="Search history"
-                placeholder="Search: words, site:example.com, re:pattern"
-                class="flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
-                value={query()}
-                onInput={(event) => setQuery(event.currentTarget.value)}
-              />
-            </label>
-          </Show>
-          <button
-            type="button"
-            id="refresh"
-            title="Reload this list from the browser"
-            class="inline-flex h-9.5 items-center gap-1.5 rounded-row border border-border bg-surface px-3 transition-colors duration-150 ease-out hover:bg-sel"
-            onClick={refresh}
-          >
-            <Icon name="refresh" class="text-faint" />
-            Refresh
-          </button>
-        </div>
-
         <main class="mx-auto w-full max-w-5xl px-7 py-6">
           <Loading fallback={<p class="text-muted">Loading history</p>}>
             <Show when={tab() === "history"}>
@@ -287,6 +267,8 @@ export function HistoryApp(): JSX.Element {
                 cascade={settings().cascadeEnabled}
                 query={searchQuery()}
                 searching={query().trim() !== ""}
+                search={query()}
+                onSearch={setQuery}
               />
             </Show>
             <Show when={tab() === "domains"}>

@@ -1,0 +1,64 @@
+import type { JSX } from "@solidjs/web";
+import { createSignal, Match, Switch } from "solid-js";
+import { Icon } from "../ui/icons";
+import { fmt } from "./format";
+
+/** Long enough for the turning icon to register, short enough not to feel slow. */
+const MIN_BUSY_MS = 400;
+/** How long "Up to date" stays before the label settles on the update time. */
+const DONE_MS = 2000;
+
+/**
+ * Reloads every view from the browser and says so: the icon turns while it reads, then
+ * "Up to date" for two seconds, then "Updated" with the time.
+ */
+export function RefreshButton(props: {
+  /** Reads the browser's history again; resolves when it has. */
+  reload: () => Promise<void>;
+}): JSX.Element {
+  const [phase, setPhase] = createSignal<"idle" | "busy" | "done">("idle");
+  const [updatedAt, setUpdatedAt] = createSignal(Date.now());
+  let settle: ReturnType<typeof setTimeout> | undefined;
+
+  const run = async (): Promise<void> => {
+    if (phase() === "busy") return;
+    clearTimeout(settle);
+    setPhase("busy");
+    await Promise.all([
+      props.reload(),
+      new Promise((resolve) => {
+        setTimeout(resolve, MIN_BUSY_MS);
+      })
+    ]);
+    setUpdatedAt(Date.now());
+    setPhase("done");
+    settle = setTimeout(() => setPhase("idle"), DONE_MS);
+  };
+
+  return (
+    <button
+      type="button"
+      id="refresh"
+      aria-busy={phase() === "busy" ? "true" : "false"}
+      class="flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-1 text-left text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
+      onClick={() => void run()}
+    >
+      <Switch>
+        <Match when={phase() === "done"}>
+          <Icon name="check" class="text-keep" />
+        </Match>
+        <Match when={phase() !== "done"}>
+          <Icon name="refresh" class={phase() === "busy" ? "spin" : ""} />
+        </Match>
+      </Switch>
+      <span class="flex flex-col leading-tight">
+        <span id="refresh-label" class="text-fg">
+          {phase() === "busy" ? "Refreshing" : phase() === "done" ? "Up to date" : "Refresh"}
+        </span>
+        <span class="text-xs text-faint">
+          {phase() === "busy" ? "Reading history" : `Updated ${fmt().time(updatedAt())}`}
+        </span>
+      </span>
+    </button>
+  );
+}

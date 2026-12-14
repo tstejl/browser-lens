@@ -112,3 +112,36 @@
     }
   }
 }
+
+/* The refresh icon turns while history is read. Reduced motion keeps it still. */
+@layer components {
+  .spin {
+    animation: spin 700ms linear infinite;
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spin {
+      animation: none;
+    }
+  }
+}
+
+/* The search field opens from its icon, revealed left to right. */
+@layer components {
+  .grow-in {
+    animation: grow-in var(--bl-duration-base) var(--bl-ease);
+  }
+  @keyframes grow-in {
+    from {
+      clip-path: inset(0 100% 0 0 round var(--radius-control));
+      opacity: 0.4;
+    }
+    to {
+      clip-path: inset(0 0 0 0 round var(--radius-control));
+    }
+  }
+}

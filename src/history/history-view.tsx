@@ -7,6 +7,7 @@ import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
+import { SearchBox } from "../ui/search-box";
 import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
@@ -299,6 +300,9 @@ export function HistoryView(props: {
   searching: boolean;
   /** Shows every page of one site (a `site:` search). */
   onSameSite: (host: string) => void;
+  /** The search text, and the setter the search field calls. */
+  search: string;
+  onSearch: (value: string) => void;
 }): JSX.Element {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   // Kept pages a bulk tick left out. Only these rows show the Kept mark, to explain the gap.
@@ -350,6 +354,7 @@ export function HistoryView(props: {
   const dayKeys = createMemo(() => days().map((day) => day.key));
   const dayKeySet = createMemo(() => new Set(dayKeys()));
   const [calendarOpen, setCalendarOpen] = createSignal(false);
+  const [searchOpen, setSearchOpen] = createSignal(false);
   const visibleDays = createMemo(() => days().slice(0, shown()));
   const order = createMemo(() =>
     visibleDays().flatMap((day) => day.entries.map((entry) => entry.url))
@@ -513,12 +518,21 @@ export function HistoryView(props: {
   return (
     <div class="flex flex-col gap-4">
       <StickyBar>
+        <SearchBox
+          value={props.search}
+          onInput={props.onSearch}
+          onOpen={setSearchOpen}
+          label="Search history"
+          placeholder="Search: words, site:example.com, re:pattern"
+        />
         <Show
-          when={!props.searching}
+          when={!searchOpen()}
           fallback={
-            <span id="count" class="px-1 font-semibold">
-              {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
-            </span>
+            <Show when={props.searching}>
+              <span id="count" class="shrink-0 px-1 text-sm whitespace-nowrap text-muted">
+                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
+              </span>
+            </Show>
           }
         >
           <div class="flex min-w-0 flex-1 grow-3 basis-110 items-center gap-3">
