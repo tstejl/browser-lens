@@ -133,24 +133,23 @@ function Row(props: {
           <div class="text-xs">
             <UrlText class="text-muted" text={url().host} />
             <UrlText class="text-faint" text={url().rest} />
-          </div>
-          <Show when={props.hops.length > 0 || trackers().length > 0}>
-            <div class="mt-1 -ml-1.5 flex flex-wrap items-center gap-1">
-              <Show when={props.hops.length > 0}>
-                <button
-                  type="button"
-                  class="hops inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
-                  aria-expanded={open() ? "true" : "false"}
-                  onClick={() => setOpen((value) => !value)}
-                >
-                  <Icon name="hop" size={14} class="text-hop" />
-                  {plural(props.hops.length, "hidden hop")}
-                </button>
-              </Show>
-              <Show when={trackers().length > 0}>
+            {/* The count follows the address on its last line, so it costs no height. */}
+            <Show when={trackers().length > 0}>
+              <span class="ml-1 inline-block align-middle">
                 <TrackerChip params={trackers()} />
-              </Show>
-            </div>
+              </span>
+            </Show>
+          </div>
+          <Show when={props.hops.length > 0}>
+            <button
+              type="button"
+              class="hops mt-1 -ml-1.5 inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
+              aria-expanded={open() ? "true" : "false"}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <Icon name="hop" size={14} class="text-hop" />
+              {plural(props.hops.length, "hidden hop")}
+            </button>
           </Show>
         </div>
         {/* Marks describe the page; on hover or focus the row's actions take their place. */}
