@@ -367,7 +367,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
                             setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))
                           }
                         />
-                        <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
+                        <span
+                          class={[
+                            "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
+                            fmt().twelveHour ? "w-32" : "w-24"
+                          ]}
+                        >
                           {formatWhen(entry.lastHiddenVisit)}
                         </span>
                         <div class="min-w-0 flex-1">

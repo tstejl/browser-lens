@@ -58,7 +58,12 @@ function GroupPages(props: {
       <For each={newest()}>
         {(entry) => (
           <div class="flex items-start gap-3">
-            <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
+            <span
+              class={[
+                "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
+                fmt().twelveHour ? "w-32" : "w-24"
+              ]}
+            >
               {fmt().when(entry.lastVisitTime)}
             </span>
             <a
