@@ -53,6 +53,10 @@ These are reviewed rather than linted:
 - Muted by default. Colour appears on small icons; red only for deleting.
 - Nothing looks cut off. Labels and buttons never truncate or end in an ellipsis. Only web
   addresses shorten, in the middle of the path.
+- Page titles in lists take one line. A title that does not fit fades out at its end
+  (`.fade-line` with the `fadeWhenClipped` ref) and shows in full on hover; it never wraps.
+- Neighbouring selected rows read as one block: mark rows with `data-selected` and only the
+  block's outer corners are rounded.
 - Icons only when unmistakable. No icon-only buttons for actions that change data.
 - No small print. If a control seems to need a footnote, change the design; when an explanation is
   truly needed, put one plain sentence behind an info icon.

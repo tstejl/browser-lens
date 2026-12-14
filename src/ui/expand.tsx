@@ -3,8 +3,8 @@ import { createEffect, createSignal, Show, untrack } from "solid-js";
 
 /**
  * A section that grows open and shrinks shut (the `.expand` class in history.css). Its content
- * mounts on first open, closed, and opens a frame later, so the first open animates as well;
- * after that it stays mounted so closing animates too.
+ * mounts closed and opens a frame later, so every open animates; on close it stays mounted
+ * until the section has shrunk, then unmounts, so the next open starts fresh.
  */
 export function Expand(props: { open: boolean; children: JSX.Element }): JSX.Element {
   const [mounted, setMounted] = createSignal(untrack(() => props.open));
@@ -14,6 +14,15 @@ export function Expand(props: { open: boolean; children: JSX.Element }): JSX.Ele
     (open) => {
       if (!open) {
         setShown(false);
+        const duration = Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--bl-duration-base")
+        );
+        setTimeout(
+          () => {
+            if (!props.open) setMounted(false);
+          },
+          Number.isFinite(duration) ? duration : 0
+        );
         return;
       }
       setMounted(true);
@@ -23,7 +32,7 @@ export function Expand(props: { open: boolean; children: JSX.Element }): JSX.Ele
   );
   return (
     <Show when={mounted()}>
-      <div class="expand" data-open={shown() ? "" : undefined} inert={!shown()}>
+      <div class="expand" data-open={shown() ? "" : undefined} inert={!props.open}>
         <div class="min-h-0 overflow-hidden">{props.children}</div>
       </div>
     </Show>

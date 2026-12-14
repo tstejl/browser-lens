@@ -130,18 +130,25 @@
   }
 }
 
-/* The search field opens from its icon, revealed left to right. */
+/*
+ * The search field grows out of its icon, left to right, and shrinks back into it on close.
+ * Opening uses the snappy curve; closing is faster still.
+ */
 @layer components {
   .grow-in {
-    animation: grow-in var(--bl-duration-base) var(--bl-ease);
+    animation: grow-in var(--bl-duration-base) var(--bl-ease-snap);
+  }
+  .shrink-out {
+    animation: grow-in var(--bl-duration-fast) var(--bl-ease-snap) reverse forwards;
   }
   @keyframes grow-in {
     from {
-      clip-path: inset(0 100% 0 0 round var(--radius-control));
-      opacity: 0.4;
+      clip-path: inset(0 calc(100% - 2.25rem) 0 0 round var(--radius-control));
+      opacity: 0.6;
     }
     to {
       clip-path: inset(0 0 0 0 round var(--radius-control));
+      opacity: 1;
     }
   }
 }
@@ -150,5 +157,32 @@
 @layer components {
   #search::-webkit-search-cancel-button {
     appearance: none;
+  }
+}
+
+/*
+ * Neighbouring selected rows read as one block: only the block's outer corners are rounded.
+ * Rows mark themselves with data-selected. Unlayered, so it wins over the rounded-row utility.
+ */
+li[data-selected]:has(+ li[data-selected]) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+li[data-selected] + li[data-selected] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/*
+ * A page title kept to one line. Text that does not fit fades out over the last 2.5rem instead
+ * of wrapping or ending in an ellipsis. The mask uses only alpha, so any opaque token works.
+ */
+@layer components {
+  .fade-line {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .fade-line[data-clipped] {
+    mask-image: linear-gradient(to right, var(--bl-fg) calc(100% - 2.5rem), transparent);
   }
 }

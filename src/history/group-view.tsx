@@ -5,6 +5,7 @@ import { deleteFromHistory } from "../deletion/delete-from-history";
 import type { KeepRule } from "../keep-list";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { Expand } from "../ui/expand";
+import { fadeWhenClipped } from "../ui/fade-line";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
@@ -70,9 +71,12 @@ function GroupPages(props: {
               href={entry.url}
               target="_blank"
               rel="noreferrer"
-              class="min-w-0 flex-1 break-words hover:underline"
+              class="min-w-0 flex-1 hover:underline"
+              title={entry.title === "" ? entry.url : entry.title}
             >
-              {entry.title === "" ? entry.url : entry.title}
+              <span class="fade-line block" ref={fadeWhenClipped}>
+                {entry.title === "" ? entry.url : entry.title}
+              </span>
               <UrlText
                 class="block text-xs text-faint"
                 text={
@@ -255,6 +259,7 @@ export function GroupView(props: {
               return (
                 <li
                   data-group={group.id}
+                  data-selected={isTicked() ? "" : undefined}
                   class={[
                     "group-row flex flex-col rounded-row transition-colors duration-150 ease-out",
                     isTicked() ? "bg-sel" : "hover:bg-line"

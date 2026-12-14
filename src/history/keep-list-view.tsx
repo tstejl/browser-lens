@@ -12,6 +12,7 @@ import {
   type RuleType
 } from "../keep-list";
 import { ConfirmButton } from "../ui/confirm-button";
+import { Expand } from "../ui/expand";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import type { HistoryEntry } from "./query";
@@ -119,6 +120,8 @@ function RuleEditor(props: {
   /** After an add, what was added and how many pages it keeps; the panel stays open. */
   const [added, setAdded] = createSignal<{ value: string; pages: number } | null>(null);
   let field: HTMLInputElement | undefined;
+  // autofocus does not apply to fields added after the page loaded.
+  onSettled(() => field?.focus({ preventScroll: true }));
   const submit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
     const result = candidate();
@@ -373,7 +376,8 @@ export function KeepListView(props: {
             Add rule
           </button>
         </div>
-        <Show when={editing() === "new"}>
+        {/* Grows open and shrinks shut; each opening starts a fresh editor. */}
+        <Expand open={editing() === "new"}>
           <RuleEditor
             mode="add"
             type={filter() ?? "site"}
@@ -384,7 +388,7 @@ export function KeepListView(props: {
               await change(addLine(source(), line));
             }}
           />
-        </Show>
+        </Expand>
         <Show
           when={shown().length > 0}
           fallback={

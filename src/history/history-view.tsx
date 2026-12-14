@@ -34,6 +34,7 @@ import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 import { groupByDay, groupByHour } from "./timeline";
+import { fadeWhenClipped } from "../ui/fade-line";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { TrackerChip } from "./tracker-chip";
 import { trackerParams } from "./trackers";
@@ -97,6 +98,7 @@ function Row(props: {
   return (
     <li
       data-row={props.entry.url}
+      data-selected={props.selected ? "" : undefined}
       class={[
         "entry group rounded-row px-3 py-2 transition-colors duration-150 ease-out",
         props.selected ? "bg-sel" : "hover:bg-line"
@@ -122,35 +124,38 @@ function Row(props: {
           {(url().host.replace(/^www\./u, "")[0] ?? "?").toUpperCase()}
         </span>
         <div class="min-w-0 flex-1">
-          <a
-            href={props.entry.url}
-            target="_blank"
-            rel="noreferrer"
-            class="font-medium break-words text-fg hover:underline"
-          >
-            {name()}
-          </a>
+          {/* One line: a long title fades out at the end, and hovering shows all of it. */}
+          <div class="fade-line" ref={fadeWhenClipped}>
+            <a
+              href={props.entry.url}
+              target="_blank"
+              rel="noreferrer"
+              title={name()}
+              class="font-medium text-fg hover:underline"
+            >
+              {name()}
+            </a>
+          </div>
           <div class="text-xs">
             <UrlText class="text-muted" text={url().host} />
             <UrlText class="text-faint" text={url().rest} />
-          </div>
-          <Show when={props.hops.length > 0 || trackers().length > 0}>
-            <div class="mt-1 -ml-1.5 flex flex-wrap items-center gap-1">
-              <Show when={props.hops.length > 0}>
-                <button
-                  type="button"
-                  class="hops inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
-                  aria-expanded={open() ? "true" : "false"}
-                  onClick={() => setOpen((value) => !value)}
-                >
-                  <Icon name="hop" size={14} class="text-hop" />
-                  {plural(props.hops.length, "hidden hop")}
-                </button>
-              </Show>
-              <Show when={trackers().length > 0}>
+            {/* The count follows the address on its last line, so it costs no height. */}
+            <Show when={trackers().length > 0}>
+              <span class="ml-1 inline-block align-middle">
                 <TrackerChip params={trackers()} />
-              </Show>
-            </div>
+              </span>
+            </Show>
+          </div>
+          <Show when={props.hops.length > 0}>
+            <button
+              type="button"
+              class="hops mt-1 -ml-1.5 inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
+              aria-expanded={open() ? "true" : "false"}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <Icon name="hop" size={14} class="text-hop" />
+              {plural(props.hops.length, "hidden hop")}
+            </button>
           </Show>
         </div>
         {/* Marks describe the page; on hover or focus the row's actions take their place. */}
