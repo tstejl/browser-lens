@@ -15,7 +15,7 @@ export interface KindOption {
 }
 
 const button =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control px-3 transition-colors duration-150 ease-out disabled:cursor-default";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control px-3 transition duration-150 ease-out disabled:cursor-default";
 
 /** A line in the delete confirmation, with its icon. */
 export interface ConfirmFact {
@@ -133,7 +133,7 @@ export function SelectionBar(props: {
           aria-expanded={phase() === "confirm" ? "true" : "false"}
           class={[
             button,
-            "w-28 border font-semibold",
+            "w-28 border font-semibold enabled:active:scale-97",
             phase() === "confirm"
               ? "border-danger bg-sel text-danger"
               : "border-border text-faint enabled:border-danger enabled:text-danger enabled:hover:bg-sel"
@@ -187,7 +187,7 @@ export function SelectionBar(props: {
                 type="button"
                 id="confirm-delete"
                 ref={(el) => queueMicrotask(() => el.focus())}
-                class={`${button} w-20 border border-danger bg-danger font-semibold text-danger-fg`}
+                class={`${button} w-20 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
                 onClick={() => void run()}
               >
                 Delete

@@ -9,12 +9,11 @@ const RowSchema = v.tuple([
   v.nullable(v.string()),
   v.number(),
   v.number(),
-  v.number(),
   v.number()
 ]);
 
 const VISITS_QUERY = `
-  SELECT v.id, u.id, u.url, u.title, u.typed_count, v.visit_time, v.transition, v.from_visit
+  SELECT v.id, u.id, u.url, u.title, v.visit_time, v.transition, v.from_visit
   FROM visits v JOIN urls u ON u.id = v.url`;
 
 export interface ScanResult {
@@ -42,14 +41,12 @@ export function scanHistoryFile(sql: SqlJsStatic, bytes: Uint8Array): ScanResult
       while (statement.step()) {
         const parsed = v.safeParse(RowSchema, statement.get());
         if (!parsed.success) continue;
-        const [visitId, urlId, url, title, typedCount, visitTime, transition, fromVisit] =
-          parsed.output;
+        const [visitId, urlId, url, title, visitTime, transition, fromVisit] = parsed.output;
         rows.push({
           visitId,
           urlId,
           url,
           title: title ?? "",
-          typedCount,
           visitTime,
           transition,
           fromVisit

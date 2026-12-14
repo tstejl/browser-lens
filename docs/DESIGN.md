@@ -138,7 +138,7 @@ Keyword, regex, domain filter, date range, and a "hidden only" or "visible only"
 Page · selection · session · domain · time range · "everything hidden". Every action shows a **preview** first ("This removes 12 pages and 31 hidden hops"). **Undo** for 10 seconds: keep the removed items and re-add them via `history.addUrl` (note: re-added visits lose their original transition types; say so in the UI).
 
 ### 5.4 Keep list
-Rules by domain (incl. subdomains), URL prefix or regex. Optional "protect typed addresses" (mirrors the prototype's typed_count protection; only possible in Deep Scan, because the API exposes `typedCount`). Also "protect bookmarked URLs" (`bookmarks` permission, optional).
+Rules by domain (incl. subdomains), URL prefix or regex. No "protect typed addresses" rule: a typed address that only exists as a hidden hop is usually a short link that redirected, which is exactly the autocomplete clutter this extension removes (the prototype protected them; the extension dropped that in 2026-12). Also "protect bookmarked URLs" (`bookmarks` permission, optional).
 
 ### 5.5 Cleanup rules (optional, off by default)
 - Cascade delete on/off (on by default; it's the core value).

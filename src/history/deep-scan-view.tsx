@@ -12,6 +12,7 @@ import { matches, parseQuery } from "./query";
 import { fmt } from "./format";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Expand } from "../ui/expand";
+import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
@@ -38,11 +39,10 @@ function loadSql(): Promise<SqlJsStatic> {
   return sqlPromise;
 }
 
-type Protection = "kept" | "typed" | "visible" | null;
+type Protection = "kept" | "visible" | null;
 
 function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protection {
   if (isKept(entry.url, rules)) return "kept";
-  if (entry.typedCount > 0) return "typed";
   if (entry.visibleVisits > 0) return "visible";
   return null;
 }
@@ -50,7 +50,6 @@ function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protectio
 /** Why Select all leaves an entry out, in a plain sentence under its address. */
 const PROTECTION_TEXT: Record<Exclude<Protection, null>, string> = {
   kept: "On your keep list, so Select all skips it",
-  typed: "You typed this address yourself, so Select all skips it",
   visible: "Also in your normal history, so Select all skips it"
 };
 
@@ -149,7 +148,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
             title: entry.title,
             lastVisitTime: entry.lastHiddenVisit,
             visitCount: entry.hiddenVisits,
-            typedCount: entry.typedCount
+            typedCount: 0
           },
           q.terms
         )
@@ -228,6 +227,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
     urls.forEach((url, index) => {
       if (left[index] === 0) gone.add(url);
     });
+    await foldAway(
+      rowsFor(
+        "data-row",
+        [...gone].filter((url) => !removed().has(url))
+      )
+    );
     setRemoved(gone);
     setSelection(EMPTY_SELECTION);
   };
@@ -346,6 +351,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                     const isSelected = (): boolean => selection().selected.has(entry.url);
                     return (
                       <li
+                        data-row={entry.url}
                         class={[
                           "entry flex items-start gap-3 rounded-row px-3 py-2 transition-colors duration-150 ease-out",
                           isSelected() ? "bg-sel" : "hover:bg-line"
@@ -361,7 +367,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
                             setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))
                           }
                         />
-                        <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
+                        <span
+                          class={[
+                            "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
+                            fmt().twelveHour ? "w-32" : "w-24"
+                          ]}
+                        >
                           {formatWhen(entry.lastHiddenVisit)}
                         </span>
                         <div class="min-w-0 flex-1">

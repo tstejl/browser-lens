@@ -3,7 +3,7 @@ import { createSignal, onSettled, Show } from "solid-js";
 import { Icon, type IconName } from "./icons";
 
 const button =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 text-sm transition-colors duration-150 ease-out";
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 text-sm transition duration-150 ease-out";
 
 /**
  * A button that asks first, in the same popover as Delete in the selection bar: it opens under
@@ -77,7 +77,7 @@ export function ConfirmButton(props: {
             </button>
             <button
               type="button"
-              class={`${button} confirm w-24 border border-danger bg-danger font-semibold text-danger-fg`}
+              class={`${button} confirm w-24 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
               ref={(el) => queueMicrotask(() => el.focus())}
               onClick={() => {
                 setOpen(false);

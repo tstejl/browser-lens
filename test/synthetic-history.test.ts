@@ -23,7 +23,6 @@ function asVisitRows(): VisitRow[] {
       urlId,
       url: row.url,
       title: row.title,
-      typedCount: 0,
       visitTime: row.visitTime,
       transition: row.transition,
       fromVisit: row.fromIndex

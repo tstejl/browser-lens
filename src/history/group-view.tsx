@@ -5,6 +5,7 @@ import { deleteFromHistory } from "../deletion/delete-from-history";
 import type { KeepRule } from "../keep-list";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { Expand } from "../ui/expand";
+import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
@@ -57,7 +58,12 @@ function GroupPages(props: {
       <For each={newest()}>
         {(entry) => (
           <div class="flex items-start gap-3">
-            <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
+            <span
+              class={[
+                "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
+                fmt().twelveHour ? "w-32" : "w-24"
+              ]}
+            >
               {fmt().when(entry.lastVisitTime)}
             </span>
             <a
@@ -178,6 +184,7 @@ export function GroupView(props: {
   const deleteSelected = async (): Promise<void> => {
     const ids = [...ticked()];
     await deleteFromHistory(picked().urls, "user-selected", cascadeLookups(props.db, props.rules));
+    await foldAway(rowsFor("data-group", ids));
     setRemoved(new Set([...removed(), ...ids]));
     setSelection(EMPTY_SELECTION);
   };
@@ -247,6 +254,7 @@ export function GroupView(props: {
               );
               return (
                 <li
+                  data-group={group.id}
                   class={[
                     "group-row flex flex-col rounded-row transition-colors duration-150 ease-out",
                     isTicked() ? "bg-sel" : "hover:bg-line"
