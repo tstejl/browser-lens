@@ -32,6 +32,7 @@ import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
+import { UrlLine } from "./url-line";
 import { shortUrl } from "./short-url";
 import { groupByDay, groupByHour } from "./timeline";
 import { fadeWhenClipped } from "../ui/fade-line";
@@ -123,8 +124,9 @@ function Row(props: {
         <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
           {(url().host.replace(/^www\./u, "")[0] ?? "?").toUpperCase()}
         </span>
-        <div class="min-w-0 flex-1">
-          {/* One line: a long title fades out at the end, and hovering shows all of it. */}
+        {/* Two lines: the title and the address, each cut to one line. */}
+        <div class="relative min-w-0 flex-1">
+          {/* A long title fades out at the end, and hovering shows all of it. */}
           <div class="fade-line" ref={fadeWhenClipped}>
             <a
               href={props.entry.url}
@@ -136,41 +138,10 @@ function Row(props: {
               {name()}
             </a>
           </div>
-          <div class="text-xs">
-            <UrlText class="text-muted" text={url().host} />
-            <UrlText class="text-faint" text={url().rest} />
-            {/* The count follows the address on its last line, so it costs no height. */}
-            <Show when={trackers().length > 0}>
-              <span class="ml-1 inline-block align-middle">
-                <TrackerChip params={trackers()} />
-              </span>
-            </Show>
-          </div>
-          <Show when={props.hops.length > 0}>
-            <button
-              type="button"
-              class="hops mt-1 -ml-1.5 inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs text-muted hover:bg-sel"
-              aria-expanded={open() ? "true" : "false"}
-              onClick={() => setOpen((value) => !value)}
-            >
-              <Icon name="hop" size={14} class="text-hop" />
-              {plural(props.hops.length, "hidden hop")}
-            </button>
-          </Show>
-        </div>
-        {/* Marks describe the page; on hover or focus the row's actions take their place. */}
-        <div class="relative shrink-0 pt-px text-xs text-muted">
-          <div class="marks flex items-center gap-3 transition-opacity duration-150 ease-out group-focus-within:opacity-0 group-hover:opacity-0">
-            <Show when={props.kept}>
-              <span class="kept-mark inline-flex items-center gap-1">
-                <Icon name="pin" size={14} class="text-keep" />
-                Kept
-              </span>
-            </Show>
-          </div>
-          {/* Laid over the end of the row, so the actions never take width from the title. */}
+          <UrlLine url={props.entry.url} />
+          {/* Laid over the end of the text, so the actions take no width and leave the marks. */}
           <div
-            class="row-actions absolute -top-1 right-0 flex items-center gap-2"
+            class="row-actions absolute top-1/2 right-0 -mt-3.5 flex items-center gap-2 text-xs"
             data-selected={props.selected ? "" : undefined}
           >
             <button
@@ -195,6 +166,31 @@ function Row(props: {
               Delete
             </button>
           </div>
+        </div>
+        {/* Marks sit in a column of their own, centred on both lines, so every row is two
+            lines high and every title and address ends at the same place. */}
+        <div class="marks flex w-36 shrink-0 items-center justify-end gap-1 self-center text-xs text-muted">
+          <Show when={props.hops.length > 0}>
+            <button
+              type="button"
+              class="hops inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 tabular-nums hover:bg-sel"
+              aria-label={plural(props.hops.length, "hidden hop")}
+              aria-expanded={open() ? "true" : "false"}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <Icon name="hop" size={14} class="text-hop" />
+              {props.hops.length}
+            </button>
+          </Show>
+          <Show when={trackers().length > 0}>
+            <TrackerChip params={trackers()} />
+          </Show>
+          <Show when={props.kept}>
+            <span class="kept-mark inline-flex items-center gap-1 px-1.5">
+              <Icon name="pin" size={14} class="text-keep" />
+              Kept
+            </span>
+          </Show>
         </div>
       </div>
       <Show when={open() && props.hops.length > 0}>

@@ -77,7 +77,7 @@ export function TrackerChip(props: { params: readonly string[] }): JSX.Element {
       <Show when={open()}>
         <span
           role="tooltip"
-          class="tracker-list pop-in absolute top-full left-0 z-20 mt-1 flex w-max max-w-80 flex-col gap-1 rounded-control border border-border bg-raised p-2.5 text-xs shadow-raised"
+          class="tracker-list pop-in absolute top-full right-0 z-20 mt-1 flex w-max max-w-80 flex-col gap-1 rounded-control border border-border bg-raised p-2.5 text-xs shadow-raised"
         >
           <span class="text-muted">Tracking parameters</span>
           <For each={props.params}>
