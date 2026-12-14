@@ -7,6 +7,8 @@ import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
+import { SearchBox } from "./search-box";
+import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
@@ -15,7 +17,8 @@ import { createHiddenHopCount } from "./hidden-hops";
 import {
   dayKey,
   hourCounts,
-  hoursThatFit,
+  BAR_GAP,
+  chartLayout,
   hourWindowStart,
   keyToDate,
   MIN_HOURS,
@@ -24,6 +27,8 @@ import {
   relativeDay
 } from "./days";
 import { ALL_KINDS, KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
+import { Calendar } from "./calendar";
+import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
@@ -40,31 +45,11 @@ const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
 
-function dayTitle(key: string): string {
-  return keyToDate(key).toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long"
-  });
-}
-
 function relativeLabel(key: string): string | null {
   const relative = relativeDay(key, dayKey(Date.now()));
   if (relative === "today") return "Today";
   if (relative === "yesterday") return "Yesterday";
   return null;
-}
-
-function hourLabel(hour: number): string {
-  return `${String(hour).padStart(2, "0")}:00`;
-}
-
-function formatTime(time: number): string {
-  return new Date(time).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
 }
 
 function plural(count: number, one: string, many = `${one}s`): string {
@@ -122,8 +107,13 @@ function Row(props: {
           checked={props.selected}
           onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
         />
-        <span class="w-12 pt-px text-xs text-muted tabular-nums">
-          {formatTime(props.entry.lastVisitTime)}
+        <span
+          class={[
+            "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
+            fmt().twelveHour ? "w-16" : "w-12"
+          ]}
+        >
+          {fmt().time(props.entry.lastVisitTime)}
         </span>
         <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
           {(url().host.replace(/^www\./u, "")[0] ?? "?").toUpperCase()}
@@ -171,30 +161,28 @@ function Row(props: {
           </div>
           {/* Laid over the end of the row, so the actions never take width from the title. */}
           <div
-            class={[
-              "row-actions pointer-events-none absolute top-0 right-0 flex items-center gap-1.5 rounded-chip pl-3 opacity-0 transition-opacity duration-150 ease-out group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
-              props.selected ? "bg-sel" : "bg-line"
-            ]}
+            class="row-actions absolute -top-1 right-0 flex items-center gap-2"
+            data-selected={props.selected ? "" : undefined}
           >
             <button
               type="button"
-              class="same-site inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
+              class="same-site inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
               onClick={() =>
                 props.onSameSite(
                   (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
                 )
               }
             >
-              <Icon name="globe" size={13} class="text-muted" />
+              <Icon name="globe" size={14} class="text-muted" />
               Same site
             </button>
             <button
               type="button"
-              class="row-delete inline-flex items-center gap-1 rounded-chip border border-border bg-raised px-1.5 py-0.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
+              class="row-delete inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
               aria-label={`Delete ${name()}`}
               onClick={() => props.onDelete(props.entry.url)}
             >
-              <Icon name="trash" size={13} />
+              <Icon name="trash" size={14} />
               Delete
             </button>
           </div>
@@ -216,18 +204,10 @@ function Row(props: {
   );
 }
 
-/** An hour as two digits, for the ends of the hour chart. */
-function two(hour: number | undefined): string {
-  return String(hour ?? 0).padStart(2, "0");
-}
-
-/** Pixels per bar of the hour chart: the bar and the gap after it. */
-const BAR_PITCH = 16;
-
 /**
- * A small chart of pages per hour for one day, newest hour first. It shows as many hours as fit
- * (4 to 12) so every bar stays wide enough to click, and follows the hour in view. Click a bar
- * to jump to that hour.
+ * A small chart of pages per hour for one day, newest hour first, with every third hour
+ * labelled. It shows the whole day when 24 bars fit, otherwise as many hours as fit, following
+ * the hour in view. Click a bar to jump to that hour.
  */
 function HourStrip(props: {
   counts: readonly number[];
@@ -235,7 +215,8 @@ function HourStrip(props: {
   anchor: number | null;
   onPick: (hour: number) => void;
 }): JSX.Element {
-  const [size, setSize] = createSignal(MIN_HOURS);
+  const [layout, setLayout] = createSignal({ hours: MIN_HOURS, barWidth: 10 });
+  const size = (): number => layout().hours;
   const [start, setStart] = createSignal<number | null>(null);
   const newest = (): number => {
     for (let hour = 23; hour >= 0; hour -= 1) if ((props.counts[hour] ?? 0) > 0) return hour;
@@ -255,30 +236,33 @@ function HourStrip(props: {
   let area: HTMLDivElement | undefined;
   onSettled(() => {
     const observer = new ResizeObserver(([item]) => {
-      if (item !== undefined) setSize(hoursThatFit(item.contentRect.width, BAR_PITCH));
+      if (item !== undefined) setLayout(chartLayout(item.contentRect.width));
     });
     if (area !== undefined) observer.observe(area);
     return () => observer.disconnect();
   });
   return (
-    <div class="flex min-w-0 flex-1 items-center gap-2 text-xs text-faint tabular-nums">
-      <span class="w-5 shrink-0 text-right">{two(hours()[0])}</span>
-      <div ref={(el) => (area = el)} class="min-w-0 flex-1">
-        <div
-          id="hour-strip"
-          class="flex h-7 items-end gap-1"
-          role="list"
-          aria-label="Pages per hour, newest first"
-        >
-          <For each={hours()}>
-            {(hour) => {
-              const count = (): number => props.counts[hour] ?? 0;
-              const label = (): string => `${hourLabel(hour)}, ${plural(count(), "page")}`;
-              return (
+    <div ref={(el) => (area = el)} class="min-w-0 flex-1 px-2 text-xs text-faint tabular-nums">
+      <div
+        id="hour-strip"
+        class="flex items-start"
+        style={{ gap: `${String(BAR_GAP)}px` }}
+        role="list"
+        aria-label="Pages per hour, newest first"
+      >
+        <For each={hours()}>
+          {(hour) => {
+            const count = (): number => props.counts[hour] ?? 0;
+            const label = (): string => `${fmt().hour(hour)}, ${plural(count(), "page")}`;
+            return (
+              <div
+                role="listitem"
+                class="relative shrink-0 pb-4"
+                style={{ width: `${String(layout().barWidth)}px` }}
+              >
                 <button
                   type="button"
-                  role="listitem"
-                  class="group flex h-full w-3 items-end disabled:cursor-default"
+                  class="group flex h-7 w-full items-end disabled:cursor-default"
                   disabled={count() === 0}
                   aria-label={label()}
                   title={label()}
@@ -294,12 +278,17 @@ function HourStrip(props: {
                     }}
                   />
                 </button>
-              );
-            }}
-          </For>
-        </div>
+                <span
+                  class="absolute bottom-0 left-1/2 -translate-x-1/2 leading-none whitespace-nowrap"
+                  aria-hidden="true"
+                >
+                  {hour % 3 === 0 ? fmt().hourShort(hour) : ""}
+                </span>
+              </div>
+            );
+          }}
+        </For>
       </div>
-      <span class="w-5 shrink-0">{two(hours().at(-1))}</span>
     </div>
   );
 }
@@ -323,6 +312,9 @@ export function HistoryView(props: {
   searching: boolean;
   /** Shows every page of one site (a `site:` search). */
   onSameSite: (host: string) => void;
+  /** The search text, and the setter the search field calls. */
+  search: string;
+  onSearch: (value: string) => void;
 }): JSX.Element {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   // Kept pages a bulk tick left out. Only these rows show the Kept mark, to explain the gap.
@@ -372,6 +364,10 @@ export function HistoryView(props: {
     }))
   );
   const dayKeys = createMemo(() => days().map((day) => day.key));
+  const dayKeySet = createMemo(() => new Set(dayKeys()));
+  const [calendarOpen, setCalendarOpen] = createSignal(false);
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  const sites = createMemo(() => siteCounts(props.entries.map((entry) => entry.url)));
   const visibleDays = createMemo(() => days().slice(0, shown()));
   const order = createMemo(() =>
     visibleDays().flatMap((day) => day.entries.map((entry) => entry.url))
@@ -535,58 +531,86 @@ export function HistoryView(props: {
   return (
     <div class="flex flex-col gap-4">
       <StickyBar>
+        <SearchBox
+          value={props.search}
+          onInput={props.onSearch}
+          onOpen={setSearchOpen}
+          label="Search history"
+          sites={sites()}
+          placeholder="Search: words, site:example.com, re:pattern"
+        />
         <Show
-          when={!props.searching}
+          when={!searchOpen()}
           fallback={
-            <span id="count" class="px-1 font-semibold">
-              {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
-            </span>
+            <Show when={props.searching}>
+              <span id="count" class="shrink-0 px-1 text-sm whitespace-nowrap text-muted">
+                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
+              </span>
+            </Show>
           }
         >
-          <div class="flex min-w-0 flex-1 grow-3 basis-110 items-center gap-3">
-            <button
-              type="button"
-              id="previous-day"
-              class={iconButton}
-              aria-label="Previous day"
-              disabled={prev() === null}
-              onClick={() => {
-                const key = prev();
-                if (key !== null) jumpTo(key);
-              }}
-            >
-              <Icon name="left" />
-            </button>
-            <label class="relative flex w-52 shrink-0 cursor-pointer flex-col items-center rounded-control px-2 py-0.5 leading-tight hover:bg-sel">
-              <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
-              <span id="day-title" class="font-semibold">
-                {dayTitle(current())}
-              </span>
-              <input
-                type="date"
-                id="pick-day"
-                aria-label="Go to a day"
-                class="absolute inset-0 cursor-pointer opacity-0"
-                max={dayKey(Date.now())}
-                value={current()}
-                onChange={(event) => {
-                  if (event.currentTarget.value !== "") jumpTo(event.currentTarget.value);
+          <div class="flex min-w-0 flex-1 grow-12 basis-110 items-center gap-3">
+            {/* The calendar spans from the back button to the forward button. */}
+            <div class="relative flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                id="previous-day"
+                class={iconButton}
+                aria-label="Previous day"
+                disabled={prev() === null}
+                onClick={() => {
+                  const key = prev();
+                  if (key !== null) jumpTo(key);
                 }}
-              />
-            </label>
-            <button
-              type="button"
-              id="next-day"
-              class={iconButton}
-              aria-label="Next day"
-              disabled={next() === null}
-              onClick={() => {
-                const key = next();
-                if (key !== null) jumpTo(key);
-              }}
-            >
-              <Icon name="right" />
-            </button>
+              >
+                <Icon name="left" />
+              </button>
+              <button
+                type="button"
+                id="pick-day"
+                aria-haspopup="dialog"
+                aria-expanded={calendarOpen() ? "true" : "false"}
+                class={[
+                  "flex w-52 shrink-0 flex-col items-center rounded-control px-2 py-0.5 leading-tight transition-colors duration-150 ease-out hover:bg-sel",
+                  calendarOpen() ? "bg-sel" : ""
+                ]}
+                onClick={() => setCalendarOpen((value) => !value)}
+              >
+                <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
+                <span id="day-title" class="inline-flex items-center gap-1 font-semibold">
+                  {fmt().day(keyToDate(current()))}
+                  <Icon
+                    name="down"
+                    size={13}
+                    class={`text-faint transition-transform duration-150 ease-out ${calendarOpen() ? "rotate-180" : ""}`}
+                  />
+                </span>
+              </button>
+              <button
+                type="button"
+                id="next-day"
+                class={iconButton}
+                aria-label="Next day"
+                disabled={next() === null}
+                onClick={() => {
+                  const key = next();
+                  if (key !== null) jumpTo(key);
+                }}
+              >
+                <Icon name="right" />
+              </button>
+              <Show when={calendarOpen()}>
+                <Calendar
+                  value={current()}
+                  days={dayKeySet()}
+                  onClose={() => setCalendarOpen(false)}
+                  onPick={(key) => {
+                    setCalendarOpen(false);
+                    jumpTo(key);
+                  }}
+                />
+              </Show>
+            </div>
             <HourStrip
               counts={hourCounts(currentEntries())}
               anchor={dayInView() === null ? null : hourInView()}
@@ -621,7 +645,7 @@ export function HistoryView(props: {
               <section id={`day-${day.key}`} data-day={day.key} class="flex flex-col gap-3">
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
-                    label={dayTitle(day.key)}
+                    label={fmt().day(keyToDate(day.key))}
                     class="select-day text-lg font-semibold"
                     state={stateOf(urls(), selected())}
                     onChange={() => toggleBulk(day.entries, ALL_KINDS)}
@@ -631,7 +655,7 @@ export function HistoryView(props: {
                   </Show>
                   <span class="text-sm text-faint">{plural(day.entries.length, "page")}</span>
                   <KindMenu
-                    label={`Select in ${dayTitle(day.key)}`}
+                    label={`Select in ${fmt().day(keyToDate(day.key))}`}
                     all={{ count: day.entries.length, state: stateOf(urls(), selected()) }}
                     onAll={() => toggleBulk(day.entries, ALL_KINDS)}
                     kinds={kindOptions(day.entries)}
@@ -649,7 +673,7 @@ export function HistoryView(props: {
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
                           <TriCheckbox
-                            label={hourLabel(hour.hour)}
+                            label={fmt().hour(hour.hour)}
                             class="select-hour tabular-nums"
                             state={stateOf(hourUrls(), selected())}
                             onChange={() => toggleBulk(hour.entries, ALL_KINDS)}

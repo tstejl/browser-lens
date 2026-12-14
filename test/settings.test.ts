@@ -61,3 +61,20 @@ test("an unknown theme falls back to system without losing the other settings", 
   });
   expect(parseSettings({ theme: "dark" }).theme).toBe("dark");
 });
+
+test("date and time settings fall back part by part", () => {
+  expect(parseSettings({}).dateTime).toEqual({
+    time: "system",
+    date: "system",
+    weekStart: "system"
+  });
+  expect(parseSettings({ dateTime: { time: "12", date: "xyz" } }).dateTime).toEqual({
+    time: "12",
+    date: "system",
+    weekStart: "system"
+  });
+  expect(parseSettings({ keepList: "a.test", dateTime: "nonsense" })).toEqual({
+    ...DEFAULT_SETTINGS,
+    keepList: "a.test"
+  });
+});

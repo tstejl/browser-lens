@@ -78,6 +78,7 @@ async function cycle(history: Page, round: number): Promise<void> {
   await history.locator("#tab-domains").click();
   await history.locator("#domains").waitFor();
   await history.locator("#tab-history").click();
+  await history.locator("#search-open").click();
   await history.locator("#search").fill(`p/${String(round % 10)}`);
   await history.locator("#search").fill("");
   // A removal makes the page reload everything, as chrome://history or the cascade would.

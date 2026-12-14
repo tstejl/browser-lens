@@ -390,7 +390,8 @@ test("a row's Same site action searches its site", async () => {
   expect(await history.locator("#search").inputValue()).toBe("site:localhost");
 
   await history.goBack();
-  expect(await history.locator("#search").inputValue()).toBe("");
+  // With the search empty again, the field closes back to its icon.
+  await history.locator("#search-open").waitFor();
 }, 30_000);
 
 test("a keep list rule can be edited, type included, and removed", async () => {
@@ -419,5 +420,7 @@ test("a keep list rule can be edited, type included, and removed", async () => {
   await keep.locator("#filter-exact").click();
   expect(await keep.locator("li.keep-rule").count()).toBe(1);
   await edited.locator("button.remove-rule").click();
+  // Removing asks first.
+  await keep.locator(".confirm-popover button.confirm").click();
   await keep.getByText("No rules of this type").waitFor();
 }, 30_000);

@@ -41,13 +41,24 @@ export function relativeDay(key: string, today: string): "today" | "yesterday" |
   return key === dayKey(before.getTime()) ? "yesterday" : null;
 }
 
-/** The hour chart shows at least this many hours, and at most `MAX_HOURS`. */
+/** The hour chart shows at least this many hours, and the whole day when it fits. */
 export const MIN_HOURS = 4;
-const MAX_HOURS = 12;
+/** Bars are 10 to 20 px wide, 4 px apart: wide enough to click, never chunky. */
+const MIN_BAR = 10;
+const MAX_BAR = 20;
+export const BAR_GAP = 4;
 
-/** How many hours of bars fit in `width` pixels, each bar taking `perBar` pixels. */
-export function hoursThatFit(width: number, perBar: number): number {
-  return Math.min(MAX_HOURS, Math.max(MIN_HOURS, Math.floor(width / perBar)));
+/** How many hours of the chart fit in `width` pixels, and how wide each bar is. */
+export function chartLayout(width: number): { hours: number; barWidth: number } {
+  const hours = Math.min(
+    24,
+    Math.max(MIN_HOURS, Math.floor((width + BAR_GAP) / (MIN_BAR + BAR_GAP)))
+  );
+  const barWidth = Math.min(
+    MAX_BAR,
+    Math.max(MIN_BAR, Math.floor((width - (hours - 1) * BAR_GAP) / hours))
+  );
+  return { hours, barWidth };
 }
 
 /**
@@ -61,4 +72,18 @@ export function hourWindowStart(size: number, anchor: number, previous: number |
     return previous;
   }
   return Math.min(23, Math.max(lowest, anchor + 1));
+}
+
+/**
+ * The days of a month as calendar rows of seven, starting on `weekStart` (0 Sunday, 1 Monday).
+ * Cells before the first and after the last day are null.
+ */
+export function monthGrid(year: number, month: number, weekStart: 0 | 1): (Date | null)[] {
+  const first = new Date(year, month, 1);
+  const lead = (first.getDay() - weekStart + 7) % 7;
+  const length = new Date(year, month + 1, 0).getDate();
+  const cells: (Date | null)[] = Array.from({ length: lead }, () => null);
+  for (let day = 1; day <= length; day += 1) cells.push(new Date(year, month, day));
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
 }

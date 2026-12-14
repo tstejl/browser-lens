@@ -4,12 +4,14 @@ import { cascadeLookups } from "../cascade/lookups";
 import { deleteFromHistory } from "../deletion/delete-from-history";
 import type { KeepRule } from "../keep-list";
 import type { LedgerDb } from "../ledger/ledger-db";
+import { Expand } from "../ui/expand";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { keepStatus, pickGroups } from "./bulk";
 import { confirmText } from "./confirm-text";
 import { createHiddenHopCount } from "./hidden-hops";
+import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
 import { clickItem, EMPTY_SELECTION, type Selection } from "./selection";
 import { UrlText } from "./url-text";
@@ -43,16 +45,6 @@ const rowClass = "flex min-w-0 flex-1 items-center gap-3 rounded-row py-2.5 pr-3
 /** Pages listed under an opened group row. */
 const PAGES_SHOWN = 10;
 
-function formatWhen(time: number): string {
-  return new Date(time).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
-}
-
 function GroupPages(props: {
   entries: readonly HistoryEntry[];
   onShowAll: () => void;
@@ -66,7 +58,7 @@ function GroupPages(props: {
         {(entry) => (
           <div class="flex items-start gap-3">
             <span class="w-24 shrink-0 pt-px text-xs text-muted tabular-nums">
-              {formatWhen(entry.lastVisitTime)}
+              {fmt().when(entry.lastVisitTime)}
             </span>
             <a
               href={entry.url}
@@ -129,12 +121,9 @@ export function GroupView(props: {
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const [limit, setLimit] = createSignal(ROWS_PER_BATCH);
   const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
-  // Groups opened at least once keep their pages mounted, so closing can animate.
-  const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set());
   const toggleOpen = (id: string): void => {
     const next = new Set(open());
     if (!next.delete(id)) next.add(id);
-    setOpened(new Set([...opened(), id]));
     setOpen(next);
   };
   createEffect(
@@ -284,16 +273,12 @@ export function GroupView(props: {
                       </button>
                     </Show>
                   </div>
-                  <Show when={opened().has(group.id)}>
-                    <div class="expand" data-open={isOpen() ? "" : undefined}>
-                      <div class="min-h-0 overflow-hidden">
-                        <GroupPages
-                          entries={group.entries}
-                          onShowAll={() => props.onShowAll?.(group)}
-                        />
-                      </div>
-                    </div>
-                  </Show>
+                  <Expand open={isOpen()}>
+                    <GroupPages
+                      entries={group.entries}
+                      onShowAll={() => props.onShowAll?.(group)}
+                    />
+                  </Expand>
                 </li>
               );
             }}

@@ -159,7 +159,7 @@ export function SelectionBar(props: {
             id="delete-confirm"
             role="dialog"
             aria-labelledby="delete-confirm-title"
-            class="absolute top-11 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
+            class="pop-in absolute top-11 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
           >
             <h2 id="delete-confirm-title" class="text-base leading-snug font-semibold">
               {props.confirmTitle}
@@ -258,7 +258,7 @@ export function KindMenu(props: {
           role="group"
           aria-label={props.label}
           class={[
-            "absolute left-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised",
+            "pop-in absolute left-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised",
             upward() ? "bottom-9" : "top-9"
           ]}
         >

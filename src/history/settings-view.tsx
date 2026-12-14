@@ -5,6 +5,7 @@ import { parseRetention } from "../retention/policy";
 import { updateSettings, type Settings } from "../settings";
 import { Icon } from "../ui/icons";
 import { UrlText } from "./url-text";
+import { fmt } from "./format";
 import { shortUrl } from "./short-url";
 
 const LOG_LIMIT = 20;
@@ -25,6 +26,70 @@ const THEMES: readonly { value: Settings["theme"]; label: string }[] = [
   { value: "dark", label: "Dark" }
 ];
 
+type DateTime = Settings["dateTime"];
+
+const TIME_OPTIONS: readonly { value: DateTime["time"]; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "24", label: "24-hour" },
+  { value: "12", label: "12-hour" }
+];
+
+const DATE_OPTIONS: readonly { value: DateTime["date"]; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "mdy", label: "Dec 13" },
+  { value: "dmy", label: "13 Dec" },
+  { value: "iso", label: "2026-12-13" }
+];
+
+const WEEK_OPTIONS: readonly { value: DateTime["weekStart"]; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "monday", label: "Monday" },
+  { value: "sunday", label: "Sunday" }
+];
+
+/** A row of mutually exclusive buttons, such as the theme. */
+function Segmented<T extends string>(props: {
+  id: string;
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}): JSX.Element {
+  return (
+    <div role="radiogroup" aria-label={props.label} class="flex flex-wrap gap-1">
+      <For each={props.options}>
+        {(item) => (
+          <button
+            type="button"
+            role="radio"
+            id={`${props.id}-${item.value}`}
+            aria-checked={props.value === item.value ? "true" : "false"}
+            class={[
+              shape,
+              "h-8 text-sm",
+              props.value === item.value
+                ? "border-fg bg-fg text-bg"
+                : "border-border text-muted hover:bg-sel hover:text-fg"
+            ]}
+            onClick={() => props.onChange(item.value)}
+          >
+            {item.label}
+          </button>
+        )}
+      </For>
+    </div>
+  );
+}
+
+function SettingRow(props: { label: string; children: JSX.Element }): JSX.Element {
+  return (
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span class="w-28 shrink-0 font-medium">{props.label}</span>
+      {props.children}
+    </div>
+  );
+}
+
 const SKIP_REASON: Record<string, string> = {
   "keep-list": "on the keep list",
   "has-visible-visits": "still in your history",
@@ -36,17 +101,6 @@ const card = "flex flex-col gap-4 rounded-panel border border-border bg-surface 
 const shape =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors duration-150 ease-out";
 const button = `${shape} border-border enabled:hover:bg-sel disabled:cursor-default disabled:opacity-40`;
-
-function formatWhen(time: number): string {
-  return new Date(time).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  });
-}
 
 function Toggle(props: {
   id: string;
@@ -86,7 +140,7 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
                 <span class="font-medium">
                   {entry.trigger === "retention" ? "Automatic cleanup" : "Page deleted"}
                 </span>
-                <span class="text-xs text-muted">{formatWhen(entry.at)}</span>
+                <span class="text-xs text-muted">{fmt().whenWithDay(entry.at)}</span>
               </div>
               <For each={entry.trigger === "retention" ? [] : entry.removedUrls}>
                 {(url) => <UrlText class="text-xs text-muted" text={url} />}
@@ -135,7 +189,7 @@ export function SettingsView(props: {
 
   const save = async (change: Partial<Settings>): Promise<void> => {
     await updateSettings(change);
-    setStatus(`Saved at ${new Date().toLocaleTimeString(undefined, { hourCycle: "h23" })}`);
+    setStatus(`Saved at ${fmt().time(Date.now())}`);
     props.onSaved();
   };
 
@@ -176,27 +230,49 @@ export function SettingsView(props: {
 
       <section class={card}>
         <h2 class="text-base font-semibold">Appearance</h2>
-        <div role="radiogroup" aria-label="Theme" class="flex gap-1">
-          <For each={THEMES}>
-            {(item) => (
-              <button
-                type="button"
-                role="radio"
-                id={`theme-${item.value}`}
-                aria-checked={props.settings.theme === item.value ? "true" : "false"}
-                class={[
-                  shape,
-                  "h-8 text-sm",
-                  props.settings.theme === item.value
-                    ? "border-fg bg-fg text-bg"
-                    : "border-border text-muted hover:bg-sel hover:text-fg"
-                ]}
-                onClick={() => void save({ theme: item.value })}
-              >
-                {item.label}
-              </button>
-            )}
-          </For>
+        <Segmented
+          id="theme"
+          label="Theme"
+          options={THEMES}
+          value={props.settings.theme}
+          onChange={(theme) => void save({ theme })}
+        />
+      </section>
+
+      <section class={card}>
+        <h2 class="text-base font-semibold">Date and time</h2>
+        <div class="flex flex-col gap-3">
+          <SettingRow label="Time">
+            <Segmented
+              id="time"
+              label="Time"
+              options={TIME_OPTIONS}
+              value={props.settings.dateTime.time}
+              onChange={(time) => void save({ dateTime: { ...props.settings.dateTime, time } })}
+            />
+            <span class="text-sm text-muted">{fmt().time(Date.now())}</span>
+          </SettingRow>
+          <SettingRow label="Date">
+            <Segmented
+              id="date"
+              label="Date"
+              options={DATE_OPTIONS}
+              value={props.settings.dateTime.date}
+              onChange={(date) => void save({ dateTime: { ...props.settings.dateTime, date } })}
+            />
+            <span class="text-sm text-muted">{fmt().day(new Date())}</span>
+          </SettingRow>
+          <SettingRow label="Week starts">
+            <Segmented
+              id="week"
+              label="Week starts"
+              options={WEEK_OPTIONS}
+              value={props.settings.dateTime.weekStart}
+              onChange={(weekStart) =>
+                void save({ dateTime: { ...props.settings.dateTime, weekStart } })
+              }
+            />
+          </SettingRow>
         </div>
       </section>
 
