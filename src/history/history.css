@@ -93,7 +93,7 @@
     --row-bg: var(--bl-sel);
   }
   .entry:hover .row-actions,
-  .entry:focus-within .row-actions {
+  .entry:has(:focus-visible) .row-actions {
     opacity: 1;
     translate: 0 0;
     pointer-events: auto;
@@ -140,7 +140,7 @@
   }
   .shrink-out {
     /* Its own name: switching to the same keyframes would not restart the animation. */
-    animation: shrink-out var(--bl-duration-fast) var(--bl-ease) forwards;
+    animation: shrink-out var(--bl-duration-base) var(--bl-ease) forwards;
   }
   @keyframes shrink-out {
     to {
@@ -192,12 +192,4 @@ li[data-selected] + li[data-selected] {
   .fade-line[data-clipped] {
     mask-image: linear-gradient(to right, var(--bl-fg) calc(100% - 2.5rem), transparent);
   }
-}
-
-/* Rows follow the density setting (tokens in src/ui/theme.css). */
-.entry {
-  padding-block: var(--bl-row-pad);
-}
-.entry .fade-line {
-  font-size: var(--bl-row-title);
 }

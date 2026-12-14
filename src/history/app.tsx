@@ -4,13 +4,12 @@ import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show }
 import { parseKeepList } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import { openLedger } from "../ledger/ledger-db";
-import { makeDateTimeFormat } from "../datetime";
 import { loadSettings, updateSettings } from "../settings";
 import { otherMode, shownMode, type Mode } from "../theme-mode";
 import { applyTheme, centreOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
 import { DeepScanView } from "./deep-scan-view";
-import { fmt, setFmt } from "./format";
+import { fmt } from "./format";
 import { hostOf, summarizeDomains } from "./domains";
 import { HistoryView } from "./history-view";
 import { RefreshButton } from "./refresh-button";
@@ -143,12 +142,6 @@ export function HistoryApp(): JSX.Element {
   const onScheme = (event: MediaQueryListEvent): void => {
     setSystemDark(event.matches);
   };
-  createEffect(
-    () => settings().dateTime,
-    (prefs) => {
-      setFmt(makeDateTimeFormat(prefs));
-    }
-  );
   const rules = createMemo(() => parseKeepList(settings().keepList).rules);
   const chains = createMemo(async () => {
     version();

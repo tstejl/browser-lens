@@ -27,27 +27,6 @@ const THEMES: readonly { value: Settings["theme"]; label: string; icon: IconName
   { value: "dark", label: "Dark", icon: "moon" }
 ];
 
-type DateTime = Settings["dateTime"];
-
-const TIME_OPTIONS: readonly { value: DateTime["time"]; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "24", label: "24-hour" },
-  { value: "12", label: "12-hour" }
-];
-
-const DATE_OPTIONS: readonly { value: DateTime["date"]; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "mdy", label: "Dec 13" },
-  { value: "dmy", label: "13 Dec" },
-  { value: "iso", label: "2026-12-13" }
-];
-
-const WEEK_OPTIONS: readonly { value: DateTime["weekStart"]; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "monday", label: "Monday" },
-  { value: "sunday", label: "Sunday" }
-];
-
 const DENSITIES: readonly { value: Settings["density"]; label: string }[] = [
   { value: "normal", label: "Normal" },
   { value: "compact", label: "Compact" }
@@ -259,43 +238,6 @@ export function SettingsView(props: {
               options={DENSITIES}
               value={props.settings.density}
               onChange={(density) => void save({ density })}
-            />
-          </SettingRow>
-        </div>
-      </section>
-
-      <section class={card}>
-        <h2 class="text-base font-semibold">Date and time</h2>
-        <div class="flex flex-col gap-3">
-          <SettingRow label="Time">
-            <Segmented
-              id="time"
-              label="Time"
-              options={TIME_OPTIONS}
-              value={props.settings.dateTime.time}
-              onChange={(time) => void save({ dateTime: { ...props.settings.dateTime, time } })}
-            />
-            <span class="text-sm text-muted">{fmt().time(Date.now())}</span>
-          </SettingRow>
-          <SettingRow label="Date">
-            <Segmented
-              id="date"
-              label="Date"
-              options={DATE_OPTIONS}
-              value={props.settings.dateTime.date}
-              onChange={(date) => void save({ dateTime: { ...props.settings.dateTime, date } })}
-            />
-            <span class="text-sm text-muted">{fmt().day(new Date())}</span>
-          </SettingRow>
-          <SettingRow label="Week starts">
-            <Segmented
-              id="week"
-              label="Week starts"
-              options={WEEK_OPTIONS}
-              value={props.settings.dateTime.weekStart}
-              onChange={(weekStart) =>
-                void save({ dateTime: { ...props.settings.dateTime, weekStart } })
-              }
             />
           </SettingRow>
         </div>

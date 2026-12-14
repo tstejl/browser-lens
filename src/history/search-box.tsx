@@ -60,16 +60,25 @@ export function SearchBox(props: {
     setOpen(true);
     requestAnimationFrame(() => input?.focus());
   };
-  // Closing plays the opening animation backwards, then removes the field.
+  // Closing plays the opening animation backwards, then removes the field. The search is
+  // cleared only after that: clearing it re-renders the whole list, which would otherwise
+  // take the frames the animation needs.
   const [closing, setClosing] = createSignal(false);
   const close = (): void => {
-    props.onInput("");
+    if (closing()) return;
     setInstant(false);
     setClosing(true);
     setTimeout(() => {
+      props.onInput("");
       setClosing(false);
       setOpen(false);
-    }, durationMs("fast"));
+    }, durationMs("base"));
+  };
+  let container: HTMLDivElement | undefined;
+  // An empty field closes when a click lands outside it; one with a search stays.
+  const onOutside = (event: PointerEvent): void => {
+    if (!open() || props.value !== "" || container === undefined) return;
+    if (!event.composedPath().includes(container)) close();
   };
   const help = createMemo(() => searchHelp(props.value, props.sites));
   /** The menu's rows that can be picked, as the search each one produces. */
@@ -106,7 +115,11 @@ export function SearchBox(props: {
   };
   onSettled(() => {
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onOutside);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onOutside);
+    };
   });
 
   return (
@@ -125,7 +138,7 @@ export function SearchBox(props: {
         </button>
       }
     >
-      <div class="relative flex min-w-0 flex-1 basis-72">
+      <div ref={(el) => (container = el)} class="relative flex min-w-0 flex-1 basis-72">
         <label
           class={[
             "search-box flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-accent bg-bg px-3 text-faint",

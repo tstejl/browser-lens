@@ -11,7 +11,7 @@ const SettingsSchema = v.object({
   retentionRules: v.optional(v.string(), ""),
   /** "system" follows the operating system's light or dark mode. */
   theme: v.optional(v.fallback(v.picklist(["system", "light", "dark"]), "system"), "system"),
-  /** How tightly lists are set: "compact" uses smaller titles and less space between rows. */
+  /** "compact" scales the whole page down a step: smaller text and tighter spacing. */
   density: v.optional(v.fallback(v.picklist(["normal", "compact"]), "normal"), "normal"),
   /** Date and time formats; each part falls back to "system" on its own. */
   dateTime: v.optional(
