@@ -105,7 +105,7 @@ function WhereIsTheFile(): JSX.Element {
             {(entry) => (
               <li class="flex gap-4">
                 <span class="w-24 shrink-0 font-medium">{entry[0]}</span>
-                <span class="font-mono break-all text-muted">{entry[1]}</span>
+                <span class="min-w-0 font-mono break-all text-muted">{entry[1]}</span>
               </li>
             )}
           </For>

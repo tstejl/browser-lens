@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { durationMs } from "../ui/motion";
 import {
   createEffect,
   createMemo,
@@ -65,16 +66,10 @@ export function SearchBox(props: {
     props.onInput("");
     setInstant(false);
     setClosing(true);
-    const duration = Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue("--bl-duration-fast")
-    );
-    setTimeout(
-      () => {
-        setClosing(false);
-        setOpen(false);
-      },
-      Number.isFinite(duration) ? duration : 0
-    );
+    setTimeout(() => {
+      setClosing(false);
+      setOpen(false);
+    }, durationMs("fast"));
   };
   const help = createMemo(() => searchHelp(props.value, props.sites));
   /** The menu's rows that can be picked, as the search each one produces. */
