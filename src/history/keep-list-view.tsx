@@ -25,7 +25,8 @@ const TYPES: readonly {
   label: string;
   placeholder: string;
   explains: string;
-  /** One address the example rule keeps and one it does not. */
+  /** An example rule, one address it keeps and one it does not. */
+  rule: string;
   keeps: string;
   skips: string;
 }[] = [
@@ -33,35 +34,47 @@ const TYPES: readonly {
     type: "site",
     label: "Site",
     placeholder: "example.com",
-    explains: "Every page of the site and its subdomains. Rule: example.com",
+    explains: "Every page of the site and its subdomains.",
+    rule: "example.com",
     keeps: "docs.example.com/a",
     skips: "example.org"
   },
   {
     type: "starts-with",
     label: "Starts with",
-    placeholder: "https://example.com/docs/",
-    explains: "Addresses that begin with this. Rule: example.com/docs",
-    keeps: "example.com/docs/intro?ref=x",
-    skips: "example.com/blog"
+    placeholder: "example.com/docs/",
+    explains: "Addresses that begin with this.",
+    rule: "https://example.com/docs",
+    keeps: "https://example.com/docs/intro?ref=x",
+    skips: "https://example.com/blog"
   },
   {
     type: "exact",
     label: "Exact",
-    placeholder: "https://example.com/page?id=1",
-    explains: "Only this address, character for character. Rule: example.com/a?id=1",
-    keeps: "example.com/a?id=1",
-    skips: "example.com/a?id=1&ref=x"
+    placeholder: "example.com/page?id=1",
+    explains: "Only this address, character for character.",
+    rule: "https://example.com/a?id=1",
+    keeps: "https://example.com/a?id=1",
+    skips: "https://example.com/a?id=1&ref=x"
   },
   {
     type: "pattern",
     label: "Regex",
     placeholder: "token=\\w+",
-    explains: "Addresses matching a JavaScript regex. Rule: token=",
+    explains: "Addresses matching a JavaScript regex.",
+    rule: "token=",
     keeps: "example.com/?token=abc",
     skips: "example.com/?tok=abc"
   }
 ];
+
+/** Schemes offered in front of Starts with and Exact rules, which need a full address. */
+const SCHEMES = ["https://", "http://", "ftp://", "file://"] as const;
+
+/** The scheme an address starts with, such as "https://", or null. */
+function schemeOf(value: string): string | null {
+  return /^[a-z][\w+.-]*:\/\//i.exec(value.trim())?.[0].toLowerCase() ?? null;
+}
 
 const LABEL: Record<RuleType, string> = {
   site: "Site",
@@ -98,8 +111,37 @@ function RuleEditor(props: {
 }): JSX.Element {
   // Seeded once; the props only give the starting point.
   const [type, setType] = createSignal<RuleType>(untrack(() => props.type));
-  const [draft, setDraft] = createSignal(untrack(() => props.value));
-  const candidate = createMemo(() => ruleLine(type(), draft()));
+  // Starts with and Exact take a full address: the scheme sits in a menu in front of the field,
+  // https:// unless the address being edited has another one.
+  const start = untrack(() => props.value);
+  const startScheme = schemeOf(start);
+  const [scheme, setScheme] = createSignal<string>(
+    startScheme !== null && (SCHEMES as readonly string[]).includes(startScheme)
+      ? startScheme
+      : "https://"
+  );
+  const [draft, setDraft] = createSignal(
+    startScheme !== null && (SCHEMES as readonly string[]).includes(startScheme)
+      ? start.trim().slice(startScheme.length)
+      : start
+  );
+  const needsScheme = (): boolean => type() === "starts-with" || type() === "exact";
+  /** What the rule is made of: the field, with the chosen scheme when the type needs one. */
+  const full = (): string =>
+    needsScheme() && draft().trim() !== "" && schemeOf(draft()) === null
+      ? `${scheme()}${draft().trim()}`
+      : draft();
+  const candidate = createMemo(() => ruleLine(type(), full()));
+  /** Typing or pasting a full address moves a known scheme into the menu. */
+  const onDraft = (value: string): void => {
+    const typed = schemeOf(value);
+    if (needsScheme() && typed !== null && (SCHEMES as readonly string[]).includes(typed)) {
+      setScheme(typed);
+      setDraft(value.trim().slice(typed.length));
+      return;
+    }
+    setDraft(value);
+  };
   const current = (): (typeof TYPES)[number] | undefined =>
     TYPES.find((item) => item.type === type());
   const preview = createMemo(() => {
@@ -110,7 +152,7 @@ function RuleEditor(props: {
   const nearMiss = createMemo(() => {
     if (type() !== "exact" && type() !== "starts-with") return null;
     if (!candidate().ok || preview().length > 0) return null;
-    const variant = wwwVariant(draft());
+    const variant = wwwVariant(full());
     if (variant === null) return null;
     const result = ruleLine(type(), variant);
     if (!result.ok) return null;
@@ -130,7 +172,7 @@ function RuleEditor(props: {
     const pages = preview().length;
     await props.onSubmit(result.line);
     if (props.mode === "add") {
-      setAdded({ value: draft().trim(), pages });
+      setAdded({ value: full().trim(), pages });
       setDraft("");
       field?.focus();
     }
@@ -144,7 +186,7 @@ function RuleEditor(props: {
         if (event.key === "Escape") props.onCancel();
       }}
     >
-      <div role="radiogroup" aria-label="Rule type" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div role="radiogroup" aria-label="Rule type" class="grid grid-cols-2 gap-2">
         <For each={TYPES}>
           {(item) => (
             <button
@@ -160,13 +202,23 @@ function RuleEditor(props: {
             >
               <span class="font-medium">{item.label}</span>
               <span class="text-xs text-muted">{item.explains}</span>
-              <span class="mt-1 flex flex-col gap-0.5 font-mono text-xs">
-                <span class="flex items-center gap-1.5 text-fg">
-                  <Icon name="check" size={12} class="shrink-0 text-keep" />
+              <span class="mt-1.5 flex flex-col gap-1.5 rounded-chip bg-line px-2.5 py-2 font-mono text-xs">
+                <span class="flex items-start gap-2 border-b border-border pb-1.5 text-fg">
+                  <span class="w-15 shrink-0 font-sans text-faint">Rule</span>
+                  <UrlText text={item.rule} />
+                </span>
+                <span class="flex items-start gap-2 text-fg">
+                  <span class="inline-flex w-15 shrink-0 items-center gap-1 font-sans text-keep">
+                    <Icon name="check" size={12} class="shrink-0" />
+                    Keeps
+                  </span>
                   <UrlText text={item.keeps} />
                 </span>
-                <span class="flex items-center gap-1.5 text-faint">
-                  <Icon name="x" size={12} class="shrink-0" />
+                <span class="flex items-start gap-2 text-muted">
+                  <span class="inline-flex w-15 shrink-0 items-center gap-1 font-sans text-faint">
+                    <Icon name="x" size={12} class="shrink-0" />
+                    Skips
+                  </span>
                   <UrlText text={item.skips} />
                 </span>
               </span>
@@ -174,17 +226,30 @@ function RuleEditor(props: {
           )}
         </For>
       </div>
-      <input
-        ref={(el) => (field = el)}
-        id="rule-value"
-        aria-label={`${current()?.label ?? "Rule"} rule`}
-        spellcheck={false}
-        autofocus
-        placeholder={current()?.placeholder}
-        class="h-9 min-w-0 rounded-control border border-border bg-bg px-3 font-mono text-sm outline-none placeholder:text-faint focus:border-accent"
-        value={draft()}
-        onInput={(event) => setDraft(event.currentTarget.value)}
-      />
+      <div class="flex min-w-0 rounded-control border border-border bg-bg focus-within:border-accent">
+        <Show when={needsScheme()}>
+          <select
+            id="rule-scheme"
+            aria-label="Scheme"
+            class="h-9 shrink-0 rounded-l-control border-0 border-r border-border bg-line pr-1 pl-2.5 font-mono text-sm text-fg outline-none"
+            value={scheme()}
+            onChange={(event) => setScheme(event.currentTarget.value)}
+          >
+            <For each={SCHEMES}>{(item) => <option value={item}>{item}</option>}</For>
+          </select>
+        </Show>
+        <input
+          ref={(el) => (field = el)}
+          id="rule-value"
+          aria-label={`${current()?.label ?? "Rule"} rule`}
+          spellcheck={false}
+          autofocus
+          placeholder={current()?.placeholder}
+          class="h-9 min-w-0 flex-1 border-0 bg-transparent px-3 font-mono text-sm outline-none placeholder:text-faint"
+          value={draft()}
+          onInput={(event) => onDraft(event.currentTarget.value)}
+        />
+      </div>
       <Show when={added() !== null && draft().trim() === ""}>
         <p id="rule-added" class="flex items-center gap-2 text-muted">
           <Icon name="check" size={15} class="shrink-0 text-keep" />
@@ -229,7 +294,7 @@ function RuleEditor(props: {
                     {plural(miss().count, "page")}:{" "}
                     <UrlText class="font-mono text-sm" text={miss().variant} />
                   </span>
-                  <button type="button" class={quiet} onClick={() => setDraft(miss().variant)}>
+                  <button type="button" class={quiet} onClick={() => onDraft(miss().variant)}>
                     Use this
                   </button>
                 </div>

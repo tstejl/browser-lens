@@ -43,17 +43,19 @@ export function RefreshButton(props: {
       type="button"
       id="refresh"
       aria-busy={phase() === "busy" ? "true" : "false"}
-      class="flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-1 text-left text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
+      class="flex min-h-11 w-full items-center gap-3 rounded-control px-2 py-1 text-left text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
       onClick={() => void run()}
     >
-      <Switch>
-        <Match when={phase() === "done"}>
-          <Icon name="check" class="text-keep" />
-        </Match>
-        <Match when={phase() !== "done"}>
-          <Icon name="refresh" class={phase() === "busy" ? "spin" : ""} />
-        </Match>
-      </Switch>
+      <span class={["nav-tile", phase() === "done" ? "text-keep" : "text-muted"]}>
+        <Switch>
+          <Match when={phase() === "done"}>
+            <Icon name="check" size={16} />
+          </Match>
+          <Match when={phase() !== "done"}>
+            <Icon name="refresh" size={16} class={phase() === "busy" ? "spin" : ""} />
+          </Match>
+        </Switch>
+      </span>
       <span class="flex flex-col leading-tight">
         <span id="refresh-label" class="text-fg">
           {phase() === "busy" ? "Refreshing" : phase() === "done" ? "Up to date" : "Refresh"}

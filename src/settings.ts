@@ -13,6 +13,13 @@ const SettingsSchema = v.object({
   theme: v.optional(v.fallback(v.picklist(["system", "light", "dark"]), "system"), "system"),
   /** "compact" scales the whole page down a step: smaller text and tighter spacing. */
   density: v.optional(v.fallback(v.picklist(["normal", "compact"]), "normal"), "normal"),
+  /** Where the action bar (search, filters, selection, Delete) sits in a list view. */
+  barPosition: v.optional(v.fallback(v.picklist(["top", "bottom"]), "top"), "top"),
+  /**
+   * Debug: text weight in dark mode. "lighter" thins every weight a little, which offsets light
+   * text looking bolder on a dark background; "regular" uses the same weights as light mode.
+   */
+  darkWeight: v.optional(v.fallback(v.picklist(["lighter", "regular"]), "lighter"), "lighter"),
   /** Date and time formats; each part falls back to "system" on its own. */
   dateTime: v.optional(
     v.fallback(
@@ -40,6 +47,8 @@ export const DEFAULT_SETTINGS: Settings = {
   retentionRules: "",
   theme: "system",
   density: "normal",
+  barPosition: "top",
+  darkWeight: "lighter",
   dateTime: DEFAULT_DATE_TIME
 };
 

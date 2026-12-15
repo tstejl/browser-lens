@@ -36,7 +36,7 @@ const BROWSE: readonly { view: View; label: string; icon: IconName; tone: string
 function NavIcon(props: { icon: IconName; tone: string }): JSX.Element {
   return (
     <span class={["nav-tile", props.tone]}>
-      <Icon name={props.icon} size={15} />
+      <Icon name={props.icon} size={16} />
     </span>
   );
 }
@@ -50,7 +50,7 @@ async function loadHistory(): Promise<HistoryEntry[]> {
 }
 
 const navItem =
-  "flex h-9 w-full items-center gap-2.5 rounded-control px-2 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
+  "flex h-10 w-full items-center gap-3 rounded-control px-2 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
 
 function NavButton(props: {
   view: View;
@@ -144,6 +144,18 @@ export function HistoryApp(): JSX.Element {
     () => settings().density,
     (density) => {
       document.documentElement.dataset["density"] = density;
+    }
+  );
+  createEffect(
+    () => settings().darkWeight,
+    (weight) => {
+      document.documentElement.dataset["darkWeight"] = weight;
+    }
+  );
+  createEffect(
+    () => settings().barPosition,
+    (position) => {
+      document.documentElement.dataset["barPosition"] = position;
     }
   );
   // The switch by the logo shows the other mode, so it needs to know the system's.
@@ -258,8 +270,8 @@ export function HistoryApp(): JSX.Element {
   return (
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
       <Toaster />
-      <aside class="sticky top-0 flex h-screen w-56 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 py-5">
-        <div class="mb-4 flex items-center gap-2.5 pr-0.5 pl-2.5 font-semibold">
+      <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 py-5">
+        <div class="mb-5 flex items-center gap-3 pr-0.5 pl-2 font-semibold">
           <span class="inline-flex size-7 items-center justify-center rounded-control bg-fg text-bg">
             <Icon name="search" size={15} />
           </span>
@@ -278,8 +290,10 @@ export function HistoryApp(): JSX.Element {
             </button>
           </Loading>
         </div>
-        <div class="px-3 pb-1 text-xs font-semibold tracking-wide text-faint uppercase">Browse</div>
-        <nav class="flex flex-col gap-0.5" aria-label="Views">
+        <div class="px-3 pb-1.5 text-xs font-semibold tracking-wide text-faint uppercase">
+          Browse
+        </div>
+        <nav class="flex flex-col gap-1" aria-label="Views">
           <For each={BROWSE}>
             {(item) => (
               <button
@@ -295,7 +309,7 @@ export function HistoryApp(): JSX.Element {
             )}
           </For>
         </nav>
-        <div class="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-faint uppercase">
+        <div class="px-3 pt-5 pb-1.5 text-xs font-semibold tracking-wide text-faint uppercase">
           Rules
         </div>
         <NavButton
@@ -307,7 +321,7 @@ export function HistoryApp(): JSX.Element {
           onPick={setTab}
         />
         <div class="flex-1" />
-        <div class="flex flex-col gap-0.5 border-t border-border pt-3">
+        <div class="flex flex-col gap-1 border-t border-border pt-3">
           <RefreshButton
             updatedAt={loadedAt()}
             newPages={visited().size}

@@ -125,8 +125,8 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 1.625rem;
-    height: 1.625rem;
+    width: 1.75rem;
+    height: 1.75rem;
     border-radius: var(--radius-control);
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
@@ -139,6 +139,10 @@
   }
   .sticky-bar > * {
     pointer-events: auto;
+  }
+  /* Rows that grow out of the bar (search, filters) are divided from the main row by a line. */
+  .bar-row {
+    border-top: var(--default-border-width) solid var(--bl-border);
   }
 }
 
@@ -319,5 +323,47 @@ li[data-selected] + li[data-selected] {
   .switch:focus-visible {
     outline: 2px solid var(--bl-accent);
     outline-offset: 2px;
+  }
+}
+
+/* In the utilities layer, so these beat the bar's own position and spacing classes. */
+@layer utilities {
+  /*
+   * "Action bar: Bottom" (Settings). The bar moves to the end of its view and sticks to the
+   * bottom of the window, floating over the list with the fade turned upside down. Its rows
+   * grow upward, and menus and the Delete confirmation open upward.
+   */
+  :root[data-bar-position="bottom"] .sticky-bar {
+    top: auto;
+    bottom: 0;
+    order: 99;
+    margin: auto -0.5rem 0;
+    padding: 1.125rem 0.5rem 1rem;
+    background: linear-gradient(to top, var(--bl-bg) calc(100% - 1.25rem), transparent);
+  }
+  /* The view fills the window, so a short list still leaves the bar at the bottom edge. */
+  :root[data-bar-position="bottom"] main > :has(> .sticky-bar) {
+    min-height: calc(100vh - 3rem);
+  }
+  :root[data-bar-position="bottom"] .bar-card {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  :root[data-bar-position="bottom"] .bar-row {
+    border-top: 0;
+    border-bottom: var(--default-border-width) solid var(--bl-border);
+  }
+  :root[data-bar-position="bottom"] .bar-pop {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+    margin: 0;
+  }
+  :root[data-bar-position="bottom"] .bar-below {
+    top: auto;
+    bottom: 100%;
+  }
+  /* The done toast rises above a bar at the bottom. */
+  :root[data-bar-position="bottom"] .toast-host {
+    bottom: 7.5rem;
   }
 }

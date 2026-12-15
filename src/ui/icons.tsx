@@ -90,6 +90,13 @@ const PATHS = {
   filter: () => <path d="M4 6h16M7 12h10M10 18h4" />,
   upload: () => <path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4" />,
   plus: () => <path d="M12 5v14M5 12h14" />,
+  /** Clear a selection: an empty checkbox with an x. */
+  deselect: () => (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="m9.5 9.5 5 5m0-5-5 5" />
+    </>
+  ),
   check: () => (
     <>
       <circle cx="12" cy="12" r="9" />

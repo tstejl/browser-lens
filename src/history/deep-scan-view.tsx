@@ -19,6 +19,7 @@ import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon, type IconName } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
+import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
 import { applyFilters } from "./filters";
 import { trackerParams } from "./trackers";
@@ -260,6 +261,13 @@ export function DeepScanView(props: { askFirst: boolean }) {
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const [dragging, setDragging] = createSignal(false);
   const filterState = createFilters<HiddenType>();
+  const search = createSearch({
+    value: query,
+    onInput: (value) => {
+      setQuery(value);
+      setLimit(PAGE_SIZE);
+    }
+  });
   const filters = filterState.filters;
   const toggleFilters = (): void => {
     filterState.toggle();
@@ -499,6 +507,20 @@ export function DeepScanView(props: { askFirst: boolean }) {
         {(result) => (
           <>
             <StickyBar
+              searchOpen={search.open()}
+              searchRow={
+                <SearchRow
+                  value={query()}
+                  onInput={(value) => {
+                    setQuery(value);
+                    setLimit(PAGE_SIZE);
+                  }}
+                  onClose={search.close}
+                  label="Search hidden entries"
+                  sites={[]}
+                  placeholder="Words, site:example.com or re:pattern"
+                />
+              }
               rowOpen={filterState.open()}
               row={
                 <div
@@ -517,21 +539,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 </div>
               }
             >
-              <label class="flex h-9 w-72 shrink-0 items-center gap-2 rounded-row border border-border bg-bg px-3 text-faint focus-within:border-accent">
-                <Icon name="search" />
-                <input
-                  id="scan-search"
-                  type="search"
-                  aria-label="Search hidden entries"
-                  placeholder="Search: words, site:, re:"
-                  class="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
-                  value={query()}
-                  onInput={(event) => {
-                    setQuery(event.currentTarget.value);
-                    setLimit(PAGE_SIZE);
-                  }}
-                />
-              </label>
+              <SearchButton open={search.open()} onToggle={search.toggle} />
               <FilterButton
                 open={filterState.open()}
                 filters={filters()}

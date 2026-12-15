@@ -86,7 +86,8 @@ test("Deep Scan finds backdated hops and deletes one without touching its page",
   await page.locator("#history-file").setInputFiles(historyCopy);
   await page.locator("#scan-summary").waitFor();
   // Only the backdated https hop; the live chain left an http one.
-  await page.locator("#scan-search").fill("re:^https://accounts\\.example\\.test/");
+  await page.locator("#search-open").click();
+  await page.locator("#search").fill("re:^https://accounts\\.example\\.test/");
   const hop = page.locator("li.entry", { hasText: "/o/oauth2/v2/auth" });
   expect(await hop.textContent()).toContain("Led to");
   expect(await hop.textContent()).toContain("app.example.test/dashboard");

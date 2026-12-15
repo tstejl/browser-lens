@@ -8,7 +8,7 @@ import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
-import { SearchBox } from "./search-box";
+import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
@@ -79,6 +79,8 @@ function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckS
 
 /** Where the sticky bar ends; it is taller when it wraps onto two lines on narrow windows. */
 function stickyBottom(): number {
+  // Docked at the bottom, the bar covers nothing at the top of the window.
+  if (document.documentElement.dataset["barPosition"] === "bottom") return 0;
   return document.querySelector("#sticky-bar")?.getBoundingClientRect().bottom ?? 0;
 }
 
@@ -353,8 +355,10 @@ export function HistoryView(props: {
     setSelection(EMPTY_SELECTION);
     setSkippedKept(new Set<string>());
   };
+  // A new search or filter clears the selection. Compared as text, so opening or closing the
+  // filter row with nothing set keeps it.
   createEffect(
-    () => [props.searching, props.query, filters()],
+    () => `${props.search}\n${JSON.stringify(filters())}`,
     () => {
       clear();
       setShown(DAYS_PER_BATCH);
@@ -396,7 +400,7 @@ export function HistoryView(props: {
   const dayKeys = createMemo(() => days().map((day) => day.key));
   const dayKeySet = createMemo(() => new Set(dayKeys()));
   const [calendarOpen, setCalendarOpen] = createSignal(false);
-  const [searchOpen, setSearchOpen] = createSignal(false);
+  const search = createSearch({ value: () => props.search, onInput: props.onSearch });
   const sites = createMemo(() => siteCounts(props.entries.map((entry) => entry.url)));
   const visibleDays = createMemo(() => days().slice(0, shown()));
   const order = createMemo(() =>
@@ -580,6 +584,17 @@ export function HistoryView(props: {
             </button>
           ) : undefined
         }
+        searchOpen={search.open()}
+        searchRow={
+          <SearchRow
+            value={props.search}
+            onInput={props.onSearch}
+            onClose={search.close}
+            label="Search history"
+            sites={sites()}
+            placeholder="Words, site:example.com or re:pattern"
+          />
+        }
         rowOpen={filterState.open()}
         row={
           <div
@@ -595,33 +610,19 @@ export function HistoryView(props: {
           </div>
         }
       >
-        <SearchBox
-          value={props.search}
-          onInput={props.onSearch}
-          onOpen={setSearchOpen}
-          label="Search history"
-          sites={sites()}
-          placeholder="Search: words, site:example.com, re:pattern"
-        />
+        <SearchButton open={search.open()} onToggle={search.toggle} />
         <FilterButton open={filterState.open()} filters={filters()} onToggle={filterState.toggle} />
-        <Show when={!searchOpen() && filtered()}>
+        <Show when={props.searching || filtered()}>
           <div class="flex min-w-0 grow-12 basis-0 items-baseline gap-2 px-1">
             <span class="font-semibold whitespace-nowrap">Matching pages</span>
             <span id="match-count" class="text-sm whitespace-nowrap text-muted">
-              {plural(feed().length, "page")}
+              {props.searching && !props.query.ok
+                ? "Invalid regex in search"
+                : plural(feed().length, "page")}
             </span>
           </div>
         </Show>
-        <Show
-          when={!searchOpen() && !filtered()}
-          fallback={
-            <Show when={props.searching}>
-              <span id="count" class="shrink-0 px-1 text-sm whitespace-nowrap text-muted">
-                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
-              </span>
-            </Show>
-          }
-        >
+        <Show when={!props.searching && !filtered()}>
           {/* The date controls and the chart share one flex item: the chart takes the room left
               on the row and never pushes Clear and Delete onto a second line. */}
           <div class="flex grow-12 basis-0 items-center gap-3">

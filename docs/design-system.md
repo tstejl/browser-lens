@@ -26,7 +26,9 @@ Other scales:
 
 - Radius: `rounded-chip` 6px, `rounded-control` 8px, `rounded-row` 10px, `rounded-panel` 14px.
 - Shadow: `shadow-sm` for sticky bars, `shadow-raised` for menus.
-- Font: Inter (bundled, variable weight) via `font-sans`.
+- Font: Inter (bundled, variable weight) via `font-sans`. Weights come from
+  `--bl-weight-normal/medium/semibold` (400/500/600). Dark mode thins them to 370/470/570,
+  because light text on a dark background looks heavier; a debug setting turns that off.
 - Spacing: Tailwind's 4px scale.
 - Motion: `--bl-duration-fast` 120ms, `--bl-duration-base` 180ms, `--bl-duration-slow` 220ms,
   `--bl-ease` (ease-out). All durations become 0 when the system asks for reduced motion.
@@ -40,9 +42,15 @@ The accent is a single token, so it can be changed in one place.
 
 ## Patterns
 
-- **Sticky bar** (`src/ui/sticky-bar.tsx`): one card at the top of every list view. Below it the
-  page background fades out over the last 1.25rem, so rows scroll under it without a hard edge.
-  An optional second row (the filter row) opens inside the same card.
+- **Action bar** (`src/ui/sticky-bar.tsx`): one card on every list view. It sticks to the top
+  of the window, with the page background fading out under it so rows never meet a hard edge.
+  The "Action bar: Bottom" setting floats it at the bottom instead (`data-bar-position` on
+  `<html>`): rows that grow out of it open upward, and so do its menus (`.bar-pop`).
+- **Bar buttons**: every button in the bar has an icon and a label (Search, Filter, Clear,
+  Delete). Search and Filter take an accent border while their row is open.
+- **Search row** (`src/history/search-box.tsx`): Search, `/` or Ctrl+K grow a row with a tall
+  bordered field, `site:` and `re:` buttons that insert the syntax, and Close. Closing folds the
+  row away and then clears the search, like the filter row.
 - **Filter row** (`src/ui/filter-row.tsx`): the Filter button opens it; pressing Filter again or
   Esc closes it and clears every filter, so nothing filters while the row is hidden. Groups sit
   on one line, each label beside its own control: Type (toggle chips, union) and Older than

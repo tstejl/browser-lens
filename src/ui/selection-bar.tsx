@@ -114,13 +114,14 @@ export function SelectionBar(props: {
       <button
         type="button"
         id="clear-selection"
-        class={`${button} ml-auto w-21 border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
+        class={`${button} ml-auto border border-border text-fg enabled:hover:bg-sel disabled:text-faint`}
         disabled={phase() === "busy" || !active()}
         onClick={() => {
           setPhase("idle");
           props.onClear();
         }}
       >
+        <Icon name="deselect" size={15} />
         Clear
       </button>
       <div class="relative" ref={(el) => (root = el)}>
@@ -144,7 +145,7 @@ export function SelectionBar(props: {
             when={phase() === "busy"}
             fallback={
               <>
-                <Icon name="trash" />
+                <Icon name="trash" size={15} />
                 Delete
               </>
             }
@@ -158,7 +159,7 @@ export function SelectionBar(props: {
             id="delete-confirm"
             role="dialog"
             aria-labelledby="delete-confirm-title"
-            class="pop-in absolute top-11 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
+            class="bar-pop pop-in absolute top-11 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
           >
             <h2 id="delete-confirm-title" class="text-base leading-snug font-semibold">
               {props.confirmTitle}
