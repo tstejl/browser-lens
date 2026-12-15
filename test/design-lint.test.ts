@@ -8,12 +8,12 @@ describe("design lint", () => {
     expect(designLint()).toEqual({ findings: [], staleLegacy: [] });
   });
 
-  test("flags raw colours outside the token file", () => {
-    expect(rules("src/x.css", "a { color: #333; }")).toEqual(["raw-colour"]);
-    expect(rules("src/x.css", "a { color:#0969da; }")).toEqual(["raw-colour"]);
-    expect(rules("src/x.css", "a { background: rgb(0 0 0 / 50%); }")).toEqual(["raw-colour"]);
-    expect(rules("src/x.tsx", 'const c = "#ffffff";')).toEqual(["raw-colour"]);
-    expect(rules("src/x.tsx", "style={{ color: oklch(0.5 0.1 200) }}")).toEqual(["raw-colour"]);
+  test("flags raw colors outside the token file", () => {
+    expect(rules("src/x.css", "a { color: #333; }")).toEqual(["raw-color"]);
+    expect(rules("src/x.css", "a { color:#0969da; }")).toEqual(["raw-color"]);
+    expect(rules("src/x.css", "a { background: rgb(0 0 0 / 50%); }")).toEqual(["raw-color"]);
+    expect(rules("src/x.tsx", 'const c = "#ffffff";')).toEqual(["raw-color"]);
+    expect(rules("src/x.tsx", "style={{ color: oklch(0.5 0.1 200) }}")).toEqual(["raw-color"]);
   });
 
   test("allows tokens, selectors and the token file itself", () => {
@@ -21,8 +21,8 @@ describe("design lint", () => {
     expect(rules("src/x.css", "#search, #add { flex: 1; }")).toEqual([]);
     expect(rules("src/x.css", "#fade,\n#add {\n  flex: 1;\n}")).toEqual([]);
     expect(rules("src/x.css", "a {\n  box-shadow:\n    0 1px #000,\n    0 2px #fff;\n}")).toEqual([
-      "raw-colour",
-      "raw-colour"
+      "raw-color",
+      "raw-color"
     ]);
     expect(rules("src/ui/theme.css", "--bl-bg: light-dark(#f6f6f7, #0f1012);")).toEqual([]);
   });

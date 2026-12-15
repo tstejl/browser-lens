@@ -55,9 +55,9 @@ const TYPES: readonly {
   },
   {
     type: "pattern",
-    label: "Pattern",
+    label: "Regex",
     placeholder: "token=\\w+",
-    explains: "Addresses matching a JavaScript regular expression. Rule: token=",
+    explains: "Addresses matching a JavaScript regex. Rule: token=",
     keeps: "example.com/?token=abc",
     skips: "example.com/?tok=abc"
   }
@@ -67,7 +67,7 @@ const LABEL: Record<RuleType, string> = {
   site: "Site",
   "starts-with": "Starts with",
   exact: "Exact",
-  pattern: "Pattern"
+  pattern: "Regex"
 };
 
 function plural(count: number, one: string, many = `${one}s`): string {
@@ -327,8 +327,8 @@ export function KeepListView(props: {
       <section class="rounded-panel border border-border bg-surface p-5">
         <h1 class="text-base font-semibold">Keep list</h1>
         <p class="text-muted">
-          Selecting a whole day, hour, domain or session skips these pages, and automatic cleanup
-          never removes them. You can still delete one by ticking it yourself.
+          Selecting a whole day, hour, site or session skips these pages, and automatic cleanup
+          never removes them. You can still delete one by selecting it yourself.
         </p>
       </section>
 

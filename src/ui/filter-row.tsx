@@ -14,7 +14,7 @@ export interface FilterType<T extends string> {
   readonly id: T;
   readonly label: string;
   readonly icon: IconName;
-  /** Tailwind text colour class for the icon, e.g. "text-hop". */
+  /** Tailwind text color class for the icon, e.g. "text-hop". */
   readonly tone: string;
 }
 

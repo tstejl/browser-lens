@@ -119,7 +119,7 @@
     stroke-dashoffset: 0;
   }
 
-  /* A sidebar view's icon on a soft tile of its own hue (the text colour set on the tile). */
+  /* A sidebar view's icon on a soft tile of its own hue (the text color set on the tile). */
   .nav-tile {
     display: inline-flex;
     flex-shrink: 0;
@@ -250,7 +250,7 @@
 }
 
 /*
- * Neighbouring selected rows read as one block: only the block's outer corners are rounded.
+ * Neighboring selected rows read as one block: only the block's outer corners are rounded.
  * Rows mark themselves with data-selected. Unlayered, so it wins over the rounded-row utility.
  */
 li[data-selected]:has(+ li[data-selected]) {

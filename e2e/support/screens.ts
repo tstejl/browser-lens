@@ -37,8 +37,8 @@ async function shootView(page: Page, name: string, out: string): Promise<ViewPro
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
-    // Finishes colour transitions started by the scheme switch; headless Chrome can leave them
-    // frozen halfway, which shows buttons in neither scheme's colours.
+    // Finishes color transitions started by the scheme switch; headless Chrome can leave them
+    // frozen halfway, which shows buttons in neither scheme's colors.
     await page.screenshot({
       path: path.join(out, `${scheme}-${String(width)}-${name}.png`),
       animations: "disabled"

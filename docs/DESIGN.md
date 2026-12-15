@@ -126,7 +126,7 @@ Open question Q4: can the picker read the file while the browser holds it? On Wi
 
 ### 5.1 Views
 - **Timeline (default):** visible history by day. Each row can expand to show its hidden hops (badge: "3 hidden hops"). A toggle shows hidden entries inline.
-- **Sessions:** groups by browsing session or chain, e.g. "Amazon: Owala bottle, 14 pages, 9 hidden hops". Delete a whole session in one action. This is the "I'm done shopping" flow. *(Done: per-site sessions split at 30-minute gaps, labelled by the most visited page, with hidden-hop counts and "Delete…".)*
+- **Sessions:** groups by browsing session or chain, e.g. "Amazon: Owala bottle, 14 pages, 9 hidden hops". Delete a whole session in one action. This is the "I'm done shopping" flow. *(Done: per-site sessions split at 30-minute gaps, labeled by the most visited page, with hidden-hop counts and "Delete…".)*
 - **Domains:** per-domain counts (visible / hidden), last visit, one-click "delete domain incl. hidden".
 - **Hidden only:** everything hidden, grouped by kind (sign-in, tracking or marketing redirect, http→https, embedded page) using simple heuristics: known IdP hosts, `utm_`/`ref_`/`visitId` parameters, scheme upgrade.
 - **Surfaces:** a full-page app (`history.html`, optionally overriding `chrome://history` as an opt-in setting), a popup for quick actions on the current site, and a side panel where supported.
@@ -182,7 +182,7 @@ James tested PRs 11–16. Everything works. His notes for the redesign:
 
 ### 5.10 Site icons (favicons), planned
 
-Rows show a letter in a grey square where the site's own icon would help most: icons are read
+Rows show a letter in a gray square where the site's own icon would help most: icons are read
 faster than host names. Chromium lets an extension page read the icons the browser already
 stores, without any network request:
 
@@ -340,7 +340,7 @@ Deleting history can't be undone, so a green CI run must mean the code is safe t
 
 ## Appendix A: prototype
 
-`prototype/clean_history.py` (Python, stdlib only): dry-run by default, `--apply` backs up then deletes hidden visits from a closed browser's profile, honouring `keep.txt` and protecting typed and bookmarked URLs. Tested on a copy of a Dia profile: 88 hidden visits removed, all 148 visible kept, `PRAGMA integrity_check` ok, no dangling rows.
+`prototype/clean_history.py` (Python, stdlib only): dry-run by default, `--apply` backs up then deletes hidden visits from a closed browser's profile, honoring `keep.txt` and protecting typed and bookmarked URLs. Tested on a copy of a Dia profile: 88 hidden visits removed, all 148 visible kept, `PRAGMA integrity_check` ok, no dangling rows.
 
 ## Appendix B: transition bits (Chromium)
 

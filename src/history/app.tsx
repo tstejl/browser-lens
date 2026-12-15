@@ -8,7 +8,7 @@ import { openLedger } from "../ledger/ledger-db";
 import { makeDateTimeFormat } from "../datetime";
 import { loadSettings, updateSettings } from "../settings";
 import { otherMode, shownMode, type Mode } from "../theme-mode";
-import { applyTheme, centreOf, revealTheme } from "../ui/reveal";
+import { applyTheme, centerOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
 import { DeepScanView } from "./deep-scan-view";
 import { fmt, setFmt } from "./format";
@@ -27,7 +27,7 @@ const db = openLedger();
 /** Each view has its own hue, on a small tinted tile, so the sidebar reads at a glance. */
 const BROWSE: readonly { view: View; label: string; icon: IconName; tone: string }[] = [
   { view: "history", label: "History", icon: "clock", tone: "text-accent" },
-  { view: "domains", label: "Domains", icon: "globe", tone: "text-domain" },
+  { view: "domains", label: "Sites", icon: "globe", tone: "text-domain" },
   { view: "sessions", label: "Sessions", icon: "layers", tone: "text-hop" },
   { view: "hidden", label: "Hidden entries", icon: "scan", tone: "text-tracker" }
 ];
@@ -152,7 +152,7 @@ export function HistoryApp(): JSX.Element {
   const mode = (): Mode => shownMode(settings().theme, systemDark());
   const switchMode = async (event: MouseEvent): Promise<void> => {
     const next = otherMode(mode());
-    const { x, y } = centreOf(event);
+    const { x, y } = centerOf(event);
     revealTheme(next, x, y);
     await updateSettings({ theme: next });
     setSettingsVersion((value) => value + 1);
@@ -353,8 +353,8 @@ export function HistoryApp(): JSX.Element {
               <GroupView
                 loadedAt={loadedAt()}
                 id="domains"
-                title="Domains"
-                noun="domain"
+                title="Sites"
+                noun="site"
                 groups={domains()}
                 db={db}
                 rules={rules()}

@@ -29,7 +29,7 @@ const PAGE_SIZE = 500;
 
 type HiddenType = "hops" | "trackers" | "embedded";
 const FILTER_TYPES: readonly FilterType<HiddenType>[] = [
-  { id: "hops", label: "Hops", icon: "hop", tone: "text-hop" },
+  { id: "hops", label: "Redirects", icon: "hop", tone: "text-hop" },
   { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" },
   { id: "embedded", label: "Embedded", icon: "layers", tone: "text-faint" }
 ];
@@ -77,13 +77,13 @@ function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protectio
   return null;
 }
 
-/** Why Select all leaves an entry out, in a plain sentence under its address. */
+/** Why selecting all leaves an entry out, in a plain sentence under its address. */
 type TagId = "hop" | "keyword" | "embedded" | "trackers" | "visible" | "kept";
 
 /** The short tags on a hidden entry, each with the one sentence the legend and its hover give. */
 const TAGS: Record<TagId, { label: string; icon: IconName; tone: string; about: string }> = {
   hop: {
-    label: "Hop",
+    label: "Redirect",
     icon: "hop",
     tone: "text-hop",
     about: "A page the browser passed through on the way to another page."
@@ -110,13 +110,13 @@ const TAGS: Record<TagId, { label: string; icon: IconName; tone: string; about: 
     label: "In history",
     icon: "clock",
     tone: "text-faint",
-    about: "Also in your normal history. Select all skips it."
+    about: "Also in your normal history. Selecting all skips it."
   },
   kept: {
     label: "Kept",
     icon: "pin",
     tone: "text-keep",
-    about: "Matches your keep list. Select all skips it."
+    about: "Matches your keep list. Selecting all skips it."
   }
 };
 const TAG_ORDER: readonly TagId[] = ["hop", "keyword", "embedded", "trackers", "visible", "kept"];
@@ -224,7 +224,7 @@ function WhereIsTheFile(): JSX.Element {
       <Expand open={open()}>
         <p class="mt-2 text-muted">
           Paste the path into the file picker's name box. If the browser won't let it be read while
-          it runs, copy the file somewhere else and pick the copy.
+          it runs, copy the file somewhere else and choose the copy.
         </p>
         <ul class="mt-3 flex flex-col gap-1.5 text-xs">
           <For each={PROFILE_PATHS}>
@@ -439,7 +439,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
           <h1 class="text-base font-semibold">Hidden entries</h1>
           <span
             class="inline-flex text-faint"
-            title="Chromium keeps redirect hops and embedded pages out of its history list. Deep Scan finds them in a copy of the History file; deleting still goes through the browser."
+            title="The browser keeps redirects and embedded pages out of its history list. This page finds them in a copy of the History file; deleting still goes through the browser."
             aria-label="About hidden entries"
           >
             <Icon name="info" size={15} />
@@ -522,7 +522,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 <input
                   id="scan-search"
                   type="search"
-                  aria-label="Search hidden URLs"
+                  aria-label="Search hidden entries"
                   placeholder="Search: words, site:, re:"
                   class="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint"
                   value={query()}
@@ -539,9 +539,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
               />
               <SelectionBar
                 count={selectedUrls().length}
-                head={`${plural(selectedUrls().length, "hidden URL")} selected`}
+                head={`${plural(selectedUrls().length, "hidden entry", "hidden entries")} selected`}
                 askFirst={props.askFirst}
-                confirmTitle={`Delete ${plural(selectedUrls().length, "hidden URL")}?`}
+                confirmTitle={`Delete ${plural(selectedUrls().length, "hidden entry", "hidden entries")}?`}
                 confirmFacts={confirmFacts()}
                 onClear={() => setSelection(EMPTY_SELECTION)}
                 onDelete={deleteSelected}
@@ -558,10 +558,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   state={stateOf(selectable(), selection().selected)}
                   onChange={() => setSelection(toggleAll(selection(), selectable()))}
                 />
-                <span class="flex-1 text-sm text-faint">{plural(selectable().length, "URL")}</span>
+                <span class="flex-1 text-sm text-faint">
+                  {plural(selectable().length, "entry", "entries")}
+                </span>
                 <p id="scan-summary" class="flex gap-3 text-sm">
                   <span class="font-medium">{String(result().entries.length)} found</span>
-                  <span class="text-muted">{String(removed().size)} removed</span>
+                  <span class="text-muted">{String(removed().size)} deleted</span>
                 </p>
                 <TagLegend />
               </div>

@@ -48,14 +48,14 @@ import { trackerParams } from "./trackers";
 const DAYS_PER_BATCH = 3;
 
 const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
-  ordinary: { label: "Ordinary pages", icon: null, tone: "text-faint" },
-  hops: { label: "Pages with hidden hops", icon: "hop", tone: "text-hop" },
+  ordinary: { label: "Normal pages", icon: null, tone: "text-faint" },
+  hops: { label: "Pages with redirects", icon: "hop", tone: "text-hop" },
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
 
 const FILTER_TYPES: readonly FilterType<Kind>[] = [
-  { id: "ordinary", label: "Ordinary", icon: "globe", tone: "text-faint" },
-  { id: "hops", label: "Hops", icon: "hop", tone: "text-hop" },
+  { id: "ordinary", label: "Normal", icon: "globe", tone: "text-faint" },
+  { id: "hops", label: "Redirects", icon: "hop", tone: "text-hop" },
   { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" }
 ];
 
@@ -90,7 +90,7 @@ function scrollToId(id: string): void {
   window.scrollTo({ top });
 }
 
-/** A small labelled tag on a row: hidden hops, trackers, Kept. */
+/** A small labeled tag on a row: hidden hops, trackers, Kept. */
 const tag =
   "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-1.5 whitespace-nowrap";
 
@@ -155,7 +155,7 @@ function Row(props: {
                   onClick={() => setOpen((value) => !value)}
                 >
                   <Icon name="hop" size={13} class="text-hop" />
-                  {plural(props.hops.length, "hidden hop")}
+                  {plural(props.hops.length, "redirect")}
                 </button>
               </Show>
               <Show when={trackers().length > 0}>
@@ -219,7 +219,7 @@ function Row(props: {
 
 /**
  * A small chart of pages per hour for one day, newest hour first, with every third hour
- * labelled. It shows the whole day when 24 bars fit, otherwise as many hours as fit, following
+ * labeled. It shows the whole day when 24 bars fit, otherwise as many hours as fit, following
  * the hour in view. Click a bar to jump to that hour.
  */
 function HourStrip(props: {
@@ -336,7 +336,7 @@ export function HistoryView(props: {
   onShowNew: () => void;
 }): JSX.Element {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
-  // Kept pages a bulk tick left out. Only these rows show the Kept mark, to explain the gap.
+  // Kept pages a bulk selection left out. Only these rows show the Kept mark, to explain the gap.
   const [skippedKept, setSkippedKept] = createSignal<ReadonlySet<string>>(new Set());
   const [shown, setShown] = createSignal(DAYS_PER_BATCH);
   const [dayInView, setDayInView] = createSignal<string | null>(null);
@@ -410,20 +410,20 @@ export function HistoryView(props: {
   const pick = (entries: readonly HistoryEntry[], kinds: ReadonlySet<Kind>) =>
     pickByKinds(entries, kinds, hopCount, props.rules);
 
-  /** Ticks every pickable row of `entries`, or unticks them if all are ticked. */
+  /** Selects every pickable row of `entries`, or clears them if all are selected. */
   const toggleBulk = (entries: readonly HistoryEntry[], kinds: ReadonlySet<Kind>): void => {
     const picked = pick(entries, kinds);
-    const ticked = new Set(selected());
+    const chosen = new Set(selected());
     const kept = new Set(skippedKept());
-    if (stateOf(picked.urls, ticked) === "all") {
-      for (const url of picked.urls) ticked.delete(url);
+    if (stateOf(picked.urls, chosen) === "all") {
+      for (const url of picked.urls) chosen.delete(url);
       for (const url of picked.skipped) kept.delete(url);
     } else {
-      for (const url of picked.urls) ticked.add(url);
+      for (const url of picked.urls) chosen.add(url);
       for (const url of picked.skipped) kept.add(url);
     }
     setSkippedKept(kept);
-    setSelection({ selected: ticked, anchor: selection().anchor });
+    setSelection({ selected: chosen, anchor: selection().anchor });
   };
 
   const kindOptions = (entries: readonly HistoryEntry[]): KindOption[] => {
@@ -456,7 +456,7 @@ export function HistoryView(props: {
   const summarySub = (): string | undefined => {
     const parts = [
       selectedDays() > 1 ? `on ${String(selectedDays())} days` : null,
-      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "hidden hop")}` : null,
+      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "redirect")}` : null,
       skipped() > 0 ? `${plural(skipped(), "kept page")} skipped` : null
     ].filter((part) => part !== null);
     if (parts.length === 0) return undefined;
@@ -501,9 +501,9 @@ export function HistoryView(props: {
     clear();
   };
   const deleteOne = async (url: string): Promise<void> => {
-    const ticked = new Set(selected());
-    ticked.delete(url);
-    setSelection({ selected: ticked, anchor: selection().anchor });
+    const chosen = new Set(selected());
+    chosen.delete(url);
+    setSelection({ selected: chosen, anchor: selection().anchor });
     await deleteUrls([url]);
   };
 

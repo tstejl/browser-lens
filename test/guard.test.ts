@@ -38,7 +38,7 @@ test("each kind allows exactly what its rules allow, with the right reasons", as
   const results = await Promise.all(KINDS.map((kind) => guardDeletion(urls, kind, guard)));
   expect(results).toEqual([
     { allowed: urls, refused: [] },
-    // A hand tick in Hidden entries overrides the keep list, as in History.
+    // Selecting by hand in Hidden entries overrides the keep list, as in History.
     { allowed: urls, refused: [] },
     {
       allowed: ["https://free.test/"],

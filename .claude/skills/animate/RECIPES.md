@@ -67,7 +67,7 @@ Same shape as a popover, faster, plus the detail most implementations miss.
   transform: scale(0.97);
 }
 
-/* Once one tooltip is open, neighbours open instantly */
+/* Once one tooltip is open, neighbors open instantly */
 .tooltip[data-instant] {
   transition-duration: 0ms;
 }

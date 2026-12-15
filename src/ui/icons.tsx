@@ -1,8 +1,8 @@
 import type { JSX } from "@solidjs/web";
 
 /**
- * The icon set: simple 24px line icons drawn with currentColor, so they take the text colour or a
- * token colour from their parent. Add an icon only when its meaning is unmistakable.
+ * The icon set: simple 24px line icons drawn with currentColor, so they take the text color or a
+ * token color from their parent. Add an icon only when its meaning is unmistakable.
  */
 const PATHS = {
   refresh: () => (

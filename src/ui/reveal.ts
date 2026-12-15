@@ -36,8 +36,8 @@ export function revealTheme(theme: Settings["theme"], x: number, y: number): voi
   );
 }
 
-/** The centre of the element an event came from, as the point the reveal grows from. */
-export function centreOf(event: MouseEvent): { x: number; y: number } {
+/** The center of the element an event came from, as the point the reveal grows from. */
+export function centerOf(event: MouseEvent): { x: number; y: number } {
   const target = event.currentTarget;
   if (!(target instanceof Element)) return { x: event.clientX, y: event.clientY };
   const box = target.getBoundingClientRect();

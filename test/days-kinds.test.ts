@@ -85,7 +85,7 @@ describe("kinds", () => {
     expect(kindCounts(entries, hopCount)).toEqual({ ordinary: 2, hops: 1, trackers: 2 });
   });
 
-  test("picks the ticked kinds and skips clean kept pages", () => {
+  test("picks the selected kinds and skips clean kept pages", () => {
     const all = pickByKinds(entries, new Set(["ordinary", "hops", "trackers"]), hopCount, rules);
     expect(all.urls).toEqual([
       "https://shop.example/item",

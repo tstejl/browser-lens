@@ -13,7 +13,7 @@ export function otherMode(mode: Mode): Mode {
   return mode === "dark" ? "light" : "dark";
 }
 
-/** The radius a circle centred at (x, y) needs to cover a width-by-height page. */
+/** The radius a circle centered at (x, y) needs to cover a width-by-height page. */
 export function coverRadius(x: number, y: number, width: number, height: number): number {
   return Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
 }

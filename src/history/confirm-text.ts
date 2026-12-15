@@ -19,7 +19,7 @@ export function confirmText(selection: {
   kept: number;
   keptWithTrackers: number;
 }): ConfirmText {
-  const hops = selection.hiddenHops > 0 ? ` and ${plural(selection.hiddenHops, "hidden hop")}` : "";
+  const hops = selection.hiddenHops > 0 ? ` and ${plural(selection.hiddenHops, "redirect")}` : "";
   const facts: { kind: "kept" | "final"; text: string }[] = [];
   if (selection.kept > 0) {
     const what = selection.kept === 1 ? "is a kept page" : "are kept pages";
@@ -37,6 +37,6 @@ export function doneText(
 ): { title: string; detail?: string } {
   const title = `${plural(deleted.pages, noun.one, noun.many)} deleted`;
   return deleted.hiddenHops > 0
-    ? { title, detail: `and ${plural(deleted.hiddenHops, "hidden hop")} with them` }
+    ? { title, detail: `and ${plural(deleted.hiddenHops, "redirect")} with them` }
     : { title };
 }

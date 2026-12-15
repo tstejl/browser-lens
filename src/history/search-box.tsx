@@ -21,7 +21,7 @@ const menuRow =
 const SYNTAX = [
   { syntax: "words", text: "Words in the title or address" },
   { syntax: "site:example.com", text: "One site and its subdomains" },
-  { syntax: "re:pattern", text: "A regular expression on the address" }
+  { syntax: "re:pattern", text: "A regex on the address" }
 ] as const;
 
 const iconButton =
@@ -248,8 +248,7 @@ export function SearchBox(props: {
                       <Icon name="info" size={15} class="shrink-0" />
                       {error ?? (
                         <span>
-                          JavaScript regular expression, evaluated as{" "}
-                          <code class="font-mono">/pattern/i</code>
+                          JavaScript regex, evaluated as <code class="font-mono">/pattern/i</code>
                         </span>
                       )}
                     </p>

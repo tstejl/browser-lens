@@ -48,7 +48,7 @@ function isAutomatic(kind: DeletionKind): boolean {
  * - cascade-hop and retention: never a URL that has visible visits (checked now, not
  *   when planned).
  * The user's own explicit picks (user-selected, deep-scan) may include keep-list pages: the keep
- * list only steers bulk selection, and a hand tick overrides it. Bulk selection in the views
+ * list only steers bulk selection, and selecting a row by hand overrides it. Bulk selection in the views
  * skips kept entries before the request gets here.
  */
 export async function guardDeletion(

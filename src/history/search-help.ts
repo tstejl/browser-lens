@@ -23,7 +23,7 @@ function lastToken(value: string): string {
 
 /**
  * The help for a search: the ways to search while it is empty, sites from history while a
- * `site:` word is typed, and the regex flavour (or its error) while a `re:` word is typed.
+ * `site:` word is typed, and the regex flavor (or its error) while a `re:` word is typed.
  */
 export function searchHelp(value: string, sites: readonly SiteCount[]): SearchHelp {
   if (value.trim() === "") return { kind: "syntax" };

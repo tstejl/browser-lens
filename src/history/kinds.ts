@@ -39,7 +39,7 @@ export interface BulkPick {
 }
 
 /**
- * The pages a bulk tick selects: every page of one of the given kinds, except clean pages on the
+ * The pages a bulk selection picks: every page of one of the given kinds, except clean pages on the
  * keep list. Kept pages that carry trackers are included.
  */
 export function pickByKinds(

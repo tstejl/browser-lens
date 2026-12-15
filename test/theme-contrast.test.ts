@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Reads the light and dark value of every colour token in src/ui/theme.css and checks the pairs
+ * Reads the light and dark value of every color token in src/ui/theme.css and checks the pairs
  * the UI actually draws against WCAG 2.2 contrast: 4.5:1 for text, 3:1 for icons and other
  * non-text marks (success criteria 1.4.3 and 1.4.11).
  */
@@ -27,13 +27,13 @@ const TOKENS = tokens();
 
 function hex(name: string, mode: Mode): string {
   const token = TOKENS.get(name);
-  if (token === undefined) throw new Error(`Missing colour token --bl-${name}`);
+  if (token === undefined) throw new Error(`Missing color token --bl-${name}`);
   return token[mode];
 }
 
-function luminance(colour: string): number {
+function luminance(color: string): number {
   const channels = [1, 3, 5].map(
-    (start) => Number.parseInt(colour.slice(start, start + 2), 16) / 255
+    (start) => Number.parseInt(color.slice(start, start + 2), 16) / 255
   );
   const [r = 0, g = 0, b = 0] = channels.map((c) =>
     c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
@@ -83,7 +83,7 @@ describe("theme tokens", () => {
     expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
   });
 
-  test("every colour token has a light and a dark value", () => {
+  test("every color token has a light and a dark value", () => {
     const declared = [...CSS.matchAll(/--bl-([a-z-]+):\s*light-dark\(/gu)].map((m) => m[1]);
     const parsed = [...TOKENS.keys()];
     const notSolid = declared.filter((name) => !parsed.includes(name ?? ""));
