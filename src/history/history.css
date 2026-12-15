@@ -58,17 +58,36 @@
  * token is 0, so it opens at once.
  */
 @layer components {
+  /* Opens and closes with the strong ease-out, and retargets mid-way when toggled quickly:
+     transitions, not keyframes. The content drops in a few pixels as it opens. */
   .expand {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     transition:
-      grid-template-rows var(--bl-duration-base) var(--bl-ease),
-      opacity var(--bl-duration-fast) var(--bl-ease);
+      grid-template-rows var(--bl-duration-base) var(--bl-ease-snap),
+      opacity var(--bl-duration-fast) var(--bl-ease-snap);
+  }
+  .expand > * > * {
+    translate: 0 -0.25rem;
+    transition: translate var(--bl-duration-base) var(--bl-ease-snap);
   }
   .expand[data-open] {
     grid-template-rows: 1fr;
     opacity: 1;
+  }
+  .expand[data-open] > * > * {
+    translate: 0 0;
+  }
+
+  /* The sticky bar's backdrop: solid behind the bar, fading out below it, so rows scrolling
+     underneath dissolve instead of meeting a hard edge. */
+  .sticky-bar {
+    background: linear-gradient(to bottom, var(--bl-bg) calc(100% - 1.25rem), transparent);
+    pointer-events: none;
+  }
+  .sticky-bar > * {
+    pointer-events: auto;
   }
 }
 

@@ -16,11 +16,29 @@ import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
+import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
+import { applyFilters } from "./filters";
+import { trackerParams } from "./trackers";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
 import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
 
 const PAGE_SIZE = 500;
+
+type HiddenType = "hops" | "trackers" | "embedded";
+const FILTER_TYPES: readonly FilterType<HiddenType>[] = [
+  { id: "hops", label: "Hops", icon: "hop", tone: "text-hop" },
+  { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" },
+  { id: "embedded", label: "Embedded", icon: "layers", tone: "text-faint" }
+];
+
+/** What a hidden entry is, in the filter's terms. Search keywords count as hops. */
+function hiddenTypes(entry: HiddenEntry): Set<HiddenType> {
+  const types = new Set<HiddenType>();
+  for (const reason of entry.reasons) types.add(reason === "embedded page" ? "embedded" : "hops");
+  if (trackerParams(entry.url).length > 0) types.add("trackers");
+  return types;
+}
 
 const PROFILE_PATHS = [
   ["Chrome", String.raw`%LOCALAPPDATA%\Google\Chrome\User Data\Default\History`],
@@ -143,6 +161,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const [dragging, setDragging] = createSignal(false);
+  const filterState = createFilters<HiddenType>();
+  const filters = filterState.filters;
+  const toggleFilters = (): void => {
+    filterState.toggle();
+    setLimit(PAGE_SIZE);
+  };
 
   const parsed = createMemo(() => parseQuery(query()));
   const filtered = createMemo(() => {
@@ -150,7 +174,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
     const q = parsed();
     if (result === null || !q.ok) return [];
     const gone = removed();
-    return result.entries.filter(
+    const found = result.entries.filter(
       (entry) =>
         !gone.has(entry.url) &&
         matches(
@@ -163,6 +187,13 @@ export function DeepScanView(props: { askFirst: boolean }) {
           },
           q.terms
         )
+    );
+    return applyFilters(
+      found,
+      filters(),
+      hiddenTypes,
+      (entry) => entry.lastHiddenVisit,
+      Date.now()
     );
   });
   const shown = createMemo(() => filtered().slice(0, limit()));
@@ -351,7 +382,25 @@ export function DeepScanView(props: { askFirst: boolean }) {
       <Show when={scan()}>
         {(result) => (
           <>
-            <StickyBar>
+            <StickyBar
+              rowOpen={filterState.open()}
+              row={
+                <div
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") toggleFilters();
+                  }}
+                >
+                  <FilterRow
+                    types={FILTER_TYPES}
+                    filters={filterState.shown()}
+                    onChange={(value) => {
+                      filterState.set(value);
+                      setLimit(PAGE_SIZE);
+                    }}
+                  />
+                </div>
+              }
+            >
               <label class="flex h-9 w-72 shrink-0 items-center gap-2 rounded-row border border-border bg-bg px-3 text-faint focus-within:border-accent">
                 <Icon name="search" />
                 <input
@@ -367,6 +416,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   }}
                 />
               </label>
+              <FilterButton
+                open={filterState.open()}
+                filters={filters()}
+                onToggle={toggleFilters}
+              />
               <SelectionBar
                 count={selectedUrls().length}
                 head={`${plural(selectedUrls().length, "hidden URL")} selected`}

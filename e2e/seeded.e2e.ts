@@ -105,6 +105,23 @@ test("Deep Scan finds backdated hops and deletes one without touching its page",
   expect(await visits("https://app.example.test/dashboard")).toBe(before);
 }, 30_000);
 
+test("the filter row narrows History by type, and closing it clears the filter", async () => {
+  await page.goto(historyPage("#history"));
+  await page.locator("#pick-day").waitFor();
+  await page.locator("#filter-toggle").click();
+  await page.locator("#filter-type-hops").click();
+  await page.locator("#match-count").waitFor();
+  const rows = page.locator("li.entry");
+  // Every row left has hidden hops, and the matches can be selected as a whole.
+  expect(await rows.count()).toBeGreaterThan(0);
+  expect(await page.locator("li.entry:not(:has(button.hops))").count()).toBe(0);
+  await page.locator("#select-matches").waitFor();
+  await page.locator("#filter-toggle").click();
+  await page.locator("#pick-day").waitFor();
+  expect(await page.locator("#select-matches").count()).toBe(0);
+  expect(await page.locator("#filter-toggle").textContent()).toBe("Filter");
+}, 30_000);
+
 test("dragging a file over Hidden entries opens a drop zone, and a drop loads it", async () => {
   await page.goto(historyPage("#hidden"));
   await page.locator("#history-file").waitFor({ state: "attached" });
