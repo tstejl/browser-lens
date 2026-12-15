@@ -113,6 +113,7 @@ function Row(props: {
   return (
     <li
       data-row={props.entry.url}
+      data-hoverable
       data-selected={props.selected ? "" : undefined}
       class={[
         "entry group rounded-row px-3 py-2 transition-colors duration-150 ease-out",
@@ -727,64 +728,66 @@ export function HistoryView(props: {
           />
         }
       >
-        <For each={visibleDays()}>
+        <For each={visibleDays()} keyed={(day) => day.key}>
           {(day) => {
-            const urls = (): readonly string[] => pick(day.entries, ALL_KINDS).urls;
+            const urls = (): readonly string[] => pick(day().entries, ALL_KINDS).urls;
             return (
               <section
-                id={`day-${day.key}`}
-                data-day={day.key}
+                id={`day-${day().key}`}
+                data-day={day().key}
                 data-fold
                 class="flex flex-col gap-3"
               >
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
-                    label={fmt().day(keyToDate(day.key))}
+                    label={fmt().day(keyToDate(day().key))}
                     class="select-day text-lg font-semibold"
                     state={stateOf(urls(), selected())}
-                    onChange={() => toggleBulk(day.entries, ALL_KINDS)}
+                    onChange={() => toggleBulk(day().entries, ALL_KINDS)}
                   />
-                  <Show when={relativeLabel(day.key)}>
+                  <Show when={relativeLabel(day().key)}>
                     {(label) => <span class="text-sm text-muted">{label()}</span>}
                   </Show>
-                  <span class="text-sm text-faint">{plural(day.entries.length, "page")}</span>
+                  <span class="text-sm text-faint">{plural(day().entries.length, "page")}</span>
                   <KindMenu
-                    label={`Select in ${fmt().day(keyToDate(day.key))}`}
-                    all={{ count: day.entries.length, state: stateOf(urls(), selected()) }}
-                    onAll={() => toggleBulk(day.entries, ALL_KINDS)}
-                    kinds={kindOptions(day.entries)}
-                    onKind={(id) => toggleBulk(day.entries, new Set([id as Kind]))}
+                    label={`Select in ${fmt().day(keyToDate(day().key))}`}
+                    all={{ count: day().entries.length, state: stateOf(urls(), selected()) }}
+                    onAll={() => toggleBulk(day().entries, ALL_KINDS)}
+                    kinds={kindOptions(day().entries)}
+                    onKind={(id) => toggleBulk(day().entries, new Set([id as Kind]))}
                   />
                 </div>
-                <For each={day.hours}>
+                <For each={day().hours} keyed={(hour) => hour.hour}>
                   {(hour) => {
-                    const hourUrls = (): readonly string[] => pick(hour.entries, ALL_KINDS).urls;
+                    const hourUrls = (): readonly string[] => pick(hour().entries, ALL_KINDS).urls;
                     return (
                       <section
-                        id={`hour-${day.key}-${String(hour.hour)}`}
-                        data-hour={hour.hour}
+                        id={`hour-${day().key}-${String(hour().hour)}`}
+                        data-hour={hour().hour}
                         data-fold
                         class="rounded-panel border border-border bg-surface p-2"
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
                           <TriCheckbox
-                            label={fmt().hour(hour.hour)}
+                            label={fmt().hour(hour().hour)}
                             class="select-hour tabular-nums"
                             state={stateOf(hourUrls(), selected())}
-                            onChange={() => toggleBulk(hour.entries, ALL_KINDS)}
+                            onChange={() => toggleBulk(hour().entries, ALL_KINDS)}
                           />
                           <span class="text-xs text-muted">
-                            {plural(hour.entries.length, "page")}
+                            {plural(hour().entries.length, "page")}
                           </span>
                         </div>
                         <ul class="flex flex-col">
-                          <For each={hour.entries}>
+                          <For each={hour().entries} keyed={(entry) => entry.url}>
                             {(entry) => (
                               <Row
-                                entry={entry}
-                                hops={props.hops.get(entry.url) ?? []}
-                                selected={selected().has(entry.url)}
-                                kept={skippedKept().has(entry.url) && !selected().has(entry.url)}
+                                entry={entry()}
+                                hops={props.hops.get(entry().url) ?? []}
+                                selected={selected().has(entry().url)}
+                                kept={
+                                  skippedKept().has(entry().url) && !selected().has(entry().url)
+                                }
                                 onSameSite={props.onSameSite}
                                 onToggle={(url, shift) =>
                                   setSelection(clickItem(order(), selection(), url, shift))

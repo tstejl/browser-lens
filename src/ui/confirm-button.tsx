@@ -24,7 +24,7 @@ export function ConfirmButton(props: {
   const close = (): void => {
     if (!open()) return;
     setOpen(false);
-    opener?.focus();
+    opener?.focus({ preventScroll: true });
   };
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") close();
@@ -78,7 +78,7 @@ export function ConfirmButton(props: {
             <button
               type="button"
               class={`${button} confirm w-24 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
-              ref={(el) => queueMicrotask(() => el.focus())}
+              ref={(el) => queueMicrotask(() => el.focus({ preventScroll: true }))}
               onClick={() => {
                 setOpen(false);
                 props.onConfirm();

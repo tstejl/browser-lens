@@ -61,7 +61,7 @@ export function SelectionBar(props: {
   const close = (): void => {
     if (phase() !== "confirm") return;
     setPhase("idle");
-    opener?.focus();
+    opener?.focus({ preventScroll: true });
   };
 
   const run = async (): Promise<void> => {
@@ -185,7 +185,7 @@ export function SelectionBar(props: {
               <button
                 type="button"
                 id="confirm-delete"
-                ref={(el) => queueMicrotask(() => el.focus())}
+                ref={(el) => queueMicrotask(() => el.focus({ preventScroll: true }))}
                 class={`${button} w-20 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
                 onClick={() => void run()}
               >

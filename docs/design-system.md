@@ -53,7 +53,8 @@ The accent is a single token, so it can be changed in one place.
 - **Done toast** (`src/ui/toast.tsx`): after a deletion, a toast slides up for three seconds,
   says what went in plain words and draws a check. A second toast replaces the first.
 - **Empty states** (`src/ui/empty-state.tsx`): an accent-soft icon tile and one plain sentence.
-- **Deleting rows**: rows fold away (`src/ui/fold-away.ts`); when a whole hour or day goes, its
+- **Deleting rows**: rows fade, then each run of adjacent rows closes as one block
+  (`src/ui/fold-away.ts`); when a whole hour or day goes, its
   section folds as one block rather than row by row.
 
 ## Checked rules

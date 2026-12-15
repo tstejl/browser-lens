@@ -165,10 +165,20 @@
   .row-time {
     transition: opacity var(--bl-duration-fast) var(--bl-ease);
   }
+  /* A row that slid under the pointer after a delete is hovered at once, without fading
+     (fold-away.ts). */
+  .entry[data-hover] .row-time,
+  .entry[data-hover] .row-actions,
+  [data-folding] .row-time,
+  [data-folding] .row-actions {
+    transition: none;
+  }
+  .entry[data-hover] .row-time,
   .entry:hover .row-time,
   .entry:has(:focus-visible) .row-time {
     opacity: 0;
   }
+  .entry[data-hover] .row-actions,
   .entry:hover .row-actions,
   .entry:has(:focus-visible) .row-actions {
     opacity: 1;
