@@ -34,6 +34,16 @@ const THEMES: readonly { value: Settings["theme"]; label: string; icon: IconName
   { value: "dark", label: "Dark", icon: "moon" }
 ];
 
+const BAR_POSITIONS: readonly { value: Settings["barPosition"]; label: string }[] = [
+  { value: "top", label: "Top" },
+  { value: "bottom", label: "Bottom" }
+];
+
+const DARK_WEIGHTS: readonly { value: Settings["darkWeight"]; label: string }[] = [
+  { value: "lighter", label: "Lighter" },
+  { value: "regular", label: "Regular" }
+];
+
 const DENSITIES: readonly { value: Settings["density"]; label: string }[] = [
   { value: "normal", label: "Normal" },
   { value: "compact", label: "Compact" }
@@ -338,6 +348,30 @@ export function SettingsView(props: {
             options={DENSITIES}
             value={props.settings.density}
             onChange={(density) => void save({ density })}
+          />
+        </Row>
+        <Row label="Action bar" detail="Where search, filters and Delete sit in each list.">
+          <Segmented
+            id="bar-position"
+            label="Action bar"
+            options={BAR_POSITIONS}
+            value={props.settings.barPosition}
+            onChange={(barPosition) => void save({ barPosition })}
+          />
+        </Row>
+      </Group>
+
+      <Group title="Debug">
+        <Row
+          label="Text weight in dark mode"
+          detail="Lighter offsets light text looking bolder on dark."
+        >
+          <Segmented
+            id="dark-weight"
+            label="Text weight in dark mode"
+            options={DARK_WEIGHTS}
+            value={props.settings.darkWeight}
+            onChange={(darkWeight) => void save({ darkWeight })}
           />
         </Row>
       </Group>

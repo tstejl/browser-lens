@@ -8,7 +8,7 @@ import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
-import { SearchBox } from "./search-box";
+import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
@@ -79,6 +79,8 @@ function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckS
 
 /** Where the sticky bar ends; it is taller when it wraps onto two lines on narrow windows. */
 function stickyBottom(): number {
+  // Docked at the bottom, the bar covers nothing at the top of the window.
+  if (document.documentElement.dataset["barPosition"] === "bottom") return 0;
   return document.querySelector("#sticky-bar")?.getBoundingClientRect().bottom ?? 0;
 }
 
@@ -113,6 +115,7 @@ function Row(props: {
   return (
     <li
       data-row={props.entry.url}
+      data-hoverable
       data-selected={props.selected ? "" : undefined}
       class={[
         "entry group rounded-row px-3 py-2 transition-colors duration-150 ease-out",
@@ -352,8 +355,10 @@ export function HistoryView(props: {
     setSelection(EMPTY_SELECTION);
     setSkippedKept(new Set<string>());
   };
+  // A new search or filter clears the selection. Compared as text, so opening or closing the
+  // filter row with nothing set keeps it.
   createEffect(
-    () => [props.searching, props.query, filters()],
+    () => `${props.search}\n${JSON.stringify(filters())}`,
     () => {
       clear();
       setShown(DAYS_PER_BATCH);
@@ -395,7 +400,7 @@ export function HistoryView(props: {
   const dayKeys = createMemo(() => days().map((day) => day.key));
   const dayKeySet = createMemo(() => new Set(dayKeys()));
   const [calendarOpen, setCalendarOpen] = createSignal(false);
-  const [searchOpen, setSearchOpen] = createSignal(false);
+  const search = createSearch({ value: () => props.search, onInput: props.onSearch });
   const sites = createMemo(() => siteCounts(props.entries.map((entry) => entry.url)));
   const visibleDays = createMemo(() => days().slice(0, shown()));
   const order = createMemo(() =>
@@ -579,6 +584,17 @@ export function HistoryView(props: {
             </button>
           ) : undefined
         }
+        searchOpen={search.open()}
+        searchRow={
+          <SearchRow
+            value={props.search}
+            onInput={props.onSearch}
+            onClose={search.close}
+            label="Search history"
+            sites={sites()}
+            placeholder="Words, site:example.com or re:pattern"
+          />
+        }
         rowOpen={filterState.open()}
         row={
           <div
@@ -594,33 +610,19 @@ export function HistoryView(props: {
           </div>
         }
       >
-        <SearchBox
-          value={props.search}
-          onInput={props.onSearch}
-          onOpen={setSearchOpen}
-          label="Search history"
-          sites={sites()}
-          placeholder="Search: words, site:example.com, re:pattern"
-        />
+        <SearchButton open={search.open()} onToggle={search.toggle} />
         <FilterButton open={filterState.open()} filters={filters()} onToggle={filterState.toggle} />
-        <Show when={!searchOpen() && filtered()}>
+        <Show when={props.searching || filtered()}>
           <div class="flex min-w-0 grow-12 basis-0 items-baseline gap-2 px-1">
             <span class="font-semibold whitespace-nowrap">Matching pages</span>
             <span id="match-count" class="text-sm whitespace-nowrap text-muted">
-              {plural(feed().length, "page")}
+              {props.searching && !props.query.ok
+                ? "Invalid regex in search"
+                : plural(feed().length, "page")}
             </span>
           </div>
         </Show>
-        <Show
-          when={!searchOpen() && !filtered()}
-          fallback={
-            <Show when={props.searching}>
-              <span id="count" class="shrink-0 px-1 text-sm whitespace-nowrap text-muted">
-                {props.query.ok ? plural(feed().length, "page") : "Invalid regex in search"}
-              </span>
-            </Show>
-          }
-        >
+        <Show when={!props.searching && !filtered()}>
           {/* The date controls and the chart share one flex item: the chart takes the room left
               on the row and never pushes Clear and Delete onto a second line. */}
           <div class="flex grow-12 basis-0 items-center gap-3">
@@ -727,64 +729,66 @@ export function HistoryView(props: {
           />
         }
       >
-        <For each={visibleDays()}>
+        <For each={visibleDays()} keyed={(day) => day.key}>
           {(day) => {
-            const urls = (): readonly string[] => pick(day.entries, ALL_KINDS).urls;
+            const urls = (): readonly string[] => pick(day().entries, ALL_KINDS).urls;
             return (
               <section
-                id={`day-${day.key}`}
-                data-day={day.key}
+                id={`day-${day().key}`}
+                data-day={day().key}
                 data-fold
                 class="flex flex-col gap-3"
               >
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
-                    label={fmt().day(keyToDate(day.key))}
+                    label={fmt().day(keyToDate(day().key))}
                     class="select-day text-lg font-semibold"
                     state={stateOf(urls(), selected())}
-                    onChange={() => toggleBulk(day.entries, ALL_KINDS)}
+                    onChange={() => toggleBulk(day().entries, ALL_KINDS)}
                   />
-                  <Show when={relativeLabel(day.key)}>
+                  <Show when={relativeLabel(day().key)}>
                     {(label) => <span class="text-sm text-muted">{label()}</span>}
                   </Show>
-                  <span class="text-sm text-faint">{plural(day.entries.length, "page")}</span>
+                  <span class="text-sm text-faint">{plural(day().entries.length, "page")}</span>
                   <KindMenu
-                    label={`Select in ${fmt().day(keyToDate(day.key))}`}
-                    all={{ count: day.entries.length, state: stateOf(urls(), selected()) }}
-                    onAll={() => toggleBulk(day.entries, ALL_KINDS)}
-                    kinds={kindOptions(day.entries)}
-                    onKind={(id) => toggleBulk(day.entries, new Set([id as Kind]))}
+                    label={`Select in ${fmt().day(keyToDate(day().key))}`}
+                    all={{ count: day().entries.length, state: stateOf(urls(), selected()) }}
+                    onAll={() => toggleBulk(day().entries, ALL_KINDS)}
+                    kinds={kindOptions(day().entries)}
+                    onKind={(id) => toggleBulk(day().entries, new Set([id as Kind]))}
                   />
                 </div>
-                <For each={day.hours}>
+                <For each={day().hours} keyed={(hour) => hour.hour}>
                   {(hour) => {
-                    const hourUrls = (): readonly string[] => pick(hour.entries, ALL_KINDS).urls;
+                    const hourUrls = (): readonly string[] => pick(hour().entries, ALL_KINDS).urls;
                     return (
                       <section
-                        id={`hour-${day.key}-${String(hour.hour)}`}
-                        data-hour={hour.hour}
+                        id={`hour-${day().key}-${String(hour().hour)}`}
+                        data-hour={hour().hour}
                         data-fold
                         class="rounded-panel border border-border bg-surface p-2"
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
                           <TriCheckbox
-                            label={fmt().hour(hour.hour)}
+                            label={fmt().hour(hour().hour)}
                             class="select-hour tabular-nums"
                             state={stateOf(hourUrls(), selected())}
-                            onChange={() => toggleBulk(hour.entries, ALL_KINDS)}
+                            onChange={() => toggleBulk(hour().entries, ALL_KINDS)}
                           />
                           <span class="text-xs text-muted">
-                            {plural(hour.entries.length, "page")}
+                            {plural(hour().entries.length, "page")}
                           </span>
                         </div>
                         <ul class="flex flex-col">
-                          <For each={hour.entries}>
+                          <For each={hour().entries} keyed={(entry) => entry.url}>
                             {(entry) => (
                               <Row
-                                entry={entry}
-                                hops={props.hops.get(entry.url) ?? []}
-                                selected={selected().has(entry.url)}
-                                kept={skippedKept().has(entry.url) && !selected().has(entry.url)}
+                                entry={entry()}
+                                hops={props.hops.get(entry().url) ?? []}
+                                selected={selected().has(entry().url)}
+                                kept={
+                                  skippedKept().has(entry().url) && !selected().has(entry().url)
+                                }
                                 onSameSite={props.onSameSite}
                                 onToggle={(url, shift) =>
                                   setSelection(clickItem(order(), selection(), url, shift))

@@ -410,8 +410,8 @@ test("a row's Same site action searches its site", async () => {
   expect(await history.locator("#search").inputValue()).toBe("site:localhost");
 
   await history.goBack();
-  // With the search empty again, the field closes back to its icon.
-  await history.locator("#search-open").waitFor();
+  // With the search empty again, the search row closes.
+  await history.locator('#search-open[aria-expanded="false"]').waitFor();
 }, 30_000);
 
 test("the switch by the logo flips the theme, and density changes row height", async () => {
@@ -448,13 +448,42 @@ test("the switch by the logo flips the theme, and density changes row height", a
   await history.locator('#theme-system[aria-checked="true"]').waitFor();
 }, 30_000);
 
+test("the action bar can sit at the bottom, and a scheme menu fronts address rules", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
+
+  const history = await context.newPage();
+  await history.setViewportSize({ width: 1280, height: 800 });
+  await history.goto(`chrome-extension://${extensionId}/history/history.html#settings`);
+  await history.locator("#bar-position-bottom").click();
+  await history.locator('#bar-position-bottom[aria-checked="true"]').waitFor();
+  await history.locator("#tab-history").click();
+  await history.locator("li.entry").first().waitFor();
+  const bar = await history.locator("#sticky-bar").boundingBox();
+  expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan(760);
+
+  await history.locator("#tab-settings").click();
+  await history.locator("#bar-position-top").click();
+  await history.locator('#bar-position-top[aria-checked="true"]').waitFor();
+
+  // Exact and Starts with take a full address; the scheme sits in a menu before the field.
+  await history.locator("#tab-keep-list").click();
+  await history.locator("#add-rule-open").click();
+  await history.locator("#rule-exact").click();
+  expect(await history.locator("#rule-scheme").inputValue()).toBe("https://");
+  await history.locator("#rule-value").fill("http://example.com/a");
+  expect(await history.locator("#rule-scheme").inputValue()).toBe("http://");
+  expect(await history.locator("#rule-value").inputValue()).toBe("example.com/a");
+}, 30_000);
+
 test("an empty search closes on a click outside it; one with text stays", async () => {
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
   await history.locator("#search-open").click();
   await history.locator("#search").waitFor();
   await history.mouse.click(5, 600);
-  await history.locator("#search-open").waitFor();
+  await history.locator('#search-open[aria-expanded="false"]').waitFor();
+  await history.locator("#search").waitFor({ state: "detached" });
 
   await history.locator("#search-open").click();
   await history.locator("#search").fill("final");

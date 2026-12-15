@@ -64,7 +64,7 @@ export function Calendar(props: {
       id="calendar"
       role="dialog"
       aria-label="Go to a day"
-      class="pop-in absolute top-full right-0 left-0 z-20 mt-2 rounded-panel border border-border bg-raised p-3 shadow-raised"
+      class="bar-pop pop-in absolute top-full right-0 left-0 z-20 mt-2 rounded-panel border border-border bg-raised p-3 shadow-raised"
     >
       <div class="mb-2 flex items-center justify-between">
         <button

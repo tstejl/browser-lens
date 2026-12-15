@@ -29,8 +29,9 @@
   --bl-bar: light-dark(#dde0e6, #33363d);
 
   /* Text, strongest to weakest */
-  --bl-fg: light-dark(#18191d, #ecedef);
-  --bl-muted: light-dark(#5a5d66, #a4a7af);
+  /* Dark text is off-white, not near-white: bright text on near-black glares and looks bolder. */
+  --bl-fg: light-dark(#18191d, #d6d8dc);
+  --bl-muted: light-dark(#5a5d66, #a0a3ab);
   --bl-faint: light-dark(#646873, #8f929c);
 
   /* Accent */
@@ -72,6 +73,30 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/*
+ * Text weights. Light text on a dark background looks heavier than the same weight in light mode,
+ * so dark mode thins every weight a little (Inter is a variable font, so 370 is a real weight).
+ * The debug setting "Text weight in dark mode: Regular" (data-dark-weight) turns this off.
+ */
+:root {
+  --bl-weight-normal: 400;
+  --bl-weight-medium: 500;
+  --bl-weight-semibold: 600;
+  font-weight: var(--bl-weight-normal);
+}
+:root[data-theme="dark"]:not([data-dark-weight="regular"]) {
+  --bl-weight-normal: 370;
+  --bl-weight-medium: 470;
+  --bl-weight-semibold: 570;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"], [data-dark-weight="regular"]) {
+    --bl-weight-normal: 370;
+    --bl-weight-medium: 470;
+    --bl-weight-semibold: 570;
+  }
 }
 
 /*
@@ -142,6 +167,11 @@
   /* Chart labels: a step below text-xs. */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1;
+
+  --font-weight-*: initial;
+  --font-weight-normal: var(--bl-weight-normal);
+  --font-weight-medium: var(--bl-weight-medium);
+  --font-weight-semibold: var(--bl-weight-semibold);
 
   --font-*: initial;
   --font-sans: "Inter Variable", system-ui, sans-serif;

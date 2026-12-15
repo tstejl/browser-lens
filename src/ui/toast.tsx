@@ -33,10 +33,10 @@ export function showToast(title: string, detail?: string): void {
   }, SHOWN_MS);
 }
 
-/** Where toasts appear. Mounted once, centered under the content, right of the 14rem sidebar. */
+/** Where toasts appear. Mounted once, centered under the content, right of the 16rem sidebar. */
 export function Toaster(): JSX.Element {
   return (
-    <div class="pointer-events-none fixed right-0 bottom-6 left-56 z-40 flex justify-center">
+    <div class="toast-host pointer-events-none fixed right-0 bottom-6 left-64 z-40 flex justify-center">
       <Show when={toast()} keyed>
         {(item) => (
           <div

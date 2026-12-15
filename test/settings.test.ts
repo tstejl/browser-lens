@@ -78,3 +78,11 @@ test("date and time settings fall back part by part", () => {
     keepList: "a.test"
   });
 });
+
+test("bar position and dark text weight fall back on their own", () => {
+  const parsed = parseSettings({ barPosition: "left", darkWeight: 3, density: "compact" });
+  expect(parsed.barPosition).toBe("top");
+  expect(parsed.darkWeight).toBe("lighter");
+  expect(parsed.density).toBe("compact");
+  expect(parseSettings({ barPosition: "bottom" }).barPosition).toBe("bottom");
+});
