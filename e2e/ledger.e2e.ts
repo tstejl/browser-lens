@@ -247,6 +247,8 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
   await popover.waitFor({ state: "detached" });
   await history.locator("#delete").click();
   await popover.locator("#confirm-delete").click();
+  // A toast says it is done.
+  expect(await history.locator("#toast").innerText()).toMatch(/\d+ pages? deleted/);
 
   expect(
     await waitFor(

@@ -44,6 +44,8 @@
   --bl-keep: light-dark(#3b7357, #86bc9f);
   --bl-tracker: light-dark(#835f17, #cfae72);
   --bl-hop: light-dark(#62588f, #ada4d2);
+  /* Identity only: the Domains view's icon. */
+  --bl-domain: light-dark(#2f6f7c, #7fbac6);
 
   /* Depth */
   /* light-dark() takes colours only, so each shadow layer picks its colour. */
@@ -122,6 +124,7 @@
   --color-keep: var(--bl-keep);
   --color-tracker: var(--bl-tracker);
   --color-hop: var(--bl-hop);
+  --color-domain: var(--bl-domain);
 
   --shadow-*: initial;
   --shadow-sm: var(--bl-shadow);

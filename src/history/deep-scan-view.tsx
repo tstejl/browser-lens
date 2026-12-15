@@ -1,3 +1,6 @@
+import { EmptyState } from "../ui/empty-state";
+import { doneText } from "./confirm-text";
+import { showToast } from "../ui/toast";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import initSqlJs, { type SqlJsStatic } from "sql.js";
@@ -414,6 +417,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
     urls.forEach((url, index) => {
       if (left[index] === 0) gone.add(url);
     });
+    const done = doneText(
+      { pages: urls.filter((_, index) => left[index] === 0).length, hiddenHops: 0 },
+      { one: "hidden entry", many: "hidden entries" }
+    );
+    showToast(done.title, done.detail);
     await foldAway(
       rowsFor(
         "data-row",
@@ -558,11 +566,14 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 <TagLegend />
               </div>
               <Show when={filtered().length === 0 && parsed().ok}>
-                <p class="px-3 pb-2 text-muted">
-                  {result().entries.length === removed().size
-                    ? "No hidden entries left in this file."
-                    : "No hidden entries match the search."}
-                </p>
+                <EmptyState
+                  icon={result().entries.length === removed().size ? "check" : "search"}
+                  text={
+                    result().entries.length === removed().size
+                      ? "Nothing hidden left in this file."
+                      : "No hidden entries match."
+                  }
+                />
               </Show>
               <ul class="entries flex flex-col">
                 <For each={shown()}>

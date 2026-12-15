@@ -1,3 +1,4 @@
+import { EmptyState } from "../ui/empty-state";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
@@ -12,7 +13,8 @@ import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
-import { confirmText } from "./confirm-text";
+import { confirmText, doneText } from "./confirm-text";
+import { showToast } from "../ui/toast";
 import { createHiddenHopCount } from "./hidden-hops";
 import {
   dayKey,
@@ -479,18 +481,23 @@ export function HistoryView(props: {
     return { title: text.title, facts };
   });
 
-  const deleteUrls = async (urls: readonly string[]): Promise<void> => {
+  const deleteUrls = async (urls: readonly string[], hops = 0): Promise<void> => {
     // The service worker sees these removals and removes their hidden hops.
     const result = await deleteFromHistory(
       urls,
       "user-selected",
       cascadeLookups(props.db, props.rules)
     );
+    const done = doneText({ pages: result.allowed.length, hiddenHops: hops });
+    showToast(done.title, done.detail);
     await foldAway(rowsFor("data-row", result.allowed));
     setRemoved(new Set([...removed(), ...result.allowed]));
   };
   const deleteSelected = async (): Promise<void> => {
-    await deleteUrls(order().filter((url) => selected().has(url)));
+    await deleteUrls(
+      order().filter((url) => selected().has(url)),
+      hiddenHops()
+    );
     clear();
   };
   const deleteOne = async (url: string): Promise<void> => {
@@ -714,9 +721,10 @@ export function HistoryView(props: {
       <Show
         when={days().length > 0}
         fallback={
-          <p class="py-10 text-center text-muted">
-            {props.searching || filtered() ? "No pages match." : "No history yet."}
-          </p>
+          <EmptyState
+            icon={props.searching || filtered() ? "search" : "clock"}
+            text={props.searching || filtered() ? "No pages match." : "No history yet."}
+          />
         }
       >
         <For each={visibleDays()}>
