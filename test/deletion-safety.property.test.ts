@@ -156,7 +156,7 @@ describe("guardDeletion", () => {
     );
   });
 
-  test("automatic and Deep Scan deletions never touch the keep list; cascades never touch visible URLs", async () => {
+  test("automatic deletions never touch the keep list; cascades never touch visible URLs", async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(anyString), kind, urlSet, urlSet, async (urls, k, kept, vis) => {
         const result = await guardDeletion(urls, k, {
@@ -165,7 +165,7 @@ describe("guardDeletion", () => {
         });
         for (const target of result.allowed) {
           expect(() => new URL(target)).not.toThrow();
-          if (k !== "user-selected") expect(kept.includes(target)).toBe(false);
+          if (k === "cascade-hop") expect(kept.includes(target)).toBe(false);
           if (k === "cascade-hop") expect(vis.includes(target)).toBe(false);
         }
       }),

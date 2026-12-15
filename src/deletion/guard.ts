@@ -36,13 +36,20 @@ function isUrl(value: string): boolean {
   }
 }
 
+/** Deletions nobody picked by hand: the cascade and retention rules. */
+function isAutomatic(kind: DeletionKind): boolean {
+  return kind === "cascade-hop" || kind === "retention";
+}
+
 /**
  * Decides which of `urls` may be deleted. Rules by kind:
  * - every kind: only well-formed URLs, each at most once;
- * - deep-scan and cascade-hop: never a keep-list URL;
+ * - cascade-hop and retention: never a keep-list URL;
  * - cascade-hop and retention: never a URL that has visible visits (checked now, not
  *   when planned).
- * The user's own explicit picks (user-selected) may include keep-list pages.
+ * The user's own explicit picks (user-selected, deep-scan) may include keep-list pages: the keep
+ * list only steers bulk selection, and a hand tick overrides it. Bulk selection in the views
+ * skips kept entries before the request gets here.
  */
 export async function guardDeletion(
   urls: readonly string[],
@@ -53,11 +60,11 @@ export async function guardDeletion(
   const candidates: string[] = [];
   for (const url of new Set(urls)) {
     if (!isUrl(url)) refused.push({ url, reason: "not-a-url" });
-    else if (kind !== "user-selected" && guard.isKept(url)) {
+    else if (isAutomatic(kind) && guard.isKept(url)) {
       refused.push({ url, reason: "keep-list" });
     } else candidates.push(url);
   }
-  if (kind !== "cascade-hop" && kind !== "retention") return { allowed: candidates, refused };
+  if (!isAutomatic(kind)) return { allowed: candidates, refused };
 
   const visible = await Promise.all(candidates.map((url) => guard.hasVisibleVisits(url)));
   const allowed: string[] = [];

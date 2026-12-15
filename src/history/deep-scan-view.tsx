@@ -308,7 +308,20 @@ export function DeepScanView(props: { askFirst: boolean }) {
       (entry) => chosen.has(entry.url) && entry.visibleVisits > 0
     ).length;
   });
+  const selectedKept = (): number => {
+    const keepRules = rules();
+    return selectedUrls().filter((url) => isKept(url, keepRules)).length;
+  };
   const confirmFacts = (): ConfirmFact[] => [
+    ...(selectedKept() > 0
+      ? [
+          {
+            icon: "pin" as const,
+            tone: "text-keep",
+            text: `${String(selectedKept())} on your keep list`
+          }
+        ]
+      : []),
     ...(selectedAlsoVisible() > 0
       ? [
           {
@@ -569,7 +582,6 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           type="checkbox"
                           aria-label="Select"
                           class="mt-1 size-4 accent-accent"
-                          disabled={protection() === "kept"}
                           checked={isSelected()}
                           onClick={(event) =>
                             setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))

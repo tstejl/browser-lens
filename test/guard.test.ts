@@ -38,10 +38,8 @@ test("each kind allows exactly what its rules allow, with the right reasons", as
   const results = await Promise.all(KINDS.map((kind) => guardDeletion(urls, kind, guard)));
   expect(results).toEqual([
     { allowed: urls, refused: [] },
-    {
-      allowed: ["https://visible.test/", "https://free.test/"],
-      refused: [{ url: "https://kept.test/", reason: "keep-list" }]
-    },
+    // A hand tick in Hidden entries overrides the keep list, as in History.
+    { allowed: urls, refused: [] },
     {
       allowed: ["https://free.test/"],
       refused: [
@@ -74,7 +72,8 @@ test("allows exactly the URLs the rules allow (reference model)", async () => {
           (target) =>
             target.startsWith("http") &&
             (kind === "user-selected" ||
-              (!kept.includes(target) && (kind === "deep-scan" || !visible.includes(target))))
+              kind === "deep-scan" ||
+              (!kept.includes(target) && !visible.includes(target)))
         );
         expect(result.allowed).toEqual(expected);
       }
