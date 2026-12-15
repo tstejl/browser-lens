@@ -17,6 +17,7 @@ All colours live in [`src/ui/theme.css`](../src/ui/theme.css), each written once
 | `accent`, `accent-fg`, `accent-soft` | Links, checkboxes, focus; text on accent; tinted fill  |
 | `danger`, `danger-fg`                | Deleting, and nothing else                             |
 | `keep`, `tracker`, `hop`             | Small icons that mark kept pages, trackers, hidden hops |
+| `domain`                             | The Domains view's sidebar icon                        |
 
 In Tailwind classes the tokens are the whole palette (`bg-surface`, `text-muted`, `border-border`).
 The default Tailwind colours, shadows, radii and fonts are removed, so `bg-red-500` does not exist.
@@ -36,6 +37,24 @@ Other scales:
   (Tailwind's scale) so they follow it; only borders stay in px.
 
 The accent is a single token, so it can be changed in one place.
+
+## Patterns
+
+- **Sticky bar** (`src/ui/sticky-bar.tsx`): one card at the top of every list view. Below it the
+  page background fades out over the last 1.25rem, so rows scroll under it without a hard edge.
+  An optional second row (the filter row) opens inside the same card.
+- **Filter row** (`src/ui/filter-row.tsx`): the Filter button opens it; pressing Filter again or
+  Esc closes it and clears every filter, so nothing filters while the row is hidden. Groups sit
+  on one line, each label beside its own control: Type (toggle chips, union) and Older than
+  (1, 3, 6 months, or a date). Groups never split across lines.
+- **Tags** (Hidden entries): a short word with an icon per reason, never a sentence. Each has a
+  one-line meaning in its title and in the Tags legend.
+- **Sidebar tiles**: each view's icon sits on a tile tinted with its own token at 14%.
+- **Done toast** (`src/ui/toast.tsx`): after a deletion, a toast slides up for three seconds,
+  says what went in plain words and draws a check. A second toast replaces the first.
+- **Empty states** (`src/ui/empty-state.tsx`): an accent-soft icon tile and one plain sentence.
+- **Deleting rows**: rows fold away (`src/ui/fold-away.ts`); when a whole hour or day goes, its
+  section folds as one block rather than row by row.
 
 ## Checked rules
 

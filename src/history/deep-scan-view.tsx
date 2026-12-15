@@ -1,5 +1,8 @@
+import { EmptyState } from "../ui/empty-state";
+import { doneText } from "./confirm-text";
+import { showToast } from "../ui/toast";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import initSqlJs, { type SqlJsStatic } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
 import type { HiddenEntry } from "../deep-scan/hidden-entries";
@@ -13,14 +16,31 @@ import { fmt } from "./format";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Expand } from "../ui/expand";
 import { foldAway, rowsFor } from "../ui/fold-away";
-import { Icon } from "../ui/icons";
+import { Icon, type IconName } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
+import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
+import { applyFilters } from "./filters";
+import { trackerParams } from "./trackers";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
-import { UrlText } from "./url-text";
-import { shortUrl } from "./short-url";
+import { UrlLine } from "./url-line";
 
 const PAGE_SIZE = 500;
+
+type HiddenType = "hops" | "trackers" | "embedded";
+const FILTER_TYPES: readonly FilterType<HiddenType>[] = [
+  { id: "hops", label: "Hops", icon: "hop", tone: "text-hop" },
+  { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" },
+  { id: "embedded", label: "Embedded", icon: "layers", tone: "text-faint" }
+];
+
+/** What a hidden entry is, in the filter's terms. Search keywords count as hops. */
+function hiddenTypes(entry: HiddenEntry): Set<HiddenType> {
+  const types = new Set<HiddenType>();
+  for (const reason of entry.reasons) types.add(reason === "embedded page" ? "embedded" : "hops");
+  if (trackerParams(entry.url).length > 0) types.add("trackers");
+  return types;
+}
 
 const PROFILE_PATHS = [
   ["Chrome", String.raw`%LOCALAPPDATA%\Google\Chrome\User Data\Default\History`],
@@ -32,6 +52,16 @@ const PROFILE_PATHS = [
   ],
   ["macOS Chrome", "~/Library/Application Support/Google/Chrome/Default/History"]
 ] as const;
+
+/** Whether a drag carries files, as opposed to text or a link from the page. */
+function hasFile(event: DragEvent): boolean {
+  return event.dataTransfer?.types.includes("Files") === true;
+}
+
+/** Lets a dragged file be dropped anywhere on the page. */
+function allowFileDrop(event: DragEvent): void {
+  if (hasFile(event)) event.preventDefault();
+}
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
 function loadSql(): Promise<SqlJsStatic> {
@@ -48,16 +78,112 @@ function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protectio
 }
 
 /** Why Select all leaves an entry out, in a plain sentence under its address. */
-const PROTECTION_TEXT: Record<Exclude<Protection, null>, string> = {
-  kept: "On your keep list, so Select all skips it",
-  visible: "Also in your normal history, so Select all skips it"
-};
+type TagId = "hop" | "keyword" | "embedded" | "trackers" | "visible" | "kept";
 
-const REASON_LABEL: Record<HiddenEntry["reasons"][number], string> = {
-  "redirect hop": "Redirect hop",
-  "embedded page": "Embedded page",
-  keyword: "Search keyword"
+/** The short tags on a hidden entry, each with the one sentence the legend and its hover give. */
+const TAGS: Record<TagId, { label: string; icon: IconName; tone: string; about: string }> = {
+  hop: {
+    label: "Hop",
+    icon: "hop",
+    tone: "text-hop",
+    about: "A page the browser passed through on the way to another page."
+  },
+  keyword: {
+    label: "Search keyword",
+    icon: "search",
+    tone: "text-faint",
+    about: "Typed into the address bar as a site search."
+  },
+  embedded: {
+    label: "Embedded",
+    icon: "layers",
+    tone: "text-faint",
+    about: "Loaded inside another page, never opened by you."
+  },
+  trackers: {
+    label: "Trackers",
+    icon: "tag",
+    tone: "text-tracker",
+    about: "The address carries tracking parameters."
+  },
+  visible: {
+    label: "In history",
+    icon: "clock",
+    tone: "text-faint",
+    about: "Also in your normal history. Select all skips it."
+  },
+  kept: {
+    label: "Kept",
+    icon: "pin",
+    tone: "text-keep",
+    about: "Matches your keep list. Select all skips it."
+  }
 };
+const TAG_ORDER: readonly TagId[] = ["hop", "keyword", "embedded", "trackers", "visible", "kept"];
+
+const tag =
+  "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-1.5 whitespace-nowrap text-muted";
+
+function entryTags(entry: HiddenEntry, protection: Protection): TagId[] {
+  const tags = new Set<TagId>();
+  for (const reason of entry.reasons) {
+    tags.add(reason === "embedded page" ? "embedded" : reason === "keyword" ? "keyword" : "hop");
+  }
+  if (trackerParams(entry.url).length > 0) tags.add("trackers");
+  if (protection !== null) tags.add(protection);
+  return TAG_ORDER.filter((id) => tags.has(id));
+}
+
+/** The Tags button in the list header: one line for each tag a row can carry. */
+function TagLegend(): JSX.Element {
+  const [open, setOpen] = createSignal(false);
+  let root: HTMLDivElement | undefined;
+  const onPointer = (event: PointerEvent): void => {
+    if (open() && root !== undefined && !root.contains(event.target as Node)) setOpen(false);
+  };
+  onSettled(() => {
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  });
+  return (
+    <div class="relative" ref={(el) => (root = el)}>
+      <button
+        type="button"
+        id="tag-legend"
+        aria-expanded={open() ? "true" : "false"}
+        class={[
+          "inline-flex h-7 items-center gap-1.5 rounded-control px-2 text-sm text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg",
+          open() ? "bg-sel text-fg" : ""
+        ]}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+        }}
+      >
+        <Icon name="info" size={15} />
+        Tags
+      </button>
+      <Show when={open()}>
+        <div class="pop-in absolute top-9 right-0 z-30 flex w-110 flex-col gap-2.5 rounded-row border border-border bg-raised p-4 shadow-raised">
+          <h2 class="text-sm font-semibold">What the tags mean</h2>
+          <For each={TAG_ORDER}>
+            {(id) => (
+              <div class="flex items-start gap-3 text-sm">
+                <span class="w-32 shrink-0">
+                  <span class={`${tag} text-xs`}>
+                    <Icon name={TAGS[id].icon} size={13} class={TAGS[id].tone} />
+                    {TAGS[id].label}
+                  </span>
+                </span>
+                <span class="text-muted">{TAGS[id].about}</span>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+    </div>
+  );
+}
 
 function plural(count: number, one: string, many = `${one}s`): string {
   return `${String(count)} ${count === 1 ? one : many}`;
@@ -132,6 +258,13 @@ export function DeepScanView(props: { askFirst: boolean }) {
   const [limit, setLimit] = createSignal(PAGE_SIZE);
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
+  const [dragging, setDragging] = createSignal(false);
+  const filterState = createFilters<HiddenType>();
+  const filters = filterState.filters;
+  const toggleFilters = (): void => {
+    filterState.toggle();
+    setLimit(PAGE_SIZE);
+  };
 
   const parsed = createMemo(() => parseQuery(query()));
   const filtered = createMemo(() => {
@@ -139,7 +272,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
     const q = parsed();
     if (result === null || !q.ok) return [];
     const gone = removed();
-    return result.entries.filter(
+    const found = result.entries.filter(
       (entry) =>
         !gone.has(entry.url) &&
         matches(
@@ -152,6 +285,13 @@ export function DeepScanView(props: { askFirst: boolean }) {
           },
           q.terms
         )
+    );
+    return applyFilters(
+      found,
+      filters(),
+      hiddenTypes,
+      (entry) => entry.lastHiddenVisit,
+      Date.now()
     );
   });
   const shown = createMemo(() => filtered().slice(0, limit()));
@@ -171,7 +311,20 @@ export function DeepScanView(props: { askFirst: boolean }) {
       (entry) => chosen.has(entry.url) && entry.visibleVisits > 0
     ).length;
   });
+  const selectedKept = (): number => {
+    const keepRules = rules();
+    return selectedUrls().filter((url) => isKept(url, keepRules)).length;
+  };
   const confirmFacts = (): ConfirmFact[] => [
+    ...(selectedKept() > 0
+      ? [
+          {
+            icon: "pin" as const,
+            tone: "text-keep",
+            text: `${String(selectedKept())} on your keep list`
+          }
+        ]
+      : []),
     ...(selectedAlsoVisible() > 0
       ? [
           {
@@ -213,6 +366,43 @@ export function DeepScanView(props: { askFirst: boolean }) {
     }
   };
 
+  // While a file is dragged over the window, the file card opens into a large drop zone, and a
+  // drop anywhere on the page loads the file. dragenter and dragleave fire for every element
+  // crossed, so a counter tells when the drag has really left the window.
+  onSettled(() => {
+    let depth = 0;
+    const enter = (event: DragEvent): void => {
+      if (!hasFile(event)) return;
+      depth += 1;
+      setDragging(true);
+    };
+    const leave = (event: DragEvent): void => {
+      if (!hasFile(event)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const drop = (event: DragEvent): void => {
+      if (!hasFile(event)) return;
+      event.preventDefault();
+      depth = 0;
+      setDragging(false);
+      onFile(event.dataTransfer?.files[0]).then(
+        () => undefined,
+        () => undefined
+      );
+    };
+    globalThis.addEventListener("dragenter", enter);
+    globalThis.addEventListener("dragleave", leave);
+    globalThis.addEventListener("dragover", allowFileDrop);
+    globalThis.addEventListener("drop", drop);
+    return () => {
+      globalThis.removeEventListener("dragenter", enter);
+      globalThis.removeEventListener("dragleave", leave);
+      globalThis.removeEventListener("dragover", allowFileDrop);
+      globalThis.removeEventListener("drop", drop);
+    };
+  });
+
   const deleteSelected = async (): Promise<void> => {
     const urls = selectedUrls();
     const keepRules = rules();
@@ -227,6 +417,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
     urls.forEach((url, index) => {
       if (left[index] === 0) gone.add(url);
     });
+    const done = doneText(
+      { pages: urls.filter((_, index) => left[index] === 0).length, hiddenHops: 0 },
+      { one: "hidden entry", many: "hidden entries" }
+    );
+    showToast(done.title, done.detail);
     await foldAway(
       rowsFor(
         "data-row",
@@ -282,6 +477,16 @@ export function DeepScanView(props: { askFirst: boolean }) {
             />
           </label>
         </div>
+        <Expand open={dragging()}>
+          <div
+            id="drop-zone"
+            class="flex h-48 flex-col items-center justify-center gap-2.5 rounded-row border-2 border-dashed border-accent bg-accent-soft text-accent"
+          >
+            <Icon name="upload" size={30} />
+            <div class="text-base font-semibold">Drop your History file</div>
+            <div class="text-muted">Anywhere on this page works</div>
+          </div>
+        </Expand>
         <Show when={error() !== ""}>
           <p class="text-danger">{error()}</p>
         </Show>
@@ -293,7 +498,25 @@ export function DeepScanView(props: { askFirst: boolean }) {
       <Show when={scan()}>
         {(result) => (
           <>
-            <StickyBar>
+            <StickyBar
+              rowOpen={filterState.open()}
+              row={
+                <div
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") toggleFilters();
+                  }}
+                >
+                  <FilterRow
+                    types={FILTER_TYPES}
+                    filters={filterState.shown()}
+                    onChange={(value) => {
+                      filterState.set(value);
+                      setLimit(PAGE_SIZE);
+                    }}
+                  />
+                </div>
+              }
+            >
               <label class="flex h-9 w-72 shrink-0 items-center gap-2 rounded-row border border-border bg-bg px-3 text-faint focus-within:border-accent">
                 <Icon name="search" />
                 <input
@@ -309,6 +532,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   }}
                 />
               </label>
+              <FilterButton
+                open={filterState.open()}
+                filters={filters()}
+                onToggle={toggleFilters}
+              />
               <SelectionBar
                 count={selectedUrls().length}
                 head={`${plural(selectedUrls().length, "hidden URL")} selected`}
@@ -335,18 +563,21 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   <span class="font-medium">{String(result().entries.length)} found</span>
                   <span class="text-muted">{String(removed().size)} removed</span>
                 </p>
+                <TagLegend />
               </div>
               <Show when={filtered().length === 0 && parsed().ok}>
-                <p class="px-3 pb-2 text-muted">
-                  {result().entries.length === removed().size
-                    ? "No hidden entries left in this file."
-                    : "No hidden entries match the search."}
-                </p>
+                <EmptyState
+                  icon={result().entries.length === removed().size ? "check" : "search"}
+                  text={
+                    result().entries.length === removed().size
+                      ? "Nothing hidden left in this file."
+                      : "No hidden entries match."
+                  }
+                />
               </Show>
               <ul class="entries flex flex-col">
                 <For each={shown()}>
                   {(entry) => {
-                    const url = shortUrl(entry.url);
                     const protection = (): Protection => protectionOf(entry, rules());
                     const isSelected = (): boolean => selection().selected.has(entry.url);
                     return (
@@ -362,65 +593,42 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           type="checkbox"
                           aria-label="Select"
                           class="mt-1 size-4 accent-accent"
-                          disabled={protection() === "kept"}
                           checked={isSelected()}
                           onClick={(event) =>
                             setSelection(clickItem(order(), selection(), entry.url, event.shiftKey))
                           }
                         />
-                        <span
-                          class={[
-                            "shrink-0 pt-px text-xs whitespace-nowrap text-muted tabular-nums",
-                            fmt().twelveHour ? "w-32" : "w-24"
-                          ]}
-                        >
-                          {formatWhen(entry.lastHiddenVisit)}
-                        </span>
                         <div class="min-w-0 flex-1">
-                          <div>
-                            <UrlText class="font-medium" text={url.host} />
-                            <UrlText class="text-muted" text={url.rest} />
-                          </div>
+                          <UrlLine url={entry.url} primary />
                           <Show when={entry.ledTo[0]}>
                             {(first) => (
-                              <div class="mt-0.5 flex items-center gap-1 text-xs text-muted">
-                                <Icon name="hop" size={13} class="text-hop" />
-                                <span class="min-w-0">
-                                  Led to{" "}
-                                  <UrlText
-                                    text={`${shortUrl(first()).host}${shortUrl(first()).rest}`}
-                                  />
+                              <div class="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted">
+                                <span class="shrink-0">Led to</span>
+                                <span class="min-w-0 flex-1">
+                                  <UrlLine url={first()} />
                                 </span>
                                 <Show when={entry.ledTo.length > 1}>
-                                  <span class="text-faint">
+                                  <span class="shrink-0 text-faint">
                                     and {String(entry.ledTo.length - 1)} more
                                   </span>
                                 </Show>
                               </div>
                             )}
                           </Show>
-                          <Show when={protection()}>
-                            {(kind) => (
-                              <div class="protection mt-0.5 flex items-center gap-1 text-xs text-muted">
-                                <Show when={kind() === "kept"}>
-                                  <Icon name="pin" size={13} class="text-keep" />
-                                </Show>
-                                {PROTECTION_TEXT[kind()]}
-                              </div>
-                            )}
-                          </Show>
+                          <div class="tags mt-1 flex flex-wrap gap-1.5 text-xs">
+                            <For each={entryTags(entry, protection())}>
+                              {(item) => (
+                                <span class={tag} title={TAGS[item].about}>
+                                  <Icon name={TAGS[item].icon} size={13} class={TAGS[item].tone} />
+                                  {TAGS[item].label}
+                                </span>
+                              )}
+                            </For>
+                          </div>
                         </div>
-                        <div class="flex shrink-0 items-center gap-3 pt-px text-xs text-muted">
-                          <For each={entry.reasons}>
-                            {(reason) => (
-                              <span class="rounded-chip bg-line px-1.5 py-0.5">
-                                {REASON_LABEL[reason]}
-                              </span>
-                            )}
-                          </For>
-                          <span class="w-14 text-right tabular-nums">
-                            {plural(entry.hiddenVisits, "visit")}
-                          </span>
+                        <div class="flex shrink-0 flex-col items-end pt-px text-xs text-muted tabular-nums">
+                          <span>{formatWhen(entry.lastHiddenVisit)}</span>
+                          <span class="text-faint">{plural(entry.hiddenVisits, "visit")}</span>
                         </div>
                       </li>
                     );

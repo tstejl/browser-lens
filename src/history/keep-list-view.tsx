@@ -1,3 +1,4 @@
+import { EmptyState } from "../ui/empty-state";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import {
@@ -392,9 +393,12 @@ export function KeepListView(props: {
         <Show
           when={shown().length > 0}
           fallback={
-            <p class="px-3 py-3 text-muted">
-              {lines().length === 0 ? "No rules yet. Nothing is kept." : "No rules of this type."}
-            </p>
+            <EmptyState
+              icon="pin"
+              text={
+                lines().length === 0 ? "No rules yet. Nothing is kept." : "No rules of this type."
+              }
+            />
           }
         >
           <ul id="keep-rules" class="flex flex-col">

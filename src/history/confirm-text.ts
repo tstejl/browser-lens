@@ -29,3 +29,14 @@ export function confirmText(selection: {
   facts.push({ kind: "final", text: "This can't be undone" });
   return { title: `Delete ${plural(selection.pages, "page")}${hops}?`, facts };
 }
+
+/** What the toast says once a deletion is done: what went, and the hidden hops that went with it. */
+export function doneText(
+  deleted: { pages: number; hiddenHops: number },
+  noun: { one: string; many: string } = { one: "page", many: "pages" }
+): { title: string; detail?: string } {
+  const title = `${plural(deleted.pages, noun.one, noun.many)} deleted`;
+  return deleted.hiddenHops > 0
+    ? { title, detail: `and ${plural(deleted.hiddenHops, "hidden hop")} with them` }
+    : { title };
+}

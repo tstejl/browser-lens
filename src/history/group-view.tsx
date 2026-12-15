@@ -1,3 +1,4 @@
+import { EmptyState } from "../ui/empty-state";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
@@ -11,7 +12,8 @@ import { Icon } from "../ui/icons";
 import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { keepStatus, pickGroups } from "./bulk";
-import { confirmText } from "./confirm-text";
+import { confirmText, doneText } from "./confirm-text";
+import { showToast } from "../ui/toast";
 import { createHiddenHopCount } from "./hidden-hops";
 import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
@@ -184,7 +186,14 @@ export function GroupView(props: {
 
   const deleteSelected = async (): Promise<void> => {
     const ids = [...ticked()];
-    await deleteFromHistory(picked().urls, "user-selected", cascadeLookups(props.db, props.rules));
+    const hops = hiddenHops();
+    const result = await deleteFromHistory(
+      picked().urls,
+      "user-selected",
+      cascadeLookups(props.db, props.rules)
+    );
+    const done = doneText({ pages: result.allowed.length, hiddenHops: hops });
+    showToast(done.title, done.detail);
     await foldAway(rowsFor("data-group", ids));
     setRemoved(new Set([...removed(), ...ids]));
     setSelection(EMPTY_SELECTION);
@@ -219,7 +228,7 @@ export function GroupView(props: {
 
       <Show
         when={visible().length > 0}
-        fallback={<p class="px-1 text-muted">Nothing in your history yet.</p>}
+        fallback={<EmptyState icon="clock" text="Nothing in your history yet." />}
       >
         <ul id={props.id} class="flex flex-col rounded-panel border border-border bg-surface p-2">
           <For each={shown()}>

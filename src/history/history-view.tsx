@@ -1,3 +1,4 @@
+import { EmptyState } from "../ui/empty-state";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
@@ -12,7 +13,8 @@ import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
 import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
-import { confirmText } from "./confirm-text";
+import { confirmText, doneText } from "./confirm-text";
+import { showToast } from "../ui/toast";
 import { createHiddenHopCount } from "./hidden-hops";
 import {
   dayKey,
@@ -26,7 +28,9 @@ import {
   previousDay,
   relativeDay
 } from "./days";
-import { ALL_KINDS, KINDS, kindCounts, pickByKinds, type Kind } from "./kinds";
+import { ALL_KINDS, KINDS, kindCounts, kindsOf, pickByKinds, type Kind } from "./kinds";
+import { activeCount, applyFilters } from "./filters";
+import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
 import { Calendar } from "./calendar";
 import { fmt } from "./format";
 import type { HistoryEntry } from "./query";
@@ -48,6 +52,12 @@ const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
   hops: { label: "Pages with hidden hops", icon: "hop", tone: "text-hop" },
   trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
 };
+
+const FILTER_TYPES: readonly FilterType<Kind>[] = [
+  { id: "ordinary", label: "Ordinary", icon: "globe", tone: "text-faint" },
+  { id: "hops", label: "Hops", icon: "hop", tone: "text-hop" },
+  { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" }
+];
 
 function relativeLabel(key: string): string | null {
   const relative = relativeDay(key, dayKey(Date.now()));
@@ -334,13 +344,16 @@ export function HistoryView(props: {
   // Rows deleted here leave at once; the list reloads from the browser a moment later.
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
   const selected = (): ReadonlySet<string> => selection().selected;
+  const filterState = createFilters<Kind>();
+  const filters = filterState.filters;
+  const filtered = (): boolean => activeCount(filters()) > 0;
 
   const clear = (): void => {
     setSelection(EMPTY_SELECTION);
     setSkippedKept(new Set<string>());
   };
   createEffect(
-    () => [props.searching, props.query],
+    () => [props.searching, props.query, filters()],
     () => {
       clear();
       setShown(DAYS_PER_BATCH);
@@ -361,8 +374,15 @@ export function HistoryView(props: {
     const query = props.query;
     if (props.searching && !query.ok) return [];
     const gone = removed();
-    return props.entries.filter(
+    const shownEntries = props.entries.filter(
       (entry) => !gone.has(entry.url) && (!props.searching || (query.ok && query.matches(entry)))
+    );
+    return applyFilters(
+      shownEntries,
+      filters(),
+      (entry) => kindsOf(entry.url, props.hops.get(entry.url)?.length ?? 0),
+      (entry) => entry.lastVisitTime,
+      Date.now()
     );
   });
   const days = createMemo(() =>
@@ -461,18 +481,23 @@ export function HistoryView(props: {
     return { title: text.title, facts };
   });
 
-  const deleteUrls = async (urls: readonly string[]): Promise<void> => {
+  const deleteUrls = async (urls: readonly string[], hops = 0): Promise<void> => {
     // The service worker sees these removals and removes their hidden hops.
     const result = await deleteFromHistory(
       urls,
       "user-selected",
       cascadeLookups(props.db, props.rules)
     );
+    const done = doneText({ pages: result.allowed.length, hiddenHops: hops });
+    showToast(done.title, done.detail);
     await foldAway(rowsFor("data-row", result.allowed));
     setRemoved(new Set([...removed(), ...result.allowed]));
   };
   const deleteSelected = async (): Promise<void> => {
-    await deleteUrls(order().filter((url) => selected().has(url)));
+    await deleteUrls(
+      order().filter((url) => selected().has(url)),
+      hiddenHops()
+    );
     clear();
   };
   const deleteOne = async (url: string): Promise<void> => {
@@ -554,6 +579,20 @@ export function HistoryView(props: {
             </button>
           ) : undefined
         }
+        rowOpen={filterState.open()}
+        row={
+          <div
+            onKeyDown={(event) => {
+              if (event.key === "Escape") filterState.toggle();
+            }}
+          >
+            <FilterRow
+              types={FILTER_TYPES}
+              filters={filterState.shown()}
+              onChange={filterState.set}
+            />
+          </div>
+        }
       >
         <SearchBox
           value={props.search}
@@ -563,8 +602,17 @@ export function HistoryView(props: {
           sites={sites()}
           placeholder="Search: words, site:example.com, re:pattern"
         />
+        <FilterButton open={filterState.open()} filters={filters()} onToggle={filterState.toggle} />
+        <Show when={!searchOpen() && filtered()}>
+          <div class="flex min-w-0 grow-12 basis-0 items-baseline gap-2 px-1">
+            <span class="font-semibold whitespace-nowrap">Matching pages</span>
+            <span id="match-count" class="text-sm whitespace-nowrap text-muted">
+              {plural(feed().length, "page")}
+            </span>
+          </div>
+        </Show>
         <Show
-          when={!searchOpen()}
+          when={!searchOpen() && !filtered()}
           fallback={
             <Show when={props.searching}>
               <span id="count" class="shrink-0 px-1 text-sm whitespace-nowrap text-muted">
@@ -656,19 +704,39 @@ export function HistoryView(props: {
         />
       </StickyBar>
 
+      {/* A filter or a search bounds the list, so it may be selected whole. The plain feed has
+          no such checkbox: selecting all of history should never be one click. */}
+      <Show when={(filtered() || props.searching) && feed().length > 0}>
+        <div class="flex items-center gap-3 px-4">
+          <TriCheckbox
+            id="select-matches"
+            label={`Select all ${plural(pick(feed(), ALL_KINDS).urls.length, "match", "matches")}`}
+            class="font-semibold"
+            state={stateOf(pick(feed(), ALL_KINDS).urls, selected())}
+            onChange={() => toggleBulk(feed(), ALL_KINDS)}
+          />
+        </div>
+      </Show>
+
       <Show
         when={days().length > 0}
         fallback={
-          <p class="py-10 text-center text-muted">
-            {props.searching ? "No pages match." : "No history yet."}
-          </p>
+          <EmptyState
+            icon={props.searching || filtered() ? "search" : "clock"}
+            text={props.searching || filtered() ? "No pages match." : "No history yet."}
+          />
         }
       >
         <For each={visibleDays()}>
           {(day) => {
             const urls = (): readonly string[] => pick(day.entries, ALL_KINDS).urls;
             return (
-              <section id={`day-${day.key}`} data-day={day.key} class="flex flex-col gap-3">
+              <section
+                id={`day-${day.key}`}
+                data-day={day.key}
+                data-fold
+                class="flex flex-col gap-3"
+              >
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
                     label={fmt().day(keyToDate(day.key))}
@@ -695,6 +763,7 @@ export function HistoryView(props: {
                       <section
                         id={`hour-${day.key}-${String(hour.hour)}`}
                         data-hour={hour.hour}
+                        data-fold
                         class="rounded-panel border border-border bg-surface p-2"
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">

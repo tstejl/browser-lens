@@ -28,7 +28,11 @@ function measurer(element: Element): (text: string) => number {
  * one ellipsis: the path's start gives way first, then the host, and the last characters stay.
  * The full address shows on hover.
  */
-export function UrlLine(props: { url: string }): JSX.Element {
+export function UrlLine(props: {
+  url: string;
+  /** The row's main line, as when the address is all a row has: larger, host in full text colour. */
+  primary?: boolean;
+}): JSX.Element {
   const parts = createMemo(() => urlLineParts(props.url));
   // Bumped on every resize and once the web font has loaded; the memo then measures again.
   const [layout, setLayout] = createSignal(0);
@@ -53,9 +57,18 @@ export function UrlLine(props: { url: string }): JSX.Element {
     document.fonts.ready.then(update, () => undefined);
   };
   return (
-    <div ref={watch} class="url-line overflow-hidden text-xs whitespace-nowrap" title={props.url}>
-      <span class="text-muted">{shown().host}</span>
-      <span class="text-faint">{shown().rest}</span>
+    <div
+      ref={watch}
+      class={[
+        "url-line overflow-hidden whitespace-nowrap",
+        props.primary === true ? "text-sm" : "text-xs"
+      ]}
+      title={props.url}
+    >
+      <span class={props.primary === true ? "font-medium text-fg" : "text-muted"}>
+        {shown().host}
+      </span>
+      <span class={props.primary === true ? "text-muted" : "text-faint"}>{shown().rest}</span>
     </div>
   );
 }

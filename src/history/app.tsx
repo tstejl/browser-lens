@@ -1,3 +1,4 @@
+import { Toaster } from "../ui/toast";
 import type { JSX } from "@solidjs/web";
 import { durationMs } from "../ui/motion";
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js";
@@ -23,12 +24,22 @@ import { describeSession, groupSessions } from "./sessions";
 
 const db = openLedger();
 
-const BROWSE: readonly { view: View; label: string; icon: IconName }[] = [
-  { view: "history", label: "History", icon: "clock" },
-  { view: "domains", label: "Domains", icon: "globe" },
-  { view: "sessions", label: "Sessions", icon: "layers" },
-  { view: "hidden", label: "Hidden entries", icon: "scan" }
+/** Each view has its own hue, on a small tinted tile, so the sidebar reads at a glance. */
+const BROWSE: readonly { view: View; label: string; icon: IconName; tone: string }[] = [
+  { view: "history", label: "History", icon: "clock", tone: "text-accent" },
+  { view: "domains", label: "Domains", icon: "globe", tone: "text-domain" },
+  { view: "sessions", label: "Sessions", icon: "layers", tone: "text-hop" },
+  { view: "hidden", label: "Hidden entries", icon: "scan", tone: "text-tracker" }
 ];
+
+/** A view's icon on its tinted tile. */
+function NavIcon(props: { icon: IconName; tone: string }): JSX.Element {
+  return (
+    <span class={["nav-tile", props.tone]}>
+      <Icon name={props.icon} size={15} />
+    </span>
+  );
+}
 
 async function loadHistory(): Promise<HistoryEntry[]> {
   const items = await chrome.history.search({ text: "", startTime: 0, maxResults: 100_000 });
@@ -39,7 +50,7 @@ async function loadHistory(): Promise<HistoryEntry[]> {
 }
 
 const navItem =
-  "flex h-9 w-full items-center gap-2.5 rounded-control px-3 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
+  "flex h-9 w-full items-center gap-2.5 rounded-control px-2 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
 
 function NavButton(props: {
   view: View;
@@ -57,7 +68,7 @@ function NavButton(props: {
       class={[navItem, { "bg-sel font-medium text-fg": props.current === props.view }]}
       onClick={() => props.onPick(props.view)}
     >
-      <Icon name={props.icon} class={props.tone ?? ""} />
+      <NavIcon icon={props.icon} tone={props.tone ?? "text-muted"} />
       {props.label}
     </button>
   );
@@ -246,6 +257,7 @@ export function HistoryApp(): JSX.Element {
 
   return (
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
+      <Toaster />
       <aside class="sticky top-0 flex h-screen w-56 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 py-5">
         <div class="mb-4 flex items-center gap-2.5 pr-0.5 pl-2.5 font-semibold">
           <span class="inline-flex size-7 items-center justify-center rounded-control bg-fg text-bg">
@@ -277,7 +289,7 @@ export function HistoryApp(): JSX.Element {
                 class={[navItem, { "bg-sel font-medium text-fg": tab() === item.view }]}
                 onClick={() => setTab(item.view)}
               >
-                <Icon name={item.icon} />
+                <NavIcon icon={item.icon} tone={item.tone} />
                 {item.label}
               </button>
             )}

@@ -214,7 +214,7 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   await history.locator("#scan-summary").waitFor();
 
   const row = history.locator("#deep-scan li.entry", { hasText: hop.replace("http://", "") });
-  expect(await row.innerText()).toContain("Redirect hop");
+  expect(await row.locator(".tags").innerText()).toContain("Hop");
   await row.locator("input[type=checkbox]").click();
   expect(await history.locator("#selection-summary").innerText()).toBe("1 hidden URL selected");
   // A single entry deletes at once; the row disappears.
@@ -247,6 +247,8 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
   await popover.waitFor({ state: "detached" });
   await history.locator("#delete").click();
   await popover.locator("#confirm-delete").click();
+  // A toast says it is done.
+  expect(await history.locator("#toast").innerText()).toMatch(/\d+ pages? deleted/);
 
   expect(
     await waitFor(

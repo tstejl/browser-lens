@@ -58,17 +58,87 @@
  * token is 0, so it opens at once.
  */
 @layer components {
+  /* Opens and closes with the strong ease-out, and retargets mid-way when toggled quickly:
+     transitions, not keyframes. The content drops in a few pixels as it opens. */
   .expand {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     transition:
-      grid-template-rows var(--bl-duration-base) var(--bl-ease),
-      opacity var(--bl-duration-fast) var(--bl-ease);
+      grid-template-rows var(--bl-duration-base) var(--bl-ease-snap),
+      opacity var(--bl-duration-fast) var(--bl-ease-snap);
+  }
+  .expand > * > * {
+    translate: 0 -0.25rem;
+    transition: translate var(--bl-duration-base) var(--bl-ease-snap);
   }
   .expand[data-open] {
     grid-template-rows: 1fr;
     opacity: 1;
+  }
+  .expand[data-open] > * > * {
+    translate: 0 0;
+  }
+
+  /* Empty lists settle in rather than blink to blank. */
+  .empty-state {
+    transition:
+      opacity var(--bl-duration-slow) var(--bl-ease-snap),
+      translate var(--bl-duration-slow) var(--bl-ease-snap);
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.375rem;
+    }
+  }
+
+  /* The done toast: slides up from below the window and leaves the same way. Transitions,
+     not keyframes, so a quick second toast retargets instead of restarting. */
+  .toast {
+    opacity: 0;
+    translate: 0 1.5rem;
+    transition:
+      opacity var(--bl-duration-slow) var(--bl-ease-snap),
+      translate var(--bl-duration-slow) var(--bl-ease-snap);
+  }
+  .toast[data-open] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  /* The check draws itself once the toast has arrived. */
+  .toast-check {
+    stroke: var(--bl-bg);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset var(--bl-duration-slow) var(--bl-ease-snap)
+      var(--bl-duration-fast);
+  }
+  .toast[data-open] .toast-check {
+    stroke-dashoffset: 0;
+  }
+
+  /* A sidebar view's icon on a soft tile of its own hue (the text colour set on the tile). */
+  .nav-tile {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  /* The sticky bar's backdrop: solid behind the bar, fading out below it, so rows scrolling
+     underneath dissolve instead of meeting a hard edge. */
+  .sticky-bar {
+    background: linear-gradient(to bottom, var(--bl-bg) calc(100% - 1.25rem), transparent);
+    pointer-events: none;
+  }
+  .sticky-bar > * {
+    pointer-events: auto;
   }
 }
 

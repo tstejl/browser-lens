@@ -58,8 +58,8 @@ const SELECTED = 1.12;
 
 /** [foreground, background, minimum ratio] */
 const PAIRS: [string, string, number][] = [
-  ...["fg", "muted", "faint", "accent", "danger", "keep", "tracker", "hop"].flatMap((fg) =>
-    SURFACES.map((bg): [string, string, number] => [fg, bg, TEXT])
+  ...["fg", "muted", "faint", "accent", "danger", "keep", "tracker", "hop", "domain"].flatMap(
+    (fg) => SURFACES.map((bg): [string, string, number] => [fg, bg, TEXT])
   ),
   ...["fg", "muted", "faint", "accent"].map((fg): [string, string, number] => [
     fg,
@@ -88,7 +88,7 @@ describe("theme tokens", () => {
     const parsed = [...TOKENS.keys()];
     const notSolid = declared.filter((name) => !parsed.includes(name ?? ""));
     expect(notSolid).toEqual(["scrim"]);
-    expect(parsed).toHaveLength(18);
+    expect(parsed).toHaveLength(19);
   });
 
   for (const mode of ["light", "dark"] as const) {
