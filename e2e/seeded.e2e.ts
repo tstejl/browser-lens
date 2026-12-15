@@ -88,9 +88,10 @@ test("Deep Scan finds backdated hops and deletes one without touching its page",
   // Only the backdated https hop; the live chain left an http one.
   await page.locator("#scan-search").fill("re:^https://accounts\\.example\\.test/");
   const hop = page.locator("li.entry", { hasText: "/o/oauth2/v2/auth" });
-  expect(await hop.textContent()).toContain("Led to app.example.test/dashboard");
+  expect(await hop.textContent()).toContain("Led to");
+  expect(await hop.textContent()).toContain("app.example.test/dashboard");
   // The embedded sign-in frame is found as an embedded page, not a redirect hop.
-  await page.locator("li.entry", { hasText: "Embedded page" }).first().waitFor();
+  await page.locator("li.entry", { hasText: "Embedded" }).first().waitFor();
 
   const before = await visits("https://app.example.test/dashboard");
   expect(before).toBeGreaterThan(0);

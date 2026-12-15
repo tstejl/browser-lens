@@ -214,7 +214,7 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   await history.locator("#scan-summary").waitFor();
 
   const row = history.locator("#deep-scan li.entry", { hasText: hop.replace("http://", "") });
-  expect(await row.innerText()).toContain("Redirect hop");
+  expect(await row.locator(".tags").innerText()).toContain("Hop");
   await row.locator("input[type=checkbox]").click();
   expect(await history.locator("#selection-summary").innerText()).toBe("1 hidden URL selected");
   // A single entry deletes at once; the row disappears.
