@@ -8,7 +8,7 @@ export interface KindOption {
   readonly label: string;
   /** Null leaves the icon slot empty, so labels stay aligned. */
   readonly icon: IconName | null;
-  /** Tailwind text colour class for the icon, e.g. "text-hop". */
+  /** Tailwind text color class for the icon, e.g. "text-hop". */
   readonly tone: string;
   readonly count: number;
   readonly state: CheckState;
@@ -20,7 +20,7 @@ const button =
 /** A line in the delete confirmation, with its icon. */
 export interface ConfirmFact {
   readonly icon: IconName;
-  /** Tailwind text colour class for the icon, e.g. "text-keep". */
+  /** Tailwind text color class for the icon, e.g. "text-keep". */
   readonly tone: string;
   readonly text: string;
 }
@@ -30,7 +30,7 @@ type Phase = "idle" | "confirm" | "busy";
 /**
  * The one place to delete a selection, shared by every list view: the summary, Clear and Delete.
  * It stays in place when nothing is selected: the summary is empty and both buttons rest in a
- * quiet, colourless state, so nothing appears or disappears as rows are ticked.
+ * quiet, colorless state, so nothing appears or disappears as rows are selected.
  *
  * With confirmation on and two or more entries selected, Delete opens a small popover under
  * itself: a question, a few facts and Cancel / Delete. Its buttons sit below the one that was

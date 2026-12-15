@@ -35,7 +35,7 @@ describe("searchHelp", () => {
     expect(searchHelp("site:nothing", sites)).toBeNull();
   });
 
-  test("re: names the flavour, or the error", () => {
+  test("re: names the flavor, or the error", () => {
     expect(searchHelp("re:token=", sites)).toEqual({ kind: "regex", error: null });
     const broken = searchHelp("re:(", sites);
     expect(broken?.kind).toBe("regex");

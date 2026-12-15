@@ -207,11 +207,11 @@ describe("retention rule edge cases", () => {
     expect(retentionFor("https://mail.google.com/", rules)).toBe(DAY);
   });
 
-  test("a line must be exactly '<domain or *> <number><unit>'", () => {
+  test("a line must be exactly '<site or *> <number><unit>'", () => {
     const parsed = parseRetention("x a.com 1h\na.com 1hx\n  b.com\t2d  \n..c.com 1m\nd.com  3h");
     expect(parsed.errors.map((error) => [error.line, error.message])).toEqual([
-      [1, 'Expected "<domain or *> <number><m|h|d>"'],
-      [2, 'Expected "<domain or *> <number><m|h|d>"']
+      [1, 'Expected "<site or *> <number><m|h|d>"'],
+      [2, 'Expected "<site or *> <number><m|h|d>"']
     ]);
     expect(parsed.rules).toEqual([
       { domain: "b.com", ms: 2 * DAY },

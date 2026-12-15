@@ -221,29 +221,29 @@ describe("pickGroups", () => {
     .array(fc.array(entry, { maxLength: 4 }), { maxLength: 5 })
     .map((lists) => lists.map((entries, index) => ({ id: `g${String(index)}`, entries })));
 
-  test("picks only pages of ticked groups, never clean keep-list pages, each once", () => {
+  test("picks only pages of selected groups, never clean keep-list pages, each once", () => {
     fc.assert(
       fc.property(
         groups,
         fc.uniqueArray(fc.constantFrom("g0", "g1", "g2", "g3", "g4")),
         keepList,
-        (list, tickedIds, rules) => {
-          const ticked: ReadonlySet<string> = new Set(tickedIds);
-          const picked = pickGroups(list, ticked, rules);
+        (list, selectedIds, rules) => {
+          const selectedGroups: ReadonlySet<string> = new Set(selectedIds);
+          const picked = pickGroups(list, selectedGroups, rules);
           expect(new Set(picked.urls).size).toBe(picked.urls.length);
-          const inTicked = list
-            .filter((group) => ticked.has(group.id))
+          const inSelected = list
+            .filter((group) => selectedGroups.has(group.id))
             .flatMap((group) => group.entries);
           for (const target of picked.urls) {
-            expect(inTicked.some((shown) => shown.url === target)).toBe(true);
+            expect(inSelected.some((shown) => shown.url === target)).toBe(true);
             expect(keepStatus(target, rules)).not.toBe("clean-kept");
           }
-          for (const shown of inTicked) {
+          for (const shown of inSelected) {
             if (keepStatus(shown.url, rules) !== "clean-kept")
               expect(picked.urls).toContain(shown.url);
           }
           expect(picked.skippedKept).toBe(
-            inTicked.filter((shown) => keepStatus(shown.url, rules) === "clean-kept").length
+            inSelected.filter((shown) => keepStatus(shown.url, rules) === "clean-kept").length
           );
         }
       ),

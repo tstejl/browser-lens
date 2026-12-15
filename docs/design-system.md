@@ -5,9 +5,9 @@ change that breaks them fails `bun run check` or `bun run test` instead of relyi
 
 ## Tokens
 
-All colours live in [`src/ui/theme.css`](../src/ui/theme.css), each written once as
+All colors live in [`src/ui/theme.css`](../src/ui/theme.css), each written once as
 `light-dark(light value, dark value)`. Pages follow the system theme; `data-theme="light"` or
-`data-theme="dark"` on `<html>` pins one. Nothing else in `src/` may contain a raw colour.
+`data-theme="dark"` on `<html>` pins one. Nothing else in `src/` may contain a raw color.
 
 | Token                                | Use                                                    |
 | ------------------------------------ | ------------------------------------------------------ |
@@ -16,11 +16,11 @@ All colours live in [`src/ui/theme.css`](../src/ui/theme.css), each written once
 | `fg`, `muted`, `faint`               | Text by importance: primary, secondary, tertiary       |
 | `accent`, `accent-fg`, `accent-soft` | Links, checkboxes, focus; text on accent; tinted fill  |
 | `danger`, `danger-fg`                | Deleting, and nothing else                             |
-| `keep`, `tracker`, `hop`             | Small icons that mark kept pages, trackers, hidden hops |
-| `domain`                             | The Domains view's sidebar icon                        |
+| `keep`, `tracker`, `hop`             | Small icons that mark kept pages, trackers, redirects   |
+| `domain`                             | The Sites view's sidebar icon                          |
 
 In Tailwind classes the tokens are the whole palette (`bg-surface`, `text-muted`, `border-border`).
-The default Tailwind colours, shadows, radii and fonts are removed, so `bg-red-500` does not exist.
+The default Tailwind colors, shadows, radii and fonts are removed, so `bg-red-500` does not exist.
 
 Other scales:
 
@@ -61,7 +61,7 @@ The accent is a single token, so it can be changed in one place.
 | Rule                                       | Checked by                    |
 | ------------------------------------------ | ----------------------------- |
 | Text reaches 4.5:1 contrast on every surface it uses, icons and checkboxes 3:1, in light and dark | `test/theme-contrast.test.ts` |
-| No raw colours outside `theme.css`         | `scripts/design-lint.ts`      |
+| No raw colors outside `theme.css`         | `scripts/design-lint.ts`      |
 | No Tailwind arbitrary values such as `p-[13px]` | `scripts/design-lint.ts` |
 | No middle dots or bullets joining facts in one line of text | `scripts/design-lint.ts` |
 
@@ -74,18 +74,18 @@ These are reviewed rather than linted:
 
 - Hierarchy over decoration. Decide what matters in a row, what can be condensed and what can be
   left out. Separate facts with layout, headings and icons, not punctuation.
-- Muted by default. Colour appears on small icons; red only for deleting.
+- Muted by default. Color appears on small icons; red only for deleting.
 - Nothing looks cut off. Labels and buttons never truncate or end in an ellipsis. Only web
   addresses shorten, in the middle of the path.
 - Page titles in lists take one line. A title that does not fit fades out at its end
   (`.fade-line` with the `fadeWhenClipped` ref) and shows in full on hover; it never wraps.
-- Neighbouring selected rows read as one block: mark rows with `data-selected` and only the
+- Neighboring selected rows read as one block: mark rows with `data-selected` and only the
   block's outer corners are rounded.
 - Icons only when unmistakable. No icon-only buttons for actions that change data.
 - No small print. If a control seems to need a footnote, change the design; when an explanation is
   truly needed, put one plain sentence behind an info icon.
 - Deleted rows disappear; they are never shown struck through.
 - Deleting asks once, in a small popover under the Delete button (280px): the title names what
-  goes ("Delete 5 pages and 3 hidden hops?"), a line per fact worth knowing (kept pages among
+  goes ("Delete 5 pages and 3 redirects?"), a line per fact worth knowing (kept pages among
   them), and "This can't be undone". Buttons are short: Cancel and Delete. Controls never move or
-  change their label to confirm, and nothing waits on a timer. A single entry deletes at once.
+  change their label to confirm, and nothing waits on a timer. A single page deletes at once.

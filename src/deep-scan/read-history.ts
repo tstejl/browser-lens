@@ -29,7 +29,7 @@ export function scanHistoryFile(sql: SqlJsStatic, bytes: Uint8Array): ScanResult
     const tables = db.exec("SELECT name FROM sqlite_master WHERE type = 'table'");
     const names = new Set(tables[0]?.values.map((row) => String(row[0])) ?? []);
     if (!names.has("visits") || !names.has("urls")) {
-      throw new Error("This file isn't a Chromium History database (no urls/visits tables).");
+      throw new Error("This file isn't a browser History file (no urls/visits tables).");
     }
     const version = names.has("meta")
       ? db.exec("SELECT value FROM meta WHERE key = 'version'")[0]?.values[0]?.[0]

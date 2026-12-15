@@ -184,9 +184,9 @@ test("the history page shows hidden hops and deletes a page with them", async ()
 
   await row.locator("input[type=checkbox]").check();
   // The cascade plan behind the summary is async; /middle is on the keep list, so 1 hop, not 2.
-  const summary = history.locator("#selection-summary", { hasText: "hidden hop" });
+  const summary = history.locator("#selection-summary", { hasText: "redirect" });
   await summary.waitFor();
-  expect(await summary.innerText()).toBe("1 page selected\nPlus 1 hidden hop");
+  expect(await summary.innerText()).toBe("1 page selected\nPlus 1 redirect");
   // One entry deletes at once; only two or more ask first.
   await history.locator("#delete").click();
 
@@ -214,10 +214,10 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   await history.locator("#scan-summary").waitFor();
 
   const row = history.locator("#deep-scan li.entry", { hasText: hop.replace("http://", "") });
-  expect(await row.locator(".tags").innerText()).toContain("Hop");
+  expect(await row.locator(".tags").innerText()).toContain("Redirect");
   await row.locator("input[type=checkbox]").click();
-  expect(await history.locator("#selection-summary").innerText()).toBe("1 hidden URL selected");
-  // A single entry deletes at once; the row disappears.
+  expect(await history.locator("#selection-summary").innerText()).toBe("1 hidden entry selected");
+  // Deleting just one goes at once; the row disappears.
   await history.locator("#delete").click();
   await row.waitFor({ state: "detached" });
   expect(await visitCount(hop)).toBe(0);
@@ -278,7 +278,7 @@ test("pages visited after the list loaded wait behind a pill", async () => {
   await pill.waitFor({ state: "detached" });
 }, 30_000);
 
-test("the Domains tab deletes a whole domain with its hidden hops", async () => {
+test("the Sites tab deletes a whole site with its redirects", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/start`);
   await waitFor(storedChains, (value) => value.length > 0);
@@ -288,8 +288,8 @@ test("the Domains tab deletes a whole domain with its hidden hops", async () => 
   await history.locator("#tab-domains").click();
   const row = history.locator("#domains li.group-row", { hasText: "localhost" });
   await row.locator("input[type=checkbox]").check();
-  await history.locator("#selection-summary", { hasText: "hidden hop" }).waitFor();
-  expect(await history.locator("#selection-summary").innerText()).toContain("1 domain selected");
+  await history.locator("#selection-summary", { hasText: "redirect" }).waitFor();
+  expect(await history.locator("#selection-summary").innerText()).toContain("1 site selected");
   await history.locator("#delete").click();
   // Two or more pages ask first; the domain may hold a single page here.
   if ((await history.locator("#delete-confirm").count()) > 0) {
@@ -355,7 +355,7 @@ test("the Sessions tab deletes a whole session with its hidden hops", async () =
   const row = history.locator("#sessions li.group-row", { hasText: "localhost" });
   expect(await row.count()).toBe(1);
   await row.locator("input[type=checkbox]").check();
-  await history.locator("#selection-summary", { hasText: "hidden hop" }).waitFor();
+  await history.locator("#selection-summary", { hasText: "redirect" }).waitFor();
   await history.locator("#delete").click();
   // Two or more pages ask first; a session of one page goes at once.
   if ((await history.locator("#delete-confirm").count()) > 0) {
@@ -377,7 +377,7 @@ test("the Sessions tab deletes a whole session with its hidden hops", async () =
   ).toBe(0);
 }, 30_000);
 
-test("Domains shows a domain's pages in place, and Back returns from History", async () => {
+test("Sites shows a site's pages in place, and Back returns from History", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/final`);
 

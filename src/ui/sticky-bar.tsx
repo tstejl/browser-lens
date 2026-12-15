@@ -5,7 +5,7 @@ import { Expand } from "./expand";
 /** The bar that stays at the top of a list view: navigation on the left, the selection bar. */
 export function StickyBar(props: {
   children: JSX.Element;
-  /** Shown centred just under the bar, staying with it as the page scrolls. */
+  /** Shown centered just under the bar, staying with it as the page scrolls. */
   below?: JSX.Element;
   /** A second row inside the bar, such as the filters, grown open while `rowOpen`. */
   row?: JSX.Element;

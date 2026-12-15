@@ -97,6 +97,6 @@ describe("scanHistoryFile", () => {
     db.run("CREATE TABLE other (id INTEGER)");
     const bytes = db.export();
     db.close();
-    expect(() => scanHistoryFile(sql, bytes)).toThrow("isn't a Chromium History database");
+    expect(() => scanHistoryFile(sql, bytes)).toThrow("isn't a browser History file");
   });
 });

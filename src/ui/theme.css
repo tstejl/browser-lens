@@ -1,9 +1,9 @@
 /*
- * Browser Lens design tokens: the only file allowed to contain raw colour values.
+ * Browser Lens design tokens: the only file allowed to contain raw color values.
  *
- * Every colour is a semantic token written once as light-dark(light, dark). The page follows the
+ * Every color is a semantic token written once as light-dark(light, dark). The page follows the
  * system theme; data-theme="light" or data-theme="dark" on <html> pins one.
- * scripts/design-lint.ts rejects raw colours and Tailwind arbitrary values anywhere else, and
+ * scripts/design-lint.ts rejects raw colors and Tailwind arbitrary values anywhere else, and
  * test/theme-contrast.test.ts checks the text and icon pairs below against WCAG contrast.
  *
  * The accent is one token (--bl-accent, with --bl-accent-fg and --bl-accent-soft beside it), so it
@@ -48,7 +48,7 @@
   --bl-domain: light-dark(#2f6f7c, #7fbac6);
 
   /* Depth */
-  /* light-dark() takes colours only, so each shadow layer picks its colour. */
+  /* light-dark() takes colors only, so each shadow layer picks its color. */
   --bl-shadow: 0 1px 2px light-dark(rgb(20 22 30 / 6%), rgb(0 0 0 / 40%));
   --bl-shadow-raised:
     0 1px 2px light-dark(rgb(20 22 30 / 6%), rgb(0 0 0 / 40%)),
@@ -100,7 +100,7 @@
 
 /*
  * Tailwind sees only these tokens: the default palette, shadows and radii are cleared, so a class
- * like bg-red-500 does not exist and bg-surface or text-muted is the only way to colour something.
+ * like bg-red-500 does not exist and bg-surface or text-muted is the only way to color something.
  */
 @theme inline {
   --color-*: initial;

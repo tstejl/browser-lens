@@ -30,7 +30,7 @@ function measurer(element: Element): (text: string) => number {
  */
 export function UrlLine(props: {
   url: string;
-  /** The row's main line, as when the address is all a row has: larger, host in full text colour. */
+  /** The row's main line, as when the address is all a row has: larger, host in full text color. */
   primary?: boolean;
 }): JSX.Element {
   const parts = createMemo(() => urlLineParts(props.url));

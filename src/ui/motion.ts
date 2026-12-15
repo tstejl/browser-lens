@@ -1,5 +1,5 @@
 /**
- * A duration token in milliseconds, read from the page. Browsers may serialise the computed
+ * A duration token in milliseconds, read from the page. Browsers may serialize the computed
  * value in seconds (".18s") or milliseconds ("180ms"); both are handled. Under reduced motion
  * the tokens are 0, so this returns 0.
  */

@@ -34,7 +34,7 @@ export function parseRetention(source: string): ParsedRetention {
     const match = LINE.exec(line);
     const [, domainPart, amount, unit] = match ?? [];
     if (domainPart === undefined || amount === undefined || unit === undefined) {
-      errors.push({ line: index + 1, message: 'Expected "<domain or *> <number><m|h|d>"' });
+      errors.push({ line: index + 1, message: 'Expected "<site or *> <number><m|h|d>"' });
       return;
     }
     const lowerUnit = unit.toLowerCase();

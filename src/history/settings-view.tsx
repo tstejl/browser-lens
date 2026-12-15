@@ -10,7 +10,7 @@ import {
   type DateTimePrefs as DateTime
 } from "../datetime";
 import { updateSettings, type Settings } from "../settings";
-import { centreOf, revealTheme } from "../ui/reveal";
+import { centerOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
 import { UrlText } from "./url-text";
 import { fmt } from "./format";
@@ -244,7 +244,7 @@ export function SettingsView(props: {
   const retention = createMemo(() => parseRetention(rules()));
 
   const changeTheme = async (theme: Settings["theme"], event: MouseEvent): Promise<void> => {
-    const { x, y } = centreOf(event);
+    const { x, y } = centerOf(event);
     revealTheme(theme, x, y);
     await save({ theme });
   };
@@ -298,8 +298,8 @@ export function SettingsView(props: {
 
       <Group title="Deleting">
         <Row
-          label="Ask before deleting two or more entries"
-          detail="A single entry always goes at once."
+          label="Ask before deleting two or more pages"
+          detail="Deleting just one never asks."
           for="ask-before-deleting"
         >
           <Switch
@@ -309,8 +309,8 @@ export function SettingsView(props: {
           />
         </Row>
         <Row
-          label="Remove hidden hops with their page"
-          detail="The redirects that led to a deleted page go too."
+          label="Also delete a page's redirects"
+          detail="When you delete a page, the redirects that led to it go too."
           for="cascade-enabled"
         >
           <Switch
@@ -378,15 +378,15 @@ export function SettingsView(props: {
         extra={
           <span
             class="inline-flex text-faint"
-            title="A hop is deleted only if every visit to it is older than its rule, it is not on the keep list, and the history page shows no visits to it. Runs every 15 minutes, for hops recorded since install."
-            aria-label="When a hop is deleted automatically"
+            title="A redirect is deleted only if every visit to it is older than its rule, it is not on the keep list, and your normal history shows no visits to it. Runs every 15 minutes, for redirects recorded since install."
+            aria-label="When a redirect is deleted automatically"
           >
             <Icon name="info" size={15} />
           </span>
         }
       >
         <Row
-          label="Delete hidden hops after a while"
+          label="Delete redirects after a while"
           detail="Off by default. Pages you visited are never touched."
           for="retention-enabled"
         >
@@ -398,11 +398,11 @@ export function SettingsView(props: {
         </Row>
         <div class="flex flex-col gap-2 py-3.5">
           <label for="retention-rules" class="font-medium">
-            Rules
+            Cleanup rules
           </label>
           <p class="text-muted">
-            One per line: a domain or * for every hop, then a time in m, h or d. The most specific
-            domain wins.
+            One per line: a site or * for every redirect, then a time in m, h or d. The most
+            specific site wins.
           </p>
           <textarea
             id="retention-rules"
@@ -432,7 +432,7 @@ export function SettingsView(props: {
               disabled={retention().errors.length > 0}
               onClick={() => void save({ retentionRules: rules() })}
             >
-              Save rules
+              Save cleanup rules
             </button>
             <button
               type="button"

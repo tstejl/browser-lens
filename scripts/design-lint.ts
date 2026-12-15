@@ -2,7 +2,7 @@
  * Design lint: keeps the UI on the design tokens defined in src/ui/theme.css.
  *
  * Rules, applied to every .css, .ts, .tsx and .html file under src/:
- *  - raw-colour: no hex colours or colour functions (rgb, hsl, oklch, ...) outside theme.css.
+ *  - raw-color: no hex colors or color functions (rgb, hsl, oklch, ...) outside theme.css.
  *    Use a token: var(--bl-muted) in CSS, or a Tailwind class such as text-muted.
  *  - arbitrary-value: no Tailwind arbitrary values like p-[13px] or text-[#333]. Use the scale.
  *  - separator: no middle dots or bullets joining facts in UI text. Use layout instead.
@@ -21,7 +21,7 @@ const ROOT = path.join(import.meta.dirname, "..");
 const TOKEN_FILE = "src/ui/theme.css";
 const LEGACY = new Set<string>([]);
 
-type Rule = "raw-colour" | "arbitrary-value" | "separator";
+type Rule = "raw-color" | "arbitrary-value" | "separator";
 interface Finding {
   file: string;
   line: number;
@@ -29,11 +29,11 @@ interface Finding {
   text: string;
 }
 
-const COLOUR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/u;
+const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/u;
 const HEX = String.raw`#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b`;
-// In CSS, only text inside a { } block is checked, so selectors like #add are not colours.
+// In CSS, only text inside a { } block is checked, so selectors like #add are not colors.
 const CSS_HEX = new RegExp(HEX, "iu");
-// In code, a hex colour starts a string literal or follows "color: " inside one.
+// In code, a hex color starts a string literal or follows "color: " inside one.
 const CODE_HEX = new RegExp(String.raw`(?:["'\x60]|:\s*)${HEX}`, "iu");
 const ARBITRARY_VALUE = /(?:^|[\s"'`])!?[a-z][\w:-]*-\[[^\]\s]+\]/u;
 const SEPARATOR = /[·•∙⋅]/u;
@@ -59,7 +59,7 @@ export function lintFile(file: string, source: string): Finding[] {
     const code = line.trimStart();
     if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")) continue;
     const hex = isCss ? CSS_HEX.test(declarations) : CODE_HEX.test(line);
-    if (!isToken && (hex || COLOUR_FUNCTION.test(line))) at("raw-colour");
+    if (!isToken && (hex || COLOR_FUNCTION.test(line))) at("raw-color");
     if (!isCss && ARBITRARY_VALUE.test(line)) at("arbitrary-value");
     if (SEPARATOR.test(line)) at("separator");
   }

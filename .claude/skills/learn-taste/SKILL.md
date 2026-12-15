@@ -94,7 +94,7 @@ Check candidate?
          belongs to (Tokens, Checked rules, Writing rules); add a section if none fits
 ```
 
-AGENTS.md already tells agents to read `docs/design-system.md` before UI work. If a rule changes something AGENTS.md summarises, update that summary too.
+AGENTS.md already tells agents to read `docs/design-system.md` before UI work. If a rule changes something AGENTS.md summarizes, update that summary too.
 
 Entry format:
 

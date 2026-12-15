@@ -24,7 +24,7 @@ import { trackerParams } from "./trackers";
 /** Rows rendered at first; "Show more" adds this many again. */
 const ROWS_PER_BATCH = 200;
 
-/** A group of history pages that is ticked and deleted as one: a domain or a session. */
+/** A group of history pages that is selected and deleted as one: a domain or a session. */
 export interface PageGroup {
   readonly id: string;
   readonly title: string;
@@ -98,8 +98,8 @@ function GroupPages(props: {
 }
 
 /**
- * A list of page groups with the shared selection bar: tick groups (shift-click for a range),
- * then Delete removes their pages, except clean keep-list pages, as a day tick does. Deleted
+ * A list of page groups with the shared selection bar: select groups (shift-click for a range),
+ * then Delete removes their pages, except clean keep-list pages, as selecting a day does. Deleted
  * groups disappear.
  */
 export function GroupView(props: {
@@ -147,8 +147,8 @@ export function GroupView(props: {
   const visible = createMemo(() => props.groups.filter((group) => !removed().has(group.id)));
   const shown = createMemo(() => visible().slice(0, limit()));
   const order = createMemo(() => shown().map((group) => group.id));
-  const ticked = (): ReadonlySet<string> => selection().selected;
-  const picked = createMemo(() => pickGroups(visible(), ticked(), props.rules));
+  const selectedIds = (): ReadonlySet<string> => selection().selected;
+  const picked = createMemo(() => pickGroups(visible(), selectedIds(), props.rules));
 
   const hiddenHops = createHiddenHopCount({
     db: props.db,
@@ -160,7 +160,7 @@ export function GroupView(props: {
   const summarySub = (): string | undefined => {
     const parts = [
       plural(picked().urls.length, "page"),
-      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "hidden hop")}` : null,
+      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "redirect")}` : null,
       picked().skippedKept > 0 ? `${plural(picked().skippedKept, "kept page")} skipped` : null
     ].filter((part) => part !== null);
     const text = parts.join(", ");
@@ -185,7 +185,7 @@ export function GroupView(props: {
   });
 
   const deleteSelected = async (): Promise<void> => {
-    const ids = [...ticked()];
+    const ids = [...selectedIds()];
     const hops = hiddenHops();
     const result = await deleteFromHistory(
       picked().urls,
@@ -215,8 +215,8 @@ export function GroupView(props: {
         </div>
         <SelectionBar
           count={picked().urls.length}
-          active={ticked().size > 0}
-          head={`${plural(ticked().size, props.noun)} selected`}
+          active={selectedIds().size > 0}
+          head={`${plural(selectedIds().size, props.noun)} selected`}
           sub={summarySub()}
           askFirst={props.askFirst}
           confirmTitle={confirm().title}
@@ -233,7 +233,7 @@ export function GroupView(props: {
         <ul id={props.id} class="flex flex-col rounded-panel border border-border bg-surface p-2">
           <For each={shown()}>
             {(group) => {
-              const isTicked = (): boolean => ticked().has(group.id);
+              const isSelected = (): boolean => selectedIds().has(group.id);
               const isOpen = (): boolean => open().has(group.id);
               const summary = (): JSX.Element => (
                 <>
@@ -255,7 +255,7 @@ export function GroupView(props: {
                     <Show when={group.hiddenHops > 0}>
                       <span class="inline-flex items-center gap-1">
                         <Icon name="hop" size={14} class="text-hop" />
-                        {plural(group.hiddenHops, "hidden hop")}
+                        {plural(group.hiddenHops, "redirect")}
                       </span>
                     </Show>
                     <Show when={props.onShowAll}>
@@ -271,10 +271,10 @@ export function GroupView(props: {
               return (
                 <li
                   data-group={group.id}
-                  data-selected={isTicked() ? "" : undefined}
+                  data-selected={isSelected() ? "" : undefined}
                   class={[
                     "group-row flex flex-col rounded-row transition-colors duration-150 ease-out",
-                    isTicked() ? "bg-sel" : "hover:bg-line"
+                    isSelected() ? "bg-sel" : "hover:bg-line"
                   ]}
                 >
                   <div class="flex items-center gap-3 pl-3">
@@ -282,7 +282,7 @@ export function GroupView(props: {
                       type="checkbox"
                       aria-label={`Select ${group.title}`}
                       class="size-4 accent-accent"
-                      checked={isTicked()}
+                      checked={isSelected()}
                       onClick={(event) =>
                         setSelection(clickItem(order(), selection(), group.id, event.shiftKey))
                       }

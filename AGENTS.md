@@ -19,7 +19,7 @@ shows them, and deletes them so address-bar autocomplete stays clean.
 - `src/history/`: the extension's page (Solid 2). It replaces chrome://history and holds every
   view, settings included; the view and search live in the address hash (`route.ts`).
 - `src/options/`: only redirects the browser's Options entry to the settings view.
-- `src/ui/`: shared components and `theme.css`, the only place colours are defined.
+- `src/ui/`: shared components and `theme.css`, the only place colors are defined.
 - `test/`: unit tests (`bun test`). `e2e/`: Playwright tests that load the built extension.
 - `spike/`, `prototype/`: throwaway experiments. Not linted, not built. Do not extend them.
 
@@ -161,16 +161,39 @@ writing components. For example: there is no `createResource` (use an async `cre
 
 Read [docs/design-system.md](docs/design-system.md) before building or changing UI.
 
-- Colours come only from the tokens in `src/ui/theme.css`: Tailwind classes such as `text-muted`
+- Colors come only from the tokens in `src/ui/theme.css`: Tailwind classes such as `text-muted`
   or `bg-surface`, or `var(--bl-*)` in CSS. The default Tailwind palette is removed.
-- No raw colours, no Tailwind arbitrary values (`p-[13px]`), and no middle dots or bullets joining
+- No raw colors, no Tailwind arbitrary values (`p-[13px]`), and no middle dots or bullets joining
   facts on one line. `scripts/design-lint.ts` checks all three. Its `LEGACY` list
   is empty now and must stay so.
-- Muted by default: colour on small icons only, red only for deleting.
+- Muted by default: color on small icons only, red only for deleting.
 - Labels and buttons never truncate or end in an ellipsis. Only URLs shorten, in the middle.
   Page titles in lists keep to one line and fade out (`.fade-line`), with the full title on hover.
 - Contrast is tested in light and dark (`test/theme-contrast.test.ts`). New tokens must pass it.
 - Animate with the `--bl-duration-*` tokens, which drop to 0 under reduced motion.
+
+## Wording
+
+Use the same word for the same thing everywhere in the UI. Code names may differ (a redirect is a
+`hop` in code, a site is a `domain` or `host`), but text a user reads follows this list.
+
+- **select**: what a user does to a checkbox or row; the control is a **checkbox**. Never "tick"
+  or "check".
+- **page**: a row of normal history. Not "entry" or "visit".
+- **redirect**: a page the browser passed through on the way to another one (a hop in code).
+- **embedded page**: a page loaded inside another page.
+- **hidden entry**: anything the browser leaves out of its history list (redirects, embedded
+  pages, search keywords). Only the Hidden entries view uses "entry".
+- **normal history**: what the browser's own history list shows. Not "ordinary" or "visible".
+- **site**: a host and its subdomains (the Sites view, `site:` search). Not "domain".
+- **regex**: a JavaScript regular expression (the `re:` search, keep-list Regex rules).
+- **keep list**, **kept**: the rules that bulk selection and cleanup skip.
+- **delete** takes something out of browser history; **remove** takes a rule off a list;
+  **clear** empties a selection or a search box. **Cleanup** is deleting done automatically, and
+  its rules are **cleanup rules**.
+- **the browser**, not "Chromium", in UI text. **Choose** a file, not "pick".
+- Tooltips and help name buttons and views by their on-screen labels.
+- US spelling (color, center, behavior) in UI text, code, comments and docs.
 
 ## Skills
 

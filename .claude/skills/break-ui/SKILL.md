@@ -69,7 +69,7 @@ The extension pages read `chrome.history` and the Ledger, so the worst case goes
 
 - Start from the seeded profile (AGENTS.md, "Looking at the UI"): `e2e/support/synthetic-history.ts` already covers many catalog rows, and `seedProfile`, `launchExtension` and `fixtureServer` in `e2e/support/` do the loading. Add the worst case to a fixture of your own, as live chains for the fixture server or as navigations for `writeHistoryFile`, which writes any visit time straight into the History file while the browser is closed.
 - Write a Playwright script or e2e test in `e2e/` that loads the built extension in a persistent context, like the existing e2e tests do.
-- Serve every fixture page with `context.route()` so it never reaches the network: fulfil each URL with `<title>` set to the fixture title, and with a server or meta redirect where the fixture needs hidden hops. Visiting the pages then writes real history entries with real titles and transitions. (`chrome.history.addUrl` cannot set a title, so it only suits title-less entries.)
+- Serve every fixture page with `context.route()` so it never reaches the network: fulfill each URL with `<title>` set to the fixture title, and with a server or meta redirect where the fixture needs hidden hops. Visiting the pages then writes real history entries with real titles and transitions. (`chrome.history.addUrl` cannot set a title, so it only suits title-less entries.)
 - Visit times from live navigation are "now"; for history spread across hours or days, with titles, use `writeHistoryFile`.
 - Open `history.html`, take screenshots of each state (Empty, One, Worst case, Huge) in light and dark, and save them where the user can see them.
 
@@ -119,7 +119,7 @@ Each of these appears in the screenshot. The cause in the right column is almost
 
 - **Labels and buttons never truncate** and never end in an ellipsis. If one does not fit, that is a design problem to report, not a value to clamp.
 - **Only web addresses shorten**, in the middle of the path, keeping the host and the end, where URLs usually differ.
-- **Page titles wrap**; a title is how the user recognises the page.
+- **Page titles wrap**; a title is how the user recognizes the page.
 - **Never truncate** counts, dates or times.
 
 **Completion criterion:** every catalog row that applies has been tried, every width and environment above has been checked, and every break has a signature, a cause, and a fix.

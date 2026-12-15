@@ -12,7 +12,7 @@ Skills that Claude Code loads for this repository. Each one is a folder with a `
 | `interrupt-ui` | Interrupt every animation halfway and fix the ones that jump, restart or block            |
 
 All are adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills) under the MIT
-licence in `LICENSE.emilkowalski`: `learn-taste` and `break-ui` at commit
+license in `LICENSE.emilkowalski`: `learn-taste` and `break-ui` at commit
 `8191efe18fc813cc77854c0b7dc10960d18130fa`, the four animation skills at
 `8660acef2380863cd8a6f40febd208e4f396d0d2`. Each
 `SKILL.md` notes what was changed. To pick up upstream changes, diff the upstream folder at a newer

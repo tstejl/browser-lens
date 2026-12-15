@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { describe } from "bun:test";
 import { confirmText, doneText } from "../src/history/confirm-text";
 
-test("the title counts pages and hidden hops", () => {
+test("the title counts pages and redirects", () => {
   expect(confirmText({ pages: 5, hiddenHops: 3, kept: 0, keptWithTrackers: 0 }).title).toBe(
-    "Delete 5 pages and 3 hidden hops?"
+    "Delete 5 pages and 3 redirects?"
   );
   expect(confirmText({ pages: 2, hiddenHops: 1, kept: 0, keptWithTrackers: 0 }).title).toBe(
-    "Delete 2 pages and 1 hidden hop?"
+    "Delete 2 pages and 1 redirect?"
   );
   expect(confirmText({ pages: 1, hiddenHops: 0, kept: 0, keptWithTrackers: 0 }).title).toBe(
     "Delete 1 page?"
@@ -33,11 +33,11 @@ describe("doneText", () => {
     expect(doneText({ pages: 1, hiddenHops: 0 })).toEqual({ title: "1 page deleted" });
     expect(doneText({ pages: 5, hiddenHops: 3 })).toEqual({
       title: "5 pages deleted",
-      detail: "and 3 hidden hops with them"
+      detail: "and 3 redirects with them"
     });
     expect(doneText({ pages: 2, hiddenHops: 1 }, { one: "site", many: "sites" })).toEqual({
       title: "2 sites deleted",
-      detail: "and 1 hidden hop with them"
+      detail: "and 1 redirect with them"
     });
   });
 });
