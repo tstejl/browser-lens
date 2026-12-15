@@ -87,6 +87,7 @@ const PATHS = {
     </>
   ),
   x: () => <path d="M6 6l12 12M18 6 6 18" />,
+  upload: () => <path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4" />,
   plus: () => <path d="M12 5v14M5 12h14" />,
   check: () => (
     <>

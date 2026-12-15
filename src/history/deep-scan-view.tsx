@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import initSqlJs, { type SqlJsStatic } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
 import type { HiddenEntry } from "../deep-scan/hidden-entries";
@@ -32,6 +32,16 @@ const PROFILE_PATHS = [
   ],
   ["macOS Chrome", "~/Library/Application Support/Google/Chrome/Default/History"]
 ] as const;
+
+/** Whether a drag carries files, as opposed to text or a link from the page. */
+function hasFile(event: DragEvent): boolean {
+  return event.dataTransfer?.types.includes("Files") === true;
+}
+
+/** Lets a dragged file be dropped anywhere on the page. */
+function allowFileDrop(event: DragEvent): void {
+  if (hasFile(event)) event.preventDefault();
+}
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
 function loadSql(): Promise<SqlJsStatic> {
@@ -132,6 +142,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
   const [limit, setLimit] = createSignal(PAGE_SIZE);
   const [selection, setSelection] = createSignal<Selection>(EMPTY_SELECTION);
   const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
+  const [dragging, setDragging] = createSignal(false);
 
   const parsed = createMemo(() => parseQuery(query()));
   const filtered = createMemo(() => {
@@ -213,6 +224,43 @@ export function DeepScanView(props: { askFirst: boolean }) {
     }
   };
 
+  // While a file is dragged over the window, the file card opens into a large drop zone, and a
+  // drop anywhere on the page loads the file. dragenter and dragleave fire for every element
+  // crossed, so a counter tells when the drag has really left the window.
+  onSettled(() => {
+    let depth = 0;
+    const enter = (event: DragEvent): void => {
+      if (!hasFile(event)) return;
+      depth += 1;
+      setDragging(true);
+    };
+    const leave = (event: DragEvent): void => {
+      if (!hasFile(event)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const drop = (event: DragEvent): void => {
+      if (!hasFile(event)) return;
+      event.preventDefault();
+      depth = 0;
+      setDragging(false);
+      onFile(event.dataTransfer?.files[0]).then(
+        () => undefined,
+        () => undefined
+      );
+    };
+    globalThis.addEventListener("dragenter", enter);
+    globalThis.addEventListener("dragleave", leave);
+    globalThis.addEventListener("dragover", allowFileDrop);
+    globalThis.addEventListener("drop", drop);
+    return () => {
+      globalThis.removeEventListener("dragenter", enter);
+      globalThis.removeEventListener("dragleave", leave);
+      globalThis.removeEventListener("dragover", allowFileDrop);
+      globalThis.removeEventListener("drop", drop);
+    };
+  });
+
   const deleteSelected = async (): Promise<void> => {
     const urls = selectedUrls();
     const keepRules = rules();
@@ -282,6 +330,16 @@ export function DeepScanView(props: { askFirst: boolean }) {
             />
           </label>
         </div>
+        <Expand open={dragging()}>
+          <div
+            id="drop-zone"
+            class="flex h-48 flex-col items-center justify-center gap-2.5 rounded-row border-2 border-dashed border-accent bg-accent-soft text-accent"
+          >
+            <Icon name="upload" size={30} />
+            <div class="text-base font-semibold">Drop your History file</div>
+            <div class="text-muted">Anywhere on this page works</div>
+          </div>
+        </Expand>
         <Show when={error() !== ""}>
           <p class="text-danger">{error()}</p>
         </Show>

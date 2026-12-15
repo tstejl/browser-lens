@@ -668,7 +668,12 @@ export function HistoryView(props: {
           {(day) => {
             const urls = (): readonly string[] => pick(day.entries, ALL_KINDS).urls;
             return (
-              <section id={`day-${day.key}`} data-day={day.key} class="flex flex-col gap-3">
+              <section
+                id={`day-${day.key}`}
+                data-day={day.key}
+                data-fold
+                class="flex flex-col gap-3"
+              >
                 <div class="flex items-center gap-3 px-1 pt-3">
                   <TriCheckbox
                     label={fmt().day(keyToDate(day.key))}
@@ -695,6 +700,7 @@ export function HistoryView(props: {
                       <section
                         id={`hour-${day.key}-${String(hour.hour)}`}
                         data-hour={hour.hour}
+                        data-fold
                         class="rounded-panel border border-border bg-surface p-2"
                       >
                         <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">

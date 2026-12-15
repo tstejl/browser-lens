@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildExtension } from "../scripts/build-extension";
@@ -103,6 +103,24 @@ test("Deep Scan finds backdated hops and deletes one without touching its page",
   await waitUntil(async () => (await visits(SIGN_IN_HOP)) === 0);
   expect(await visits(SIGN_IN_HOP)).toBe(0);
   expect(await visits("https://app.example.test/dashboard")).toBe(before);
+}, 30_000);
+
+test("dragging a file over Hidden entries opens a drop zone, and a drop loads it", async () => {
+  await page.goto(historyPage("#hidden"));
+  await page.locator("#history-file").waitFor({ state: "attached" });
+  const bytes = readFileSync(historyCopy).toString("base64");
+  const transfer = await page.evaluateHandle((data) => {
+    const raw = Uint8Array.from(atob(data), (char) => char.codePointAt(0) ?? 0);
+    const dt = new DataTransfer();
+    dt.items.add(new File([raw], "History"));
+    return dt;
+  }, bytes);
+  await page.dispatchEvent("main", "dragenter", { dataTransfer: transfer });
+  await page.locator("#drop-zone").waitFor();
+  // Dropped well away from the Choose file button.
+  await page.dispatchEvent("main", "drop", { dataTransfer: transfer });
+  await page.locator("#scan-summary").waitFor();
+  await page.locator("#drop-zone").waitFor({ state: "detached" });
 }, 30_000);
 
 test("no view scrolls sideways or logs an error, in light and dark", async () => {
