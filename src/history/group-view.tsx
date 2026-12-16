@@ -9,7 +9,7 @@ import { Expand } from "../ui/expand";
 import { fadeWhenClipped } from "../ui/fade-line";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
-import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
+import { SelectionBar, SelectionSummary, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { keepStatus, pickGroups } from "./bulk";
 import { confirmText, doneText } from "./confirm-text";
@@ -201,7 +201,15 @@ export function GroupView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <StickyBar>
+      <StickyBar
+        status={
+          <SelectionSummary
+            active={selectedIds().size > 0}
+            head={`${plural(selectedIds().size, props.noun)} selected`}
+            sub={summarySub()}
+          />
+        }
+      >
         <div class="flex shrink-0 items-center gap-2 px-1">
           <span class="text-base font-semibold">{props.title}</span>
           <Show when={props.about}>
@@ -216,8 +224,6 @@ export function GroupView(props: {
         <SelectionBar
           count={picked().urls.length}
           active={selectedIds().size > 0}
-          head={`${plural(selectedIds().size, props.noun)} selected`}
-          sub={summarySub()}
           askFirst={props.askFirst}
           confirmTitle={confirm().title}
           confirmFacts={confirm().facts}

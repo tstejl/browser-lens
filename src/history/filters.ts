@@ -70,3 +70,14 @@ export function applyFilters<I, T extends string>(
     return false;
   });
 }
+
+/**
+ * What narrows a list, for its heading: a list both searched and filtered shows only what
+ * matches both. Null when neither is on.
+ */
+export function narrowedBy(searching: boolean, filtered: boolean): string | null {
+  if (searching && filtered) return "Matching search and filters";
+  if (searching) return "Matching search";
+  if (filtered) return "Matching filters";
+  return null;
+}

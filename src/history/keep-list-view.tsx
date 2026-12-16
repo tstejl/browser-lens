@@ -186,7 +186,13 @@ function RuleEditor(props: {
         if (event.key === "Escape") props.onCancel();
       }}
     >
-      <div role="radiogroup" aria-label="Rule type" class="grid grid-cols-2 gap-2">
+      {/* One row of the four types, then one panel for the chosen type: what it keeps, the rule
+          as you would type it, and an address it keeps beside one it skips. */}
+      <div
+        role="radiogroup"
+        aria-label="Rule type"
+        class="grid grid-cols-4 gap-1 rounded-control border border-border bg-bg p-1"
+      >
         <For each={TYPES}>
           {(item) => (
             <button
@@ -195,48 +201,61 @@ function RuleEditor(props: {
               id={`rule-${item.type}`}
               aria-checked={type() === item.type ? "true" : "false"}
               class={[
-                "flex flex-col gap-1 rounded-control border p-3 text-left transition-colors duration-150 ease-out",
-                type() === item.type ? "border-fg bg-bg" : "border-border hover:bg-sel"
+                "h-9 rounded-chip px-2 font-medium transition-colors duration-150 ease-out",
+                type() === item.type ? "bg-fg text-bg" : "text-muted hover:bg-sel hover:text-fg"
               ]}
               onClick={() => setType(item.type)}
             >
-              <span class="font-medium">{item.label}</span>
-              <span class="text-xs text-muted">{item.explains}</span>
-              <span class="mt-1.5 flex flex-col gap-1.5 rounded-chip bg-line px-2.5 py-2 font-mono text-xs">
-                <span class="flex items-start gap-2 border-b border-border pb-1.5 text-fg">
-                  <span class="w-15 shrink-0 font-sans text-faint">Rule</span>
-                  <UrlText text={item.rule} />
-                </span>
-                <span class="flex items-start gap-2 text-fg">
-                  <span class="inline-flex w-15 shrink-0 items-center gap-1 font-sans text-keep">
-                    <Icon name="check" size={12} class="shrink-0" />
-                    Keeps
-                  </span>
-                  <UrlText text={item.keeps} />
-                </span>
-                <span class="flex items-start gap-2 text-muted">
-                  <span class="inline-flex w-15 shrink-0 items-center gap-1 font-sans text-faint">
-                    <Icon name="x" size={12} class="shrink-0" />
-                    Skips
-                  </span>
-                  <UrlText text={item.skips} />
-                </span>
-              </span>
+              {item.label}
             </button>
           )}
         </For>
       </div>
+      <Show when={current()}>
+        {(item) => (
+          <div id="rule-example" class="flex flex-col gap-2.5 rounded-control bg-line px-3.5 py-3">
+            <p class="text-muted">{item().explains}</p>
+            <div class="flex flex-col gap-1.5 font-mono text-sm">
+              <span class="flex items-start gap-3 border-b border-border pb-2 text-fg">
+                <span class="w-18 shrink-0 font-sans text-faint">Rule</span>
+                <UrlText text={item().rule} />
+              </span>
+              <span class="flex items-start gap-3 text-fg">
+                <span class="inline-flex w-18 shrink-0 items-center gap-1.5 font-sans text-keep">
+                  <Icon name="check" size={14} class="shrink-0" />
+                  Keeps
+                </span>
+                <UrlText text={item().keeps} />
+              </span>
+              <span class="flex items-start gap-3 text-muted">
+                <span class="inline-flex w-18 shrink-0 items-center gap-1.5 font-sans text-faint">
+                  <Icon name="x" size={14} class="shrink-0" />
+                  Skips
+                </span>
+                <UrlText text={item().skips} />
+              </span>
+            </div>
+          </div>
+        )}
+      </Show>
       <div class="flex min-w-0 rounded-control border border-border bg-bg focus-within:border-accent">
         <Show when={needsScheme()}>
-          <select
-            id="rule-scheme"
-            aria-label="Scheme"
-            class="h-9 shrink-0 rounded-l-control border-0 border-r border-border bg-line pr-1 pl-2.5 font-mono text-sm text-fg outline-none"
-            value={scheme()}
-            onChange={(event) => setScheme(event.currentTarget.value)}
-          >
-            <For each={SCHEMES}>{(item) => <option value={item}>{item}</option>}</For>
-          </select>
+          <div class="relative flex shrink-0 border-r border-border">
+            <select
+              id="rule-scheme"
+              aria-label="Scheme"
+              class="h-10 appearance-none rounded-l-control border-0 bg-line pr-9 pl-3.5 font-mono text-sm text-fg outline-none hover:bg-sel"
+              value={scheme()}
+              onChange={(event) => setScheme(event.currentTarget.value)}
+            >
+              <For each={SCHEMES}>{(item) => <option value={item}>{item}</option>}</For>
+            </select>
+            <Icon
+              name="down"
+              size={14}
+              class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
+            />
+          </div>
         </Show>
         <input
           ref={(el) => (field = el)}
@@ -245,7 +264,7 @@ function RuleEditor(props: {
           spellcheck={false}
           autofocus
           placeholder={current()?.placeholder}
-          class="h-9 min-w-0 flex-1 border-0 bg-transparent px-3 font-mono text-sm outline-none placeholder:text-faint"
+          class="h-10 min-w-0 flex-1 border-0 bg-transparent px-3.5 font-mono text-sm outline-none placeholder:text-faint"
           value={draft()}
           onInput={(event) => onDraft(event.currentTarget.value)}
         />
@@ -304,7 +323,11 @@ function RuleEditor(props: {
         </Show>
       </Show>
       <div class="flex justify-end gap-2">
-        <button type="button" class={[quiet, "cancel-rule"]} onClick={() => props.onCancel()}>
+        <button
+          type="button"
+          class={[button, "cancel-rule border border-border px-4 hover:bg-sel"]}
+          onClick={() => props.onCancel()}
+        >
           {props.mode === "add" ? "Done" : "Cancel"}
         </button>
         <button
@@ -312,7 +335,7 @@ function RuleEditor(props: {
           id={props.mode === "add" ? "add-rule-button" : "save-rule-button"}
           class={[
             button,
-            "h-8 bg-fg text-sm font-medium text-bg enabled:active:scale-97 disabled:opacity-40"
+            "bg-fg px-4 font-medium text-bg enabled:active:scale-97 disabled:opacity-40"
           ]}
           disabled={!candidate().ok}
         >

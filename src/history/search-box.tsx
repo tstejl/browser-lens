@@ -7,26 +7,16 @@ import {
   For,
   Match,
   onSettled,
-  Show,
   Switch,
   untrack
 } from "solid-js";
 import { Icon } from "../ui/icons";
 import { replaceLastToken, searchHelp, type SiteCount } from "./search-help";
 
-const menuRow =
-  "flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-150 ease-out hover:bg-sel";
-
-/** The ways to search, shown while the field is empty. */
-const SYNTAX = [
-  { syntax: "words", text: "Words in the title or address" },
-  { syntax: "site:example.com", text: "One site and its subdomains" },
-  { syntax: "re:pattern", text: "A regex on the address" }
-] as const;
-
 /**
  * The open or closed state of a view's search row. Opening focuses the field; "/" and Ctrl+K
- * (Cmd+K) open it from anywhere. Closing folds the row away first and clears the search once
+ * (Cmd+K) open it from anywhere. Like the filter row it stays open until Search, Close or
+ * Escape closes it; a click elsewhere leaves it alone. Closing folds the row away first and clears the search once
  * it is shut: clearing re-renders the list, which would take the frames the animation needs.
  */
 export function createSearch(props: { value: () => string; onInput: (value: string) => void }): {
@@ -60,12 +50,6 @@ export function createSearch(props: { value: () => string; onInput: (value: stri
     },
     { defer: true }
   );
-  // An empty search closes when a click lands outside the bar; one with text stays.
-  const onOutside = (event: PointerEvent): void => {
-    if (!open() || props.value() !== "") return;
-    const bar = document.querySelector("#sticky-bar");
-    if (bar !== null && !event.composedPath().includes(bar)) close();
-  };
   const onKey = (event: KeyboardEvent): void => {
     const target = event.target;
     const typing =
@@ -81,10 +65,8 @@ export function createSearch(props: { value: () => string; onInput: (value: stri
   };
   onSettled(() => {
     document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onOutside);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onOutside);
     };
   });
   return { open, show, close, toggle: () => (open() ? close() : show()) };
@@ -114,13 +96,14 @@ export function SearchButton(props: { open: boolean; onToggle: () => void }): JS
   );
 }
 
-const helper =
-  "inline-flex h-7 shrink-0 items-center rounded-control border border-border px-2 font-mono text-xs text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
+const chip =
+  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border border-border px-2 transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
 
 /**
- * The search row that grows out of the bar: a tall bordered field, buttons that insert the
- * site: and re: syntax, and Close. While the field is empty a menu under it lists the ways to
- * search; after "site:" it suggests sites from history.
+ * The search row that grows out of the bar: a tall field with Close beside it, and a line under
+ * it that says how to search. That line changes with what is typed: the ways to search (each
+ * one inserts its syntax), sites from history after "site:", the regex flavor or its error
+ * after "re:". It sits inside the row rather than in a menu, so it never covers the filter row.
  */
 export function SearchRow(props: {
   value: string;
@@ -131,163 +114,117 @@ export function SearchRow(props: {
   /** Sites in history, suggested after "site:". Leave empty to suggest none. */
   sites: readonly SiteCount[];
 }): JSX.Element {
-  const [focused, setFocused] = createSignal(false);
   let input: HTMLInputElement | undefined;
   const help = createMemo(() => searchHelp(props.value, props.sites));
-  /** The menu's rows that can be picked, as the search each one produces. */
-  const options = createMemo((): string[] => {
-    const current = help();
-    if (current === null) return [];
-    if (current.kind === "syntax") return ["", "site:", "re:"];
-    if (current.kind === "sites")
-      return current.sites.map((item) => replaceLastToken(props.value, `site:${item.host}`));
-    return [];
-  });
-  const [active, setActive] = createSignal(-1);
-  createEffect(
-    () => props.value,
-    () => {
-      setActive(-1);
-    }
-  );
   const pick = (value: string): void => {
     props.onInput(value);
     input?.focus();
   };
-
   const insert = (syntax: string): void => {
     const value = props.value;
     pick(value === "" || value.endsWith(" ") ? `${value}${syntax}` : `${value} ${syntax}`);
   };
+  const sites = (): readonly SiteCount[] => {
+    const current = help();
+    return current?.kind === "sites" ? current.sites : [];
+  };
+  const regexError = (): string | null => {
+    const current = help();
+    return current?.kind === "regex" ? current.error : null;
+  };
 
   return (
-    <div id="search-row" class="flex items-center gap-2 py-2.5">
-      <div class="relative min-w-0 flex-1">
+    <div id="search-row" class="flex flex-col gap-2 pt-2.5 pb-2">
+      <div class="flex items-center gap-2">
         <input
           ref={(el) => (input = el)}
           id="search"
           type="search"
           aria-label={props.label}
+          aria-describedby="search-help"
           placeholder={props.placeholder}
-          class="h-11 w-full rounded-control border border-border bg-bg px-3.5 text-base text-fg transition-colors duration-150 ease-out outline-none placeholder:text-faint focus:border-accent"
+          class="h-11 min-w-0 flex-1 rounded-control border border-border bg-bg px-3.5 text-base text-fg outline-none placeholder:text-faint"
           value={props.value}
           onInput={(event) => props.onInput(event.currentTarget.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
               props.onClose();
-            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              const count = options().length;
-              if (count === 0) return;
-              event.preventDefault();
-              const step = event.key === "ArrowDown" ? 1 : -1;
-              setActive((index) => (index + step + count) % count);
-            } else if (event.key === "Enter" && active() >= 0) {
-              event.preventDefault();
-              pick(options()[active()] ?? props.value);
             }
           }}
         />
-        <Show when={focused() && help() !== null}>
-          {/* Same width as the field, so the two read as one piece. Pressing it keeps focus. */}
-          <div
-            id="search-help"
-            class="bar-pop pop-in absolute top-full right-0 left-0 z-30 mt-1.5 rounded-row border border-border bg-raised p-1.5 shadow-raised"
-            onPointerDown={(event) => event.preventDefault()}
-          >
-            <Switch>
-              <Match when={help()?.kind === "syntax"}>
-                <div class="px-2.5 pt-1 pb-1.5 text-xs text-faint">Search by</div>
-                <For each={SYNTAX}>
-                  {(row, index) => (
-                    <button
-                      type="button"
-                      class={[menuRow, active() === index() ? "bg-sel" : ""]}
-                      onClick={() => pick(options()[index()] ?? "")}
-                    >
-                      <span class="w-40 shrink-0 font-mono text-sm text-fg">{row.syntax}</span>
-                      <span class="text-muted">{row.text}</span>
-                    </button>
-                  )}
-                </For>
-              </Match>
-              <Match when={help()?.kind === "sites"}>
-                <div class="px-2.5 pt-1 pb-1.5 text-xs text-faint">Sites in your history</div>
-                <For
-                  each={(() => {
-                    const current = help();
-                    return current?.kind === "sites" ? current.sites : [];
-                  })()}
-                >
-                  {(item, index) => (
-                    <button
-                      type="button"
-                      class={[menuRow, "site-option", active() === index() ? "bg-sel" : ""]}
-                      onClick={() => pick(options()[index()] ?? props.value)}
-                    >
-                      <Icon name="globe" size={15} class="shrink-0 text-faint" />
-                      <span class="min-w-0 flex-1 font-mono text-sm break-all text-fg">
-                        {item.host}
-                      </span>
-                      <span class="shrink-0 text-xs text-muted tabular-nums">
-                        {item.pages === 1 ? "1 page" : `${String(item.pages)} pages`}
-                      </span>
-                    </button>
-                  )}
-                </For>
-              </Match>
-              <Match when={help()?.kind === "regex"}>
-                {(() => {
-                  const current = help();
-                  const error = current?.kind === "regex" ? current.error : null;
-                  return (
-                    <p
-                      class={[
-                        "flex items-center gap-2 px-2.5 py-1.5 text-sm",
-                        error === null ? "text-muted" : "text-danger"
-                      ]}
-                    >
-                      <Icon name="info" size={15} class="shrink-0" />
-                      {error ?? (
-                        <span>
-                          JavaScript regex, evaluated as <code class="font-mono">/pattern/i</code>
-                        </span>
-                      )}
-                    </p>
-                  );
-                })()}
-              </Match>
-            </Switch>
-          </div>
-        </Show>
+        <button
+          type="button"
+          id="search-close"
+          class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
+          onClick={() => props.onClose()}
+        >
+          <Icon name="x" size={15} />
+          Close
+        </button>
       </div>
-      <button
-        type="button"
-        class={helper}
-        title="Search one site and its subdomains"
-        onClick={() => insert("site:")}
+      {/* One line high whatever it shows: suggestions that don't fit wrap out of sight rather
+          than push the list down. */}
+      <div
+        id="search-help"
+        class="flex h-7 flex-wrap items-center gap-x-3 gap-y-4 overflow-hidden text-sm text-muted"
       >
-        site:
-      </button>
-      <button
-        type="button"
-        class={helper}
-        title="Search addresses with a regex"
-        onClick={() => insert("re:")}
-      >
-        re:
-      </button>
-      <button
-        type="button"
-        id="search-close"
-        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
-        onClick={() => props.onClose()}
-      >
-        <Icon name="x" size={15} />
-        Close
-      </button>
+        <Switch>
+          <Match when={help()?.kind === "sites"}>
+            <span class="shrink-0 text-faint">Sites</span>
+            <For each={sites()}>
+              {(item) => (
+                <button
+                  type="button"
+                  class={`${chip} site-option`}
+                  onClick={() => pick(replaceLastToken(props.value, `site:${item.host}`))}
+                >
+                  <span class="font-mono text-fg">{item.host}</span>
+                  <span class="text-xs text-faint tabular-nums">{item.pages}</span>
+                </button>
+              )}
+            </For>
+          </Match>
+          <Match when={help()?.kind === "regex"}>
+            <span
+              class={["inline-flex items-center gap-2", regexError() === null ? "" : "text-danger"]}
+            >
+              <Icon name="info" size={15} class="shrink-0" />
+              {regexError() ?? (
+                <span>
+                  A JavaScript regex on the address, matched as{" "}
+                  <code class="font-mono">/pattern/i</code>
+                </span>
+              )}
+            </span>
+          </Match>
+          <Match when={true}>
+            <span class="shrink-0">Words match the title or address</span>
+            <span class="inline-flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                class={`${chip} font-mono text-fg`}
+                title="Insert site:"
+                onClick={() => insert("site:")}
+              >
+                site:
+              </button>
+              One site and its subdomains
+            </span>
+            <span class="inline-flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                class={`${chip} font-mono text-fg`}
+                title="Insert re:"
+                onClick={() => insert("re:")}
+              >
+                re:
+              </button>
+              A regex on the address
+            </span>
+          </Match>
+        </Switch>
+      </div>
     </div>
   );
 }
