@@ -17,11 +17,11 @@ import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Expand } from "../ui/expand";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon, type IconName } from "../ui/icons";
-import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
+import { SelectionBar, SelectionSummary, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
-import { applyFilters } from "./filters";
+import { activeCount, applyFilters, narrowedBy } from "./filters";
 import { trackerParams } from "./trackers";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
 import { UrlLine } from "./url-line";
@@ -507,6 +507,12 @@ export function DeepScanView(props: { askFirst: boolean }) {
         {(result) => (
           <>
             <StickyBar
+              status={
+                <SelectionSummary
+                  active={selectedUrls().length > 0}
+                  head={`${plural(selectedUrls().length, "hidden entry", "hidden entries")} selected`}
+                />
+              }
               searchOpen={search.open()}
               searchRow={
                 <SearchRow
@@ -518,7 +524,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   onClose={search.close}
                   label="Search hidden entries"
                   sites={[]}
-                  placeholder="Words, site:example.com or re:pattern"
+                  placeholder="Search titles and addresses"
                 />
               }
               rowOpen={filterState.open()}
@@ -547,7 +553,6 @@ export function DeepScanView(props: { askFirst: boolean }) {
               />
               <SelectionBar
                 count={selectedUrls().length}
-                head={`${plural(selectedUrls().length, "hidden entry", "hidden entries")} selected`}
                 askFirst={props.askFirst}
                 confirmTitle={`Delete ${plural(selectedUrls().length, "hidden entry", "hidden entries")}?`}
                 confirmFacts={confirmFacts()}
@@ -568,6 +573,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 />
                 <span class="flex-1 text-sm text-faint">
                   {plural(selectable().length, "entry", "entries")}
+                  <Show when={narrowedBy(query().trim() !== "", activeCount(filters()) > 0)}>
+                    {(label) => ` ${label().toLowerCase()}`}
+                  </Show>
                 </span>
                 <p id="scan-summary" class="flex gap-3 text-sm">
                   <span class="font-medium">{String(result().entries.length)} found</span>

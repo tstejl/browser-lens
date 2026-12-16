@@ -28,9 +28,34 @@ export interface ConfirmFact {
 type Phase = "idle" | "confirm" | "busy";
 
 /**
+ * What is selected, as a small card that hangs under the bar's right end, below Clear and Delete
+ * (above them with the bar at the bottom). It lives outside the bar's row so that selecting
+ * never takes room from the hour chart or makes the row reflow. Pass it as the bar's `status`.
+ */
+export function SelectionSummary(props: {
+  active: boolean;
+  head: string;
+  sub?: string | undefined;
+}): JSX.Element {
+  return (
+    <Show when={props.active}>
+      <div
+        id="selection-summary"
+        role="status"
+        class="pop-in flex flex-wrap items-baseline justify-end gap-x-2 rounded-control border border-border bg-raised px-3 py-1.5 text-sm shadow-raised"
+      >
+        <span class="font-semibold">{props.head}</span>
+        <Show when={props.sub}>
+          <span class="text-muted">{props.sub}</span>
+        </Show>
+      </div>
+    </Show>
+  );
+}
+
+/**
  * The one place to delete a selection, shared by every list view: the summary, Clear and Delete.
- * It stays in place when nothing is selected: the summary is empty and both buttons rest in a
- * quiet, colorless state, so nothing appears or disappears as rows are selected.
+ * It stays in place when nothing is selected: both buttons rest in a quiet, colorless state, so nothing appears or disappears as rows are selected.
  *
  * With confirmation on and two or more entries selected, Delete opens a small popover under
  * itself: a question, a few facts and Cancel / Delete. Its buttons sit below the one that was
@@ -45,8 +70,6 @@ export function SelectionBar(props: {
    * are all protected, which shows the summary with nothing to delete.
    */
   active?: boolean | undefined;
-  head: string;
-  sub?: string | undefined;
   askFirst: boolean;
   confirmTitle: string;
   confirmFacts: readonly ConfirmFact[];
@@ -103,14 +126,6 @@ export function SelectionBar(props: {
 
   return (
     <div id="selection-bar" class="flex min-w-0 flex-1 basis-auto items-center gap-3">
-      <Show when={active()}>
-        <div id="selection-summary" class="flex min-w-0 flex-col leading-tight">
-          <span class="font-semibold whitespace-nowrap">{props.head}</span>
-          <Show when={props.sub}>
-            <span class="text-xs text-muted">{props.sub}</span>
-          </Show>
-        </div>
-      </Show>
       <button
         type="button"
         id="clear-selection"

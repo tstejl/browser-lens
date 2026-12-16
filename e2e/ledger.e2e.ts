@@ -237,7 +237,7 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
   await history.locator(".kind-all input").check();
   expect(await history.locator(".select-day input").first().isChecked()).toBe(true);
   await history.keyboard.press("Escape");
-  expect(await history.locator("#selection-bar").innerText()).toContain("kept page");
+  expect(await history.locator("#selection-summary").innerText()).toContain("kept page");
   await history.locator("#delete").click();
   // Delete opens a popover that asks first and names the kept page among the selection.
   const popover = history.locator("#delete-confirm");
@@ -476,20 +476,38 @@ test("the action bar can sit at the bottom, and a scheme menu fronts address rul
   expect(await history.locator("#rule-value").inputValue()).toBe("example.com/a");
 }, 30_000);
 
-test("an empty search closes on a click outside it; one with text stays", async () => {
+test("search and filters stay open on outside clicks, and selecting leaves the chart alone", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
   const history = await context.newPage();
+  await history.setViewportSize({ width: 1280, height: 800 });
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
+  await history.locator("li.entry").first().waitFor();
+
+  // Selecting shows its summary under the bar; the hour chart keeps its size.
+  const chart = history.locator("#hour-strip");
+  const before = await chart.boundingBox();
+  await history.locator("li.entry input[type=checkbox]").first().check();
+  await history.locator("#selection-summary").waitFor();
+  expect(await chart.boundingBox()).toEqual(before);
+  await history.locator("#clear-selection").click();
+
+  // Neither row closes when a click lands outside it.
   await history.locator("#search-open").click();
   await history.locator("#search").waitFor();
-  await history.mouse.click(5, 600);
-  await history.locator('#search-open[aria-expanded="false"]').waitFor();
-  await history.locator("#search").waitFor({ state: "detached" });
-
-  await history.locator("#search-open").click();
-  await history.locator("#search").fill("final");
+  await history.locator("#filter-toggle").click();
+  await history.locator("#filter-row").waitFor();
   await history.mouse.click(5, 600);
   await history.waitForTimeout(400);
-  expect(await history.locator("#search").inputValue()).toBe("final");
+  expect(await history.locator('#search-open[aria-expanded="true"]').count()).toBe(1);
+  expect(await history.locator('#filter-toggle[aria-expanded="true"]').count()).toBe(1);
+
+  // The syntax help is a line inside the search row, not a menu over the filters.
+  await history.locator("#search-help", { hasText: "site:" }).waitFor();
+  await history.locator("#search").fill("final");
+  await history.locator("#match-label", { hasText: "Matching search" }).waitFor();
+  await history.locator("#filter-row button", { hasText: "Normal" }).click();
+  await history.locator("#match-label", { hasText: "Matching search and filters" }).waitFor();
 }, 30_000);
 
 test("a keep list rule can be edited, type included, and removed", async () => {

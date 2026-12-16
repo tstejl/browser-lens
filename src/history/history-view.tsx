@@ -11,7 +11,13 @@ import { Icon } from "../ui/icons";
 import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
-import { KindMenu, SelectionBar, type ConfirmFact, type KindOption } from "../ui/selection-bar";
+import {
+  KindMenu,
+  SelectionBar,
+  SelectionSummary,
+  type ConfirmFact,
+  type KindOption
+} from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
 import { confirmText, doneText } from "./confirm-text";
 import { showToast } from "../ui/toast";
@@ -29,7 +35,7 @@ import {
   relativeDay
 } from "./days";
 import { ALL_KINDS, KINDS, kindCounts, kindsOf, pickByKinds, type Kind } from "./kinds";
-import { activeCount, applyFilters } from "./filters";
+import { activeCount, applyFilters, narrowedBy } from "./filters";
 import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
 import { Calendar } from "./calendar";
 import { fmt } from "./format";
@@ -584,6 +590,13 @@ export function HistoryView(props: {
             </button>
           ) : undefined
         }
+        status={
+          <SelectionSummary
+            active={selected().size > 0}
+            head={`${plural(selected().size, "page")} selected`}
+            sub={summarySub()}
+          />
+        }
         searchOpen={search.open()}
         searchRow={
           <SearchRow
@@ -592,7 +605,7 @@ export function HistoryView(props: {
             onClose={search.close}
             label="Search history"
             sites={sites()}
-            placeholder="Words, site:example.com or re:pattern"
+            placeholder="Search titles and addresses"
           />
         }
         rowOpen={filterState.open()}
@@ -614,7 +627,9 @@ export function HistoryView(props: {
         <FilterButton open={filterState.open()} filters={filters()} onToggle={filterState.toggle} />
         <Show when={props.searching || filtered()}>
           <div class="flex min-w-0 grow-12 basis-0 items-baseline gap-2 px-1">
-            <span class="font-semibold whitespace-nowrap">Matching pages</span>
+            <span id="match-label" class="font-semibold whitespace-nowrap">
+              {narrowedBy(props.searching, filtered())}
+            </span>
             <span id="match-count" class="text-sm whitespace-nowrap text-muted">
               {props.searching && !props.query.ok
                 ? "Invalid regex in search"
@@ -696,8 +711,6 @@ export function HistoryView(props: {
         </Show>
         <SelectionBar
           count={selected().size}
-          head={`${plural(selected().size, "page")} selected`}
-          sub={summarySub()}
           askFirst={props.askFirst}
           confirmTitle={confirm().title}
           confirmFacts={confirm().facts}
