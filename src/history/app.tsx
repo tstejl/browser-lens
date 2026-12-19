@@ -50,7 +50,7 @@ async function loadHistory(): Promise<HistoryEntry[]> {
 }
 
 const navItem =
-  "flex h-10 w-full items-center gap-3 rounded-control px-2 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg";
+  "flex h-10 w-full items-center gap-3 rounded-control px-2 font-medium text-fg transition-colors duration-150 ease-out hover:bg-sel";
 
 function NavButton(props: {
   view: View;
@@ -65,7 +65,7 @@ function NavButton(props: {
       type="button"
       id={`tab-${props.view}`}
       aria-current={props.current === props.view ? "page" : undefined}
-      class={[navItem, { "bg-sel font-medium text-fg": props.current === props.view }]}
+      class={[navItem, { "bg-sel font-semibold": props.current === props.view }]}
       onClick={() => props.onPick(props.view)}
     >
       <NavIcon icon={props.icon} tone={props.tone ?? "text-muted"} />
@@ -290,7 +290,7 @@ export function HistoryApp(): JSX.Element {
             </button>
           </Loading>
         </div>
-        <div class="px-3 pb-1.5 text-xs font-semibold tracking-wide text-faint uppercase">
+        <div class="px-3 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
           Browse
         </div>
         <nav class="flex flex-col gap-1" aria-label="Views">
@@ -300,7 +300,7 @@ export function HistoryApp(): JSX.Element {
                 type="button"
                 id={`tab-${item.view}`}
                 aria-current={tab() === item.view ? "page" : undefined}
-                class={[navItem, { "bg-sel font-medium text-fg": tab() === item.view }]}
+                class={[navItem, { "bg-sel font-semibold": tab() === item.view }]}
                 onClick={() => setTab(item.view)}
               >
                 <NavIcon icon={item.icon} tone={item.tone} />
@@ -309,7 +309,7 @@ export function HistoryApp(): JSX.Element {
             )}
           </For>
         </nav>
-        <div class="px-3 pt-5 pb-1.5 text-xs font-semibold tracking-wide text-faint uppercase">
+        <div class="px-3 pt-5 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
           Rules
         </div>
         <NavButton

@@ -9,7 +9,6 @@ import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
 import { createSearch, SearchButton, SearchRow } from "./search-box";
-import { siteCounts } from "./search-help";
 import { StickyBar } from "../ui/sticky-bar";
 import {
   KindMenu,
@@ -407,7 +406,6 @@ export function HistoryView(props: {
   const dayKeySet = createMemo(() => new Set(dayKeys()));
   const [calendarOpen, setCalendarOpen] = createSignal(false);
   const search = createSearch({ value: () => props.search, onInput: props.onSearch });
-  const sites = createMemo(() => siteCounts(props.entries.map((entry) => entry.url)));
   const visibleDays = createMemo(() => days().slice(0, shown()));
   const order = createMemo(() =>
     visibleDays().flatMap((day) => day.entries.map((entry) => entry.url))
@@ -604,8 +602,6 @@ export function HistoryView(props: {
             onInput={props.onSearch}
             onClose={search.close}
             label="Search history"
-            sites={sites()}
-            placeholder="Search titles and addresses"
           />
         }
         rowOpen={filterState.open()}

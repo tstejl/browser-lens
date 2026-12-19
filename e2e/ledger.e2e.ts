@@ -502,8 +502,7 @@ test("search and filters stay open on outside clicks, and selecting leaves the c
   expect(await history.locator('#search-open[aria-expanded="true"]').count()).toBe(1);
   expect(await history.locator('#filter-toggle[aria-expanded="true"]').count()).toBe(1);
 
-  // The syntax help is a line inside the search row, not a menu over the filters.
-  await history.locator("#search-help", { hasText: "site:" }).waitFor();
+  // Search and filters narrow the list together.
   await history.locator("#search").fill("final");
   await history.locator("#match-label", { hasText: "Matching search" }).waitFor();
   await history.locator("#filter-row button", { hasText: "Normal" }).click();
