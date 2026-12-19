@@ -49,11 +49,9 @@ The accent is a single token, so it can be changed in one place.
 - **Bar buttons**: every button in the bar has an icon and a label (Search, Filter, Clear,
   Delete). Search and Filter take an accent border while their row is open.
 - **Search row** (`src/history/search-box.tsx`): Search, `/` or Ctrl+K grow a row with a tall
-  field, Close, and one line of help under the field (the ways to search, with `site:` and `re:`
-  buttons that insert the syntax; sites after `site:`; the regex flavor or error after `re:`).
-  The help is part of the row, never a menu over it, so it cannot cover the filter row. The
-  field keeps its plain border on focus: the Search button already shows the row is open.
-  Closing folds the row away and then clears the search, like the filter row.
+  field and Close. The placeholder names the ways to search (words, `site:`, `re:`); there is
+  no second line of help. The field keeps its plain border on focus: the Search button already
+  shows the row is open. Closing folds the row away and then clears the search.
 - **Search and filters together**: both narrow the same list, and a page shows only if it
   matches both. The bar's heading says which are on ("Matching search and filters"). Neither
   row closes on a click elsewhere; only its button, Close or Esc closes it.

@@ -523,8 +523,6 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   }}
                   onClose={search.close}
                   label="Search hidden entries"
-                  sites={[]}
-                  placeholder="Search titles and addresses"
                 />
               }
               rowOpen={filterState.open()}
