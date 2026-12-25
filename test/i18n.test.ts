@@ -27,10 +27,9 @@ function texts(node: unknown, n: number, at = ""): Map<string, string> {
 
 /** Messages whose arguments are not one count. */
 const TEXT_ARGS =
-  /range$|updated$|lastVisit$|selectGroup$|selectIn$|rowDelete$|loadedAt$|readFailed$|regex$|systemIs$|savedAt$|hour24$|hour12$|ruleDuplicate$|logKept\./u;
+  /range$|updated$|lastVisit$|selectGroup$|rowDelete$|loadedAt$|readFailed$|regex$|systemIs$|savedAt$|hour24$|hour12$|ruleDuplicate$|logKept\./u;
 
 function sampleArgs(at: string, n: number): unknown[] {
-  if (at === "bar.facts") return [["«A»", "«B»"]];
   if (at === "history.hourPages") return ["«A»", n];
   if (at === "settings.ruleError") return [n, "«A»"];
   if (at === "confirm.deletePages") return [n, n];
@@ -74,7 +73,7 @@ describe("catalogs", () => {
       const untranslated = [...texts(CATALOGS[language], 3)]
         .filter(
           ([key, text]) =>
-            !["keepList.added.before", "bar.facts", "common.range"].includes(key) &&
+            !["keepList.added.before", "common.range"].includes(key) &&
             !/\p{Script=Han}|\p{Script=Katakana}|\p{Script=Hiragana}/u.test(text)
         )
         .map(([key]) => key);

@@ -10,7 +10,7 @@ import { Expand } from "../ui/expand";
 import { fadeWhenClipped } from "../ui/fade-line";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon } from "../ui/icons";
-import { SelectionBar, SelectionSummary, type ConfirmFact } from "../ui/selection-bar";
+import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { keepStatus, pickGroups } from "./bulk";
 import { confirmText, doneText } from "./confirm-text";
@@ -107,8 +107,6 @@ export function GroupView(props: {
   about?: string;
   /** Says how many groups there are, such as "5 sites". */
   count: (n: number) => string;
-  /** Says how many groups are selected, such as "2 sites selected". */
-  selected: (n: number) => string;
   groups: readonly PageGroup[];
   /**
    * Changes when history is read again. Groups deleted here stay hidden until then, even if a
@@ -156,15 +154,6 @@ export function GroupView(props: {
     pages: () => picked().urls
   });
 
-  const summarySub = (): string =>
-    t().bar.facts(
-      [
-        t().common.pages(picked().urls.length),
-        hiddenHops() > 0 ? t().bar.plusRedirects(hiddenHops()) : null,
-        picked().skippedKept > 0 ? t().bar.keptSkipped(picked().skippedKept) : null
-      ].filter((part) => part !== null)
-    );
-
   const confirm = createMemo(() => {
     const urls = picked().urls;
     const kept = urls.filter((url) => keepStatus(url, props.rules) !== "not-kept");
@@ -199,15 +188,7 @@ export function GroupView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <StickyBar
-        status={
-          <SelectionSummary
-            active={selectedIds().size > 0}
-            head={props.selected(selectedIds().size)}
-            sub={summarySub()}
-          />
-        }
-      >
+      <StickyBar>
         <div class="flex shrink-0 items-center gap-2 px-1">
           <span class="text-base font-semibold">{props.title}</span>
           <Show when={props.about}>

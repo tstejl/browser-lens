@@ -73,15 +73,7 @@ export const zhTW: Messages = {
   bar: {
     clear: "取消選取",
     delete: "刪除",
-    deleting: "正在刪除",
-    pagesSelected: (n) => `已選取 ${String(n)} 個網頁`,
-    sitesSelected: (n) => `已選取 ${String(n)} 個網站`,
-    sessionsSelected: (n) => `已選取 ${String(n)} 個工作階段`,
-    hiddenSelected: (n) => `已選取 ${String(n)} 個隱藏的項目`,
-    onDays: (n) => `分布在 ${String(n)} 天`,
-    plusRedirects: (n) => `連同 ${String(n)} 個重新導向`,
-    keptSkipped: (n) => `已略過 ${String(n)} 個保留的網頁`,
-    facts: (parts) => parts.join("，")
+    deleting: "正在刪除"
   },
 
   confirm: {
@@ -114,12 +106,7 @@ export const zhTW: Messages = {
     nextMonth: "下個月",
     perHour: "每小時的網頁數，由新到舊",
     hourPages: (hour, n) => `${hour}，${String(n)} 個網頁`,
-    selectIn: (day) => `選取${day}的網頁`,
     selectMatches: (n) => (n === 1 ? "選取 1 個相符項目" : `選取全部 ${String(n)} 個相符項目`),
-    allPages: "所有網頁",
-    ordinary: "一般網頁",
-    hops: "含重新導向的網頁",
-    trackers: "含追蹤器的網頁",
     noMatch: "沒有符合條件的網頁。",
     empty: "還沒有歷史記錄。",
     kept: "已保留",

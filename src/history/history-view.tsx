@@ -11,13 +11,7 @@ import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Icon } from "../ui/icons";
 import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { StickyBar } from "../ui/sticky-bar";
-import {
-  KindMenu,
-  SelectionBar,
-  SelectionSummary,
-  type ConfirmFact,
-  type KindOption
-} from "../ui/selection-bar";
+import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { keepStatus } from "./bulk";
 import { confirmText, doneText } from "./confirm-text";
 import { showToast } from "../ui/toast";
@@ -34,7 +28,7 @@ import {
   previousDay,
   relativeDay
 } from "./days";
-import { ALL_KINDS, KINDS, kindCounts, kindsOf, pickByKinds, type Kind } from "./kinds";
+import { ALL_KINDS, kindsOf, pickByKinds, type Kind } from "./kinds";
 import { activeCount, applyFilters, narrowedBy } from "./filters";
 import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
 import { Calendar } from "./calendar";
@@ -52,12 +46,6 @@ import { trackerParams } from "./trackers";
 
 /** Days rendered at first; more are added as the end of the feed scrolls into view. */
 const DAYS_PER_BATCH = 3;
-
-const KIND_ICONS: Record<Kind, Pick<KindOption, "icon" | "tone">> = {
-  ordinary: { icon: null, tone: "text-faint" },
-  hops: { icon: "hop", tone: "text-hop" },
-  trackers: { icon: "tag", tone: "text-tracker" }
-};
 
 const FILTER_TYPES: readonly FilterType<Kind>[] = [
   { id: "ordinary", icon: "globe", tone: "text-faint" },
@@ -432,41 +420,12 @@ export function HistoryView(props: {
     setSelection({ selected: chosen, anchor: selection().anchor });
   };
 
-  const kindOptions = (entries: readonly HistoryEntry[]): KindOption[] => {
-    const counts = kindCounts(entries, hopCount);
-    return KINDS.map((kind) => ({
-      id: kind,
-      label: t().history[kind],
-      icon: KIND_ICONS[kind].icon,
-      tone: KIND_ICONS[kind].tone,
-      count: counts[kind],
-      state: stateOf(pick(entries, new Set([kind])).urls, selected())
-    }));
-  };
-
   const hiddenHops = createHiddenHopCount({
     db: props.db,
     rules: () => props.rules,
     cascade: () => props.cascade,
     pages: () => [...selected()]
   });
-
-  const selectedDays = createMemo(() => {
-    let count = 0;
-    for (const day of visibleDays()) {
-      if (day.entries.some((entry) => selected().has(entry.url))) count += 1;
-    }
-    return count;
-  });
-  const skipped = (): number => [...skippedKept()].filter((url) => !selected().has(url)).length;
-  const summarySub = (): string | undefined => {
-    const parts = [
-      selectedDays() > 1 ? t().bar.onDays(selectedDays()) : null,
-      hiddenHops() > 0 ? t().bar.plusRedirects(hiddenHops()) : null,
-      skipped() > 0 ? t().bar.keptSkipped(skipped()) : null
-    ].filter((part) => part !== null);
-    return parts.length === 0 ? undefined : t().bar.facts(parts);
-  };
 
   const confirm = createMemo(() => {
     const urls = [...selected()];
@@ -582,13 +541,6 @@ export function HistoryView(props: {
               {t().refresh.newPages(props.newPages)}
             </button>
           ) : undefined
-        }
-        status={
-          <SelectionSummary
-            active={selected().size > 0}
-            head={t().bar.pagesSelected(selected().size)}
-            sub={summarySub()}
-          />
         }
         searchOpen={search.open()}
         searchRow={
@@ -759,13 +711,6 @@ export function HistoryView(props: {
                     {(label) => <span class="text-sm text-muted">{label()}</span>}
                   </Show>
                   <span class="text-sm text-faint">{t().common.pages(day().entries.length)}</span>
-                  <KindMenu
-                    label={t().history.selectIn(fmt().day(keyToDate(day().key)))}
-                    all={{ count: day().entries.length, state: stateOf(urls(), selected()) }}
-                    onAll={() => toggleBulk(day().entries, ALL_KINDS)}
-                    kinds={kindOptions(day().entries)}
-                    onKind={(id) => toggleBulk(day().entries, new Set([id as Kind]))}
-                  />
                 </div>
                 <For each={day().hours} keyed={(hour) => hour.hour}>
                   {(hour) => {

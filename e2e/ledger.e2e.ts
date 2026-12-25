@@ -183,10 +183,6 @@ test("the history page shows hidden hops and deletes a page with them", async ()
   expect(await row.locator("ul.hop-list").innerText()).toContain(`${base()}/start`);
 
   await row.locator("input[type=checkbox]").check();
-  // The cascade plan behind the summary is async; /middle is on the keep list, so 1 hop, not 2.
-  const summary = history.locator("#selection-summary", { hasText: "redirect" });
-  await summary.waitFor();
-  expect(await summary.innerText()).toBe("1 page selected\nPlus 1 redirect");
   // One entry deletes at once; only two or more ask first.
   await history.locator("#delete").click();
 
@@ -216,7 +212,6 @@ test("Deep Scan lists hidden URLs from the History file and deletes them", async
   const row = history.locator("#deep-scan li.entry", { hasText: hop.replace("http://", "") });
   expect(await row.locator(".tags").innerText()).toContain("Redirect");
   await row.locator("input[type=checkbox]").click();
-  expect(await history.locator("#selection-summary").innerText()).toBe("1 hidden entry selected");
   // Deleting just one goes at once; the row disappears.
   await history.locator("#delete").click();
   await row.waitFor({ state: "detached" });
@@ -232,12 +227,13 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
 
   const history = await context.newPage();
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
-  // The day's Select menu offers "All pages", which mirrors the day checkbox.
-  await history.locator(".kind-menu button").first().click();
-  await history.locator(".kind-all input").check();
-  expect(await history.locator(".select-day input").first().isChecked()).toBe(true);
-  await history.keyboard.press("Escape");
-  expect(await history.locator("#selection-summary").innerText()).toContain("kept page");
+  // The day checkbox selects the day, skipping the clean kept page, which is marked Kept.
+  await history.locator(".select-day input").first().check();
+  const clean = history
+    .locator("li.entry")
+    .filter({ has: history.locator(`a[href="${base()}/middle-clean"]`) });
+  await clean.locator(".kept-mark").waitFor();
+  expect(await clean.locator("input[type=checkbox]").isChecked()).toBe(false);
   await history.locator("#delete").click();
   // Delete opens a popover that asks first and names the kept page among the selection.
   const popover = history.locator("#delete-confirm");
@@ -288,8 +284,6 @@ test("the Sites tab deletes a whole site with its redirects", async () => {
   await history.locator("#tab-domains").click();
   const row = history.locator("#domains li.group-row", { hasText: "localhost" });
   await row.locator("input[type=checkbox]").check();
-  await history.locator("#selection-summary", { hasText: "redirect" }).waitFor();
-  expect(await history.locator("#selection-summary").innerText()).toContain("1 site selected");
   await history.locator("#delete").click();
   // Two or more pages ask first; the domain may hold a single page here.
   if ((await history.locator("#delete-confirm").count()) > 0) {
@@ -355,7 +349,6 @@ test("the Sessions tab deletes a whole session with its hidden hops", async () =
   const row = history.locator("#sessions li.group-row", { hasText: "localhost" });
   expect(await row.count()).toBe(1);
   await row.locator("input[type=checkbox]").check();
-  await history.locator("#selection-summary", { hasText: "redirect" }).waitFor();
   await history.locator("#delete").click();
   // Two or more pages ask first; a session of one page goes at once.
   if ((await history.locator("#delete-confirm").count()) > 0) {
@@ -484,11 +477,11 @@ test("search and filters stay open on outside clicks, and selecting leaves the c
   await history.goto(`chrome-extension://${extensionId}/history/history.html`);
   await history.locator("li.entry").first().waitFor();
 
-  // Selecting shows its summary under the bar; the hour chart keeps its size.
+  // Selecting changes nothing in the bar but Delete: the hour chart keeps its size.
   const chart = history.locator("#hour-strip");
   const before = await chart.boundingBox();
   await history.locator("li.entry input[type=checkbox]").first().check();
-  await history.locator("#selection-summary").waitFor();
+  await history.locator("#delete:enabled").waitFor();
   expect(await chart.boundingBox()).toEqual(before);
   await history.locator("#clear-selection").click();
 

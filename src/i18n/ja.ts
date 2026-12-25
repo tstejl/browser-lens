@@ -73,15 +73,7 @@ export const ja: Messages = {
   bar: {
     clear: "選択解除",
     delete: "削除",
-    deleting: "削除中",
-    pagesSelected: (n) => `${String(n)} ページを選択中`,
-    sitesSelected: (n) => `${String(n)} サイトを選択中`,
-    sessionsSelected: (n) => `${String(n)} セッションを選択中`,
-    hiddenSelected: (n) => `非表示の項目を ${String(n)} 件選択中`,
-    onDays: (n) => `${String(n)} 日分`,
-    plusRedirects: (n) => `ほかにリダイレクト ${String(n)} 件`,
-    keptSkipped: (n) => `保持対象の ${String(n)} ページは選択していません`,
-    facts: (parts) => parts.join("、")
+    deleting: "削除中"
   },
 
   confirm: {
@@ -114,13 +106,8 @@ export const ja: Messages = {
     nextMonth: "次の月",
     perHour: "時間帯ごとのページ数（新しい順）",
     hourPages: (hour, n) => `${hour}、${String(n)} ページ`,
-    selectIn: (day) => `${day}のページを選択`,
     selectMatches: (n) =>
       n === 1 ? "一致した 1 ページを選択" : `一致した ${String(n)} ページをすべて選択`,
-    allPages: "すべてのページ",
-    ordinary: "通常のページ",
-    hops: "リダイレクトのあるページ",
-    trackers: "トラッカーのあるページ",
     noMatch: "一致するページはありません。",
     empty: "履歴はまだありません。",
     kept: "保持",

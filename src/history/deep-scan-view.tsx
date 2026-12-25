@@ -17,7 +17,7 @@ import { TriCheckbox, type CheckState } from "../ui/checkbox";
 import { Expand } from "../ui/expand";
 import { foldAway, rowsFor } from "../ui/fold-away";
 import { Icon, type IconName } from "../ui/icons";
-import { SelectionBar, SelectionSummary, type ConfirmFact } from "../ui/selection-bar";
+import { SelectionBar, type ConfirmFact } from "../ui/selection-bar";
 import { StickyBar } from "../ui/sticky-bar";
 import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { createFilters, FilterButton, FilterRow, type FilterType } from "../ui/filter-row";
@@ -489,12 +489,6 @@ export function DeepScanView(props: { askFirst: boolean }) {
         {(result) => (
           <>
             <StickyBar
-              status={
-                <SelectionSummary
-                  active={selectedUrls().length > 0}
-                  head={t().bar.hiddenSelected(selectedUrls().length)}
-                />
-              }
               searchOpen={search.open()}
               searchRow={
                 <SearchRow
