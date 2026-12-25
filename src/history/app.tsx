@@ -6,6 +6,8 @@ import { parseKeepList } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import { openLedger } from "../ledger/ledger-db";
 import { makeDateTimeFormat } from "../datetime";
+import { language, showLanguage, t } from "../i18n";
+import { dateLocale } from "../i18n/language";
 import { loadSettings, updateSettings } from "../settings";
 import { otherMode, shownMode, type Mode } from "../theme-mode";
 import { applyTheme, centerOf, revealTheme } from "../ui/reveal";
@@ -25,11 +27,11 @@ import { describeSession, groupSessions } from "./sessions";
 const db = openLedger();
 
 /** Each view has its own hue, on a small tinted tile, so the sidebar reads at a glance. */
-const BROWSE: readonly { view: View; label: string; icon: IconName; tone: string }[] = [
-  { view: "history", label: "History", icon: "clock", tone: "text-accent" },
-  { view: "domains", label: "Sites", icon: "globe", tone: "text-domain" },
-  { view: "sessions", label: "Sessions", icon: "layers", tone: "text-hop" },
-  { view: "hidden", label: "Hidden entries", icon: "scan", tone: "text-tracker" }
+const BROWSE: readonly { view: View; icon: IconName; tone: string }[] = [
+  { view: "history", icon: "clock", tone: "text-accent" },
+  { view: "domains", icon: "globe", tone: "text-domain" },
+  { view: "sessions", icon: "layers", tone: "text-hop" },
+  { view: "hidden", icon: "scan", tone: "text-tracker" }
 ];
 
 /** A view's icon on its tinted tile. */
@@ -54,7 +56,6 @@ const navItem =
 
 function NavButton(props: {
   view: View;
-  label: string;
   icon: IconName;
   tone?: string;
   current: View;
@@ -69,7 +70,7 @@ function NavButton(props: {
       onClick={() => props.onPick(props.view)}
     >
       <NavIcon icon={props.icon} tone={props.tone ?? "text-muted"} />
-      {props.label}
+      {t().nav[props.view]}
     </button>
   );
 }
@@ -135,9 +136,15 @@ export function HistoryApp(): JSX.Element {
     }
   );
   createEffect(
-    () => settings().dateTime,
-    (prefs) => {
-      setFmt(makeDateTimeFormat(prefs));
+    () => settings().language,
+    (setting) => {
+      showLanguage(setting);
+    }
+  );
+  createEffect(
+    () => ({ prefs: settings().dateTime, locale: dateLocale(language(), navigator.languages) }),
+    ({ prefs, locale }) => {
+      setFmt(makeDateTimeFormat(prefs, locale, navigator.language));
     }
   );
   createEffect(
@@ -207,7 +214,7 @@ export function HistoryApp(): JSX.Element {
     return groupSessions(entries()).map((session) => ({
       id: `${session.site} ${String(session.start)}`,
       title: describeSession(session),
-      detail: `${fmt().whenWithDay(session.start)} to ${fmt().time(session.end)}`,
+      detail: t().common.range(fmt().whenWithDay(session.start), fmt().time(session.end)),
       entries: session.entries,
       hiddenHops: session.entries.reduce((sum, page) => sum + (hopsByFinal.get(page.url) ?? 0), 0)
     }));
@@ -228,7 +235,7 @@ export function HistoryApp(): JSX.Element {
     return summarizeDomains(entries(), hopsByHost).map((domain) => ({
       id: domain.host,
       title: domain.host,
-      detail: `Last visit ${fmt().whenWithDay(domain.lastVisit)}`,
+      detail: t().groups.lastVisit(fmt().whenWithDay(domain.lastVisit)),
       entries: byHost.get(domain.host) ?? [],
       hiddenHops: domain.hiddenHops
     }));
@@ -282,16 +289,18 @@ export function HistoryApp(): JSX.Element {
               type="button"
               id="theme-switch"
               class="ml-auto inline-flex size-8 items-center justify-center rounded-control border border-border text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
-              aria-label={mode() === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              title={mode() === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={mode() === "dark" ? t().nav.toLight : t().nav.toDark}
+              title={mode() === "dark" ? t().nav.toLight : t().nav.toDark}
               onClick={(event) => void switchMode(event)}
             >
               <Icon name={mode() === "dark" ? "sun" : "moon"} size={16} />
             </button>
           </Loading>
         </div>
-        <div class="px-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">Browse</div>
-        <nav class="flex flex-col gap-1" aria-label="Views">
+        <div class="px-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+          {t().nav.browse}
+        </div>
+        <nav class="flex flex-col gap-1" aria-label={t().nav.views}>
           <For each={BROWSE}>
             {(item) => (
               <button
@@ -302,22 +311,15 @@ export function HistoryApp(): JSX.Element {
                 onClick={() => setTab(item.view)}
               >
                 <NavIcon icon={item.icon} tone={item.tone} />
-                {item.label}
+                {t().nav[item.view]}
               </button>
             )}
           </For>
         </nav>
         <div class="px-3 pt-5 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-          Rules
+          {t().nav.rules}
         </div>
-        <NavButton
-          view="keep-list"
-          label="Keep list"
-          icon="pin"
-          tone="text-keep"
-          current={tab()}
-          onPick={setTab}
-        />
+        <NavButton view="keep-list" icon="pin" tone="text-keep" current={tab()} onPick={setTab} />
         <div class="flex-1" />
         <div class="flex flex-col gap-1 border-t border-border pt-3">
           <RefreshButton
@@ -328,19 +330,13 @@ export function HistoryApp(): JSX.Element {
               refresh();
             }}
           />
-          <NavButton
-            view="settings"
-            label="Settings"
-            icon="settings"
-            current={tab()}
-            onPick={setTab}
-          />
+          <NavButton view="settings" icon="settings" current={tab()} onPick={setTab} />
         </div>
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
         <main class="mx-auto w-full max-w-5xl px-7 py-6">
-          <Loading fallback={<p class="text-muted">Loading history</p>}>
+          <Loading fallback={<p class="text-muted">{t().nav.loadingHistory}</p>}>
             <Show when={tab() === "history"}>
               <HistoryView
                 db={db}
@@ -365,8 +361,9 @@ export function HistoryApp(): JSX.Element {
               <GroupView
                 loadedAt={loadedAt()}
                 id="domains"
-                title="Sites"
-                noun="site"
+                title={t().nav.domains}
+                count={t().groups.sites}
+                selected={t().bar.sitesSelected}
                 groups={domains()}
                 db={db}
                 rules={rules()}
@@ -379,9 +376,10 @@ export function HistoryApp(): JSX.Element {
               <GroupView
                 loadedAt={loadedAt()}
                 id="sessions"
-                title="Sessions"
-                about="Pages of one site visited within 30 minutes of each other form a session."
-                noun="session"
+                title={t().nav.sessions}
+                about={t().groups.sessionsAbout}
+                count={t().groups.sessions}
+                selected={t().bar.sessionsSelected}
                 groups={sessions()}
                 db={db}
                 rules={rules()}

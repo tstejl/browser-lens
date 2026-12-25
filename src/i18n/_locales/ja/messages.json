@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "ブラウザが隠している履歴の項目を表示して削除し、アドレスバーの入力候補をすっきり保ちます。"
+  },
+  "actionTitle": {
+    "message": "Browser Lens の履歴を開く"
+  }
+}

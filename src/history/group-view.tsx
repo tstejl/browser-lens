@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
 import { deleteFromHistory } from "../deletion/delete-from-history";
+import { t } from "../i18n";
 import type { KeepRule } from "../keep-list";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { Expand } from "../ui/expand";
@@ -33,10 +34,6 @@ export interface PageGroup {
   readonly entries: readonly HistoryEntry[];
   /** Hidden hops the Ledger holds for the group's pages. */
   readonly hiddenHops: number;
-}
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
 }
 
 function initial(title: string): string {
@@ -89,8 +86,8 @@ function GroupPages(props: {
         onClick={() => props.onShowAll()}
       >
         {props.entries.length > PAGES_SHOWN
-          ? `Open all ${String(props.entries.length)} pages in History`
-          : "Open in History"}
+          ? t().groups.openAll(props.entries.length)
+          : t().groups.open}
         <Icon name="right" size={16} />
       </button>
     </div>
@@ -108,8 +105,10 @@ export function GroupView(props: {
   title: string;
   /** One plain sentence behind an info icon next to the title. */
   about?: string;
-  /** Singular noun for a group, e.g. "domain". */
-  noun: string;
+  /** Says how many groups there are, such as "5 sites". */
+  count: (n: number) => string;
+  /** Says how many groups are selected, such as "2 sites selected". */
+  selected: (n: number) => string;
   groups: readonly PageGroup[];
   /**
    * Changes when history is read again. Groups deleted here stay hidden until then, even if a
@@ -157,20 +156,19 @@ export function GroupView(props: {
     pages: () => picked().urls
   });
 
-  const summarySub = (): string | undefined => {
-    const parts = [
-      plural(picked().urls.length, "page"),
-      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "redirect")}` : null,
-      picked().skippedKept > 0 ? `${plural(picked().skippedKept, "kept page")} skipped` : null
-    ].filter((part) => part !== null);
-    const text = parts.join(", ");
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  };
+  const summarySub = (): string =>
+    t().bar.facts(
+      [
+        t().common.pages(picked().urls.length),
+        hiddenHops() > 0 ? t().bar.plusRedirects(hiddenHops()) : null,
+        picked().skippedKept > 0 ? t().bar.keptSkipped(picked().skippedKept) : null
+      ].filter((part) => part !== null)
+    );
 
   const confirm = createMemo(() => {
     const urls = picked().urls;
     const kept = urls.filter((url) => keepStatus(url, props.rules) !== "not-kept");
-    const text = confirmText({
+    const text = confirmText(t(), {
       pages: urls.length,
       hiddenHops: hiddenHops(),
       kept: kept.length,
@@ -192,7 +190,7 @@ export function GroupView(props: {
       "user-selected",
       cascadeLookups(props.db, props.rules)
     );
-    const done = doneText({ pages: result.allowed.length, hiddenHops: hops });
+    const done = doneText(t(), { pages: result.allowed.length, hiddenHops: hops });
     showToast(done.title, done.detail);
     await foldAway(rowsFor("data-group", ids));
     setRemoved(new Set([...removed(), ...ids]));
@@ -205,7 +203,7 @@ export function GroupView(props: {
         status={
           <SelectionSummary
             active={selectedIds().size > 0}
-            head={`${plural(selectedIds().size, props.noun)} selected`}
+            head={props.selected(selectedIds().size)}
             sub={summarySub()}
           />
         }
@@ -219,7 +217,7 @@ export function GroupView(props: {
               </span>
             )}
           </Show>
-          <span class="text-sm text-faint">{plural(visible().length, props.noun)}</span>
+          <span class="text-sm text-faint">{props.count(visible().length)}</span>
         </div>
         <SelectionBar
           count={picked().urls.length}
@@ -234,7 +232,7 @@ export function GroupView(props: {
 
       <Show
         when={visible().length > 0}
-        fallback={<EmptyState icon="clock" text="Nothing in your history yet." />}
+        fallback={<EmptyState icon="clock" text={t().groups.empty} />}
       >
         <ul id={props.id} class="flex flex-col rounded-panel border border-border bg-surface p-2">
           <For each={shown()}>
@@ -257,11 +255,11 @@ export function GroupView(props: {
                     <span class="block text-xs text-muted">{group.detail}</span>
                   </span>
                   <span class="flex shrink-0 items-center gap-4 text-xs text-muted tabular-nums">
-                    <span>{plural(group.entries.length, "page")}</span>
+                    <span>{t().common.pages(group.entries.length)}</span>
                     <Show when={group.hiddenHops > 0}>
                       <span class="inline-flex items-center gap-1">
                         <Icon name="hop" size={16} class="text-hop" />
-                        {plural(group.hiddenHops, "redirect")}
+                        {t().common.redirects(group.hiddenHops)}
                       </span>
                     </Show>
                     <Show when={props.onShowAll}>
@@ -286,7 +284,7 @@ export function GroupView(props: {
                   <div class="flex items-center gap-3 pl-3">
                     <input
                       type="checkbox"
-                      aria-label={`Select ${group.title}`}
+                      aria-label={t().groups.selectGroup(group.title)}
                       class="size-4 accent-accent"
                       checked={isSelected()}
                       onClick={(event) =>
@@ -321,7 +319,7 @@ export function GroupView(props: {
             class="self-center rounded-control border border-border px-3 py-2 hover:bg-sel"
             onClick={() => setLimit((value) => value + ROWS_PER_BATCH)}
           >
-            Show more
+            {t().common.showMore}
           </button>
         </Show>
       </Show>

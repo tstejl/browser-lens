@@ -100,6 +100,25 @@
 }
 
 /*
+ * Inter has no Japanese or Chinese characters. Each language names the UI fonts of Windows, macOS
+ * and Linux that draw its own shapes: the same character looks different in Japanese, Simplified
+ * and Traditional Chinese. `lang` on <html> follows the language setting (src/i18n/index.ts).
+ */
+:root {
+  --bl-font-cjk: system-ui;
+}
+:root:lang(ja) {
+  --bl-font-cjk: "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", system-ui;
+}
+:root:lang(zh-CN) {
+  --bl-font-cjk: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", system-ui;
+}
+:root:lang(zh-TW) {
+  --bl-font-cjk:
+    "Microsoft JhengHei UI", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", system-ui;
+}
+
+/*
  * Density. Text and spacing are in rem, so Compact scales the whole page by setting the root
  * size: smaller text and tighter spacing everywhere at once. Borders stay in px.
  */
@@ -175,7 +194,7 @@
   --font-weight-semibold: var(--bl-weight-semibold);
 
   --font-*: initial;
-  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", var(--bl-font-cjk), sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   --ease-*: initial;

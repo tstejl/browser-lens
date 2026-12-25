@@ -1,6 +1,7 @@
 import { EmptyState } from "../ui/empty-state";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { t } from "../i18n";
 import {
   addLine,
   isKept,
@@ -10,6 +11,7 @@ import {
   replaceLine,
   ruleLine,
   wwwVariant,
+  type RuleError,
   type RuleType
 } from "../keep-list";
 import { ConfirmButton } from "../ui/confirm-button";
@@ -22,9 +24,7 @@ import { shortUrl } from "./short-url";
 
 const TYPES: readonly {
   type: RuleType;
-  label: string;
   placeholder: string;
-  explains: string;
   /** An example rule, one address it keeps and one it does not. */
   rule: string;
   keeps: string;
@@ -32,36 +32,28 @@ const TYPES: readonly {
 }[] = [
   {
     type: "site",
-    label: "Site",
     placeholder: "example.com",
-    explains: "Every page of the site and its subdomains.",
     rule: "example.com",
     keeps: "docs.example.com/a",
     skips: "example.org"
   },
   {
     type: "starts-with",
-    label: "Starts with",
     placeholder: "example.com/docs/",
-    explains: "Addresses that begin with this.",
     rule: "https://example.com/docs",
     keeps: "https://example.com/docs/intro?ref=x",
     skips: "https://example.com/blog"
   },
   {
     type: "exact",
-    label: "Exact",
     placeholder: "example.com/page?id=1",
-    explains: "Only this address, character for character.",
     rule: "https://example.com/a?id=1",
     keeps: "https://example.com/a?id=1",
     skips: "https://example.com/a?id=1&ref=x"
   },
   {
     type: "pattern",
-    label: "Regex",
     placeholder: "token=\\w+",
-    explains: "Addresses matching a JavaScript regex.",
     rule: "token=",
     keeps: "example.com/?token=abc",
     skips: "example.com/?tok=abc"
@@ -76,15 +68,9 @@ function schemeOf(value: string): string | null {
   return /^[a-z][\w+.-]*:\/\//i.exec(value.trim())?.[0].toLowerCase() ?? null;
 }
 
-const LABEL: Record<RuleType, string> = {
-  site: "Site",
-  "starts-with": "Starts with",
-  exact: "Exact",
-  pattern: "Regex"
-};
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
+function errorText(error: RuleError): string {
+  const { errors } = t().keepList;
+  return error.kind === "regex" ? errors.regex(error.reason) : errors[error.kind];
 }
 
 const button =
@@ -190,7 +176,7 @@ function RuleEditor(props: {
           as you would type it, and an address it keeps beside one it skips. */}
       <div
         role="radiogroup"
-        aria-label="Rule type"
+        aria-label={t().keepList.ruleType}
         class="grid grid-cols-4 gap-1 rounded-control border border-border bg-bg p-1"
       >
         <For each={TYPES}>
@@ -206,7 +192,7 @@ function RuleEditor(props: {
               ]}
               onClick={() => setType(item.type)}
             >
-              {item.label}
+              {t().keepList.types[item.type].label}
             </button>
           )}
         </For>
@@ -214,23 +200,23 @@ function RuleEditor(props: {
       <Show when={current()}>
         {(item) => (
           <div id="rule-example" class="flex flex-col gap-2 rounded-control bg-line px-4 py-3">
-            <p class="text-muted">{item().explains}</p>
+            <p class="text-muted">{t().keepList.types[item().type].explains}</p>
             <div class="flex flex-col gap-2 font-mono text-sm">
               <span class="flex items-start gap-3 border-b border-border pb-2 text-fg">
-                <span class="w-18 shrink-0 font-sans text-faint">Rule</span>
+                <span class="w-24 shrink-0 font-sans text-faint">{t().keepList.rule}</span>
                 <UrlText text={item().rule} />
               </span>
               <span class="flex items-start gap-3 text-fg">
-                <span class="inline-flex w-18 shrink-0 items-center gap-2 font-sans text-keep">
+                <span class="inline-flex w-24 shrink-0 items-center gap-2 font-sans text-keep">
                   <Icon name="check" size={16} class="shrink-0" />
-                  Keeps
+                  {t().keepList.keeps}
                 </span>
                 <UrlText text={item().keeps} />
               </span>
               <span class="flex items-start gap-3 text-muted">
-                <span class="inline-flex w-18 shrink-0 items-center gap-2 font-sans text-faint">
+                <span class="inline-flex w-24 shrink-0 items-center gap-2 font-sans text-faint">
                   <Icon name="x" size={16} class="shrink-0" />
-                  Skips
+                  {t().keepList.skips}
                 </span>
                 <UrlText text={item().skips} />
               </span>
@@ -243,7 +229,7 @@ function RuleEditor(props: {
           <div class="relative flex shrink-0 border-r border-border">
             <select
               id="rule-scheme"
-              aria-label="Scheme"
+              aria-label={t().keepList.scheme}
               class="h-10 appearance-none rounded-l-control border-0 bg-line pr-9 pl-4 font-mono text-sm text-fg outline-none hover:bg-sel"
               value={scheme()}
               onChange={(event) => setScheme(event.currentTarget.value)}
@@ -260,7 +246,7 @@ function RuleEditor(props: {
         <input
           ref={(el) => (field = el)}
           id="rule-value"
-          aria-label={`${current()?.label ?? "Rule"} rule`}
+          aria-label={t().keepList.valueLabel}
           spellcheck={false}
           autofocus
           placeholder={current()?.placeholder}
@@ -273,8 +259,9 @@ function RuleEditor(props: {
         <p id="rule-added" class="flex items-center gap-2 text-muted">
           <Icon name="check" size={16} class="shrink-0 text-keep" />
           <span>
-            Added <span class="font-mono text-fg">{added()?.value}</span>, keeps{" "}
-            {plural(added()?.pages ?? 0, "page")}. Type the next one.
+            {t().keepList.added(added()?.pages ?? 0).before}
+            <span class="font-mono text-fg">{added()?.value}</span>
+            {t().keepList.added(added()?.pages ?? 0).after}
           </span>
         </p>
       </Show>
@@ -285,7 +272,7 @@ function RuleEditor(props: {
             <p id="rule-error" class="text-danger">
               {(() => {
                 const result = candidate();
-                return result.ok ? "" : result.error;
+                return result.ok ? "" : errorText(result.error);
               })()}
             </p>
           }
@@ -293,8 +280,8 @@ function RuleEditor(props: {
           <div id="rule-preview" class="flex flex-col gap-1">
             <span class="text-muted">
               {preview().length === 0
-                ? "Matches nothing in your history yet."
-                : `Keeps ${plural(preview().length, "page")} in your history.`}
+                ? t().keepList.matchesNothing
+                : t().keepList.keepsPages(preview().length)}
             </span>
             <For each={preview().slice(0, 3)}>
               {(entry) => (
@@ -309,12 +296,13 @@ function RuleEditor(props: {
                 <div class="www-hint mt-1 flex items-center gap-3 rounded-control bg-sel px-3 py-2">
                   <Icon name="info" size={16} class="shrink-0 text-muted" />
                   <span class="min-w-0 flex-1">
-                    {miss().variant.includes("://www.") ? "With www." : "Without www."} it keeps{" "}
-                    {plural(miss().count, "page")}:{" "}
+                    {miss().variant.includes("://www.")
+                      ? t().keepList.withWww(miss().count)
+                      : t().keepList.withoutWww(miss().count)}{" "}
                     <UrlText class="font-mono text-sm" text={miss().variant} />
                   </span>
                   <button type="button" class={quiet} onClick={() => onDraft(miss().variant)}>
-                    Use this
+                    {t().keepList.useThis}
                   </button>
                 </div>
               )}
@@ -328,7 +316,7 @@ function RuleEditor(props: {
           class={[button, "cancel-rule border border-border px-4 hover:bg-sel"]}
           onClick={() => props.onCancel()}
         >
-          {props.mode === "add" ? "Done" : "Cancel"}
+          {props.mode === "add" ? t().keepList.finish : t().common.cancel}
         </button>
         <button
           type="submit"
@@ -339,7 +327,7 @@ function RuleEditor(props: {
           ]}
           disabled={!candidate().ok}
         >
-          {props.mode === "add" ? "Add rule" : "Save"}
+          {props.mode === "add" ? t().keepList.addRule : t().keepList.save}
         </button>
       </div>
     </form>
@@ -413,16 +401,13 @@ export function KeepListView(props: {
   return (
     <div class="flex flex-col gap-4">
       <section class="rounded-panel border border-border bg-surface p-5">
-        <h1 class="text-base font-semibold">Keep list</h1>
-        <p class="text-muted">
-          Selecting a whole day, hour, site or session skips these pages, and automatic cleanup
-          never removes them. You can still delete one by selecting it yourself.
-        </p>
+        <h1 class="text-base font-semibold">{t().keepList.title}</h1>
+        <p class="text-muted">{t().keepList.about}</p>
       </section>
 
       <section class="rounded-panel border border-border bg-surface p-2">
         <div class="flex flex-wrap items-center gap-2 px-2 py-2">
-          <div role="radiogroup" aria-label="Show rules of type" class="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label={t().keepList.showType} class="flex flex-wrap gap-2">
             <button
               type="button"
               role="radio"
@@ -431,7 +416,7 @@ export function KeepListView(props: {
               class={chip(filter() === null)}
               onClick={() => setFilter(null)}
             >
-              All
+              {t().keepList.all}
               <span class="tabular-nums opacity-70">{lines().length}</span>
             </button>
             <For each={TYPES}>
@@ -445,7 +430,7 @@ export function KeepListView(props: {
                   class={chip(filter() === item.type)}
                   onClick={() => setFilter(item.type)}
                 >
-                  {item.label}
+                  {t().keepList.types[item.type].label}
                   <span class="tabular-nums opacity-70">{countOf(item.type)}</span>
                 </button>
               )}
@@ -462,7 +447,7 @@ export function KeepListView(props: {
             onClick={() => setEditing("new")}
           >
             <Icon name="plus" size={16} />
-            Add rule
+            {t().keepList.addRule}
           </button>
         </div>
         {/* Grows open and shrinks shut; each opening starts a fresh editor. */}
@@ -483,9 +468,7 @@ export function KeepListView(props: {
           fallback={
             <EmptyState
               icon="pin"
-              text={
-                lines().length === 0 ? "No rules yet. Nothing is kept." : "No rules of this type."
-              }
+              text={lines().length === 0 ? t().keepList.empty : t().keepList.emptyType}
             />
           }
         >
@@ -506,12 +489,12 @@ export function KeepListView(props: {
                       >
                         <span class="w-24 shrink-0">
                           <span class="rounded-chip bg-line px-2 py-1 text-xs text-muted">
-                            {LABEL[rule().type]}
+                            {t().keepList.types[rule().type].label}
                           </span>
                         </span>
                         <UrlText class="min-w-0 flex-1 font-mono text-sm" text={rule().value} />
                         <span class="shrink-0 text-xs text-muted tabular-nums">
-                          {plural(matchesOf(rule().line), "page")}
+                          {t().common.pages(matchesOf(rule().line))}
                         </span>
                         <button
                           type="button"
@@ -519,17 +502,17 @@ export function KeepListView(props: {
                           onClick={() => setEditing(rule().line)}
                         >
                           <Icon name="pencil" size={16} class="text-muted" />
-                          Edit
+                          {t().keepList.edit}
                         </button>
                         <ConfirmButton
-                          label="Remove"
+                          label={t().keepList.remove}
                           icon="x"
                           class="remove-rule"
-                          title="Remove this rule?"
+                          title={t().keepList.removeTitle}
                           detail={
                             matchesOf(rule().line) === 0
-                              ? "It keeps no pages in your history right now."
-                              : `${plural(matchesOf(rule().line), "page")} will no longer be kept. Your history itself is not changed.`
+                              ? t().keepList.removeNone
+                              : t().keepList.removeDetail(matchesOf(rule().line))
                           }
                           onConfirm={() => void removeRule(rule().key, rule().line)}
                         />

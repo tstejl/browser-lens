@@ -8,6 +8,10 @@ export const OUTPUT_ROOT = path.join(ROOT, "dist", "extension");
 export async function buildExtension(): Promise<string> {
   await build({ configFile: path.join(ROOT, "vite.config.ts"), logLevel: "warn" });
   cpSync(path.join(ROOT, "manifest.json"), path.join(OUTPUT_ROOT, "manifest.json"));
+  // What the browser itself shows (its extensions page, the toolbar button) in each language.
+  cpSync(path.join(ROOT, "src", "i18n", "_locales"), path.join(OUTPUT_ROOT, "_locales"), {
+    recursive: true
+  });
   return OUTPUT_ROOT;
 }
 

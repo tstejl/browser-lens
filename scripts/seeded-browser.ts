@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { launchExtension } from "../e2e/support/browser";
+import { launchExtension, type Extension } from "../e2e/support/browser";
 import { shootAllViews } from "../e2e/support/screens";
 import { seedProfile } from "../e2e/support/seed";
 import { buildExtension } from "./build-extension";
@@ -9,17 +9,26 @@ import { buildExtension } from "./build-extension";
 /**
  * Builds the extension and fills a fresh profile with synthetic history (see
  * e2e/support/seed.ts). Then, with --shots <folder>, screenshots every view in light and
- * dark at two widths; with --headed, opens a visible browser on the profile to click around
+ * dark at two widths, in the language given with --language (such as ja); with --headed, opens a visible browser on the profile to click around
  * in. AGENTS.md, "Looking at the UI", explains when to use which.
  */
 
 const ROOT = path.resolve(import.meta.dir, "..");
+
+/** Sets the UI language as the Settings view would; an unknown one falls back to "system". */
+async function setLanguage(browser: Extension, language: string): Promise<void> {
+  await browser.worker.evaluate(
+    (value) => chrome.storage.local.set({ settings: { language: value } }),
+    language
+  );
+}
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       profile: { type: "string", default: path.join(ROOT, "dist", "seeded-profile") },
       shots: { type: "string" },
+      language: { type: "string", default: "system" },
       headed: { type: "boolean", default: false },
       days: { type: "string", default: "21" }
     }
@@ -40,6 +49,7 @@ async function main(): Promise<void> {
       const out = path.resolve(values.shots);
       const browser = await launchExtension({ profile, extension, ...hosts });
       try {
+        await setLanguage(browser, values.language);
         const problems = await shootAllViews(
           await browser.context.newPage(),
           browser.id,
@@ -54,6 +64,7 @@ async function main(): Promise<void> {
     }
     if (values.headed) {
       const browser = await launchExtension({ profile, extension, headless: false, ...hosts });
+      await setLanguage(browser, values.language);
       const page = await browser.context.newPage();
       await page.goto(`chrome-extension://${browser.id}/history/history.html`);
       console.log("Close the browser window to finish.");

@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Browser Lens",
   "version": "0.0.1",
-  "description": "See and clean the history entries your browser hides, so autocomplete stays tidy.",
+  "description": "__MSG_description__",
+  "default_locale": "en",
   "minimum_chrome_version": "120",
   "permissions": [
     "alarms",
@@ -26,7 +27,7 @@
     "history": "history/history.html"
   },
   "action": {
-    "default_title": "Open Browser Lens history"
+    "default_title": "__MSG_actionTitle__"
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"

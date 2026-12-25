@@ -308,7 +308,7 @@ Real-world run in Brave (Chrome 159, Windows), GitHub sign-out/sign-in with 2FA,
 | **M3 Sessions and rules** | Sessions view, domain view, cleanup rules and log | "Done shopping" flow in one click |
 | **M4 Deep Scan** | sql.js reader, backlog view, delete via API | Clears pre-install hidden entries without closing the browser |
 | **M4.5 Safety and hardening** | See §11.1 | Every item in §11.1 runs in CI and is green |
-| **M5 Release** | Polish, i18n (en, zh-CN), store assets, privacy policy, e2e tests | Published on the Chrome Web Store (and Edge Add-ons) |
+| **M5 Release** | Polish, i18n (en, ja, es, zh-CN, zh-TW), store assets, privacy policy, e2e tests | Published on the Chrome Web Store (and Edge Add-ons) |
 
 ### 11.1 Safety and hardening (before M5)
 

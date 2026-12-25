@@ -114,9 +114,9 @@ describe("applyFilters", () => {
 
 describe("narrowedBy", () => {
   test("names what narrows the list, both when both are on", () => {
-    expect(narrowedBy(true, true)).toBe("Matching search and filters");
-    expect(narrowedBy(true, false)).toBe("Matching search");
-    expect(narrowedBy(false, true)).toBe("Matching filters");
+    expect(narrowedBy(true, true)).toBe("both");
+    expect(narrowedBy(true, false)).toBe("search");
+    expect(narrowedBy(false, true)).toBe("filters");
     expect(narrowedBy(false, false)).toBeNull();
   });
 });

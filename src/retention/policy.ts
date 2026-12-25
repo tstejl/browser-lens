@@ -12,9 +12,14 @@ export interface RetentionRule {
   readonly ms: number;
 }
 
+/** What is wrong with a line. The settings view words it in the shown language. */
+export type RetentionError =
+  | { readonly line: number; readonly kind: "format" }
+  | { readonly line: number; readonly kind: "duplicate"; readonly site: string };
+
 export interface ParsedRetention {
   readonly rules: readonly RetentionRule[];
-  readonly errors: readonly { readonly line: number; readonly message: string }[];
+  readonly errors: readonly RetentionError[];
 }
 
 const UNIT_MS = { m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
@@ -26,7 +31,7 @@ function isUnit(value: string): value is keyof typeof UNIT_MS {
 
 export function parseRetention(source: string): ParsedRetention {
   const rules: RetentionRule[] = [];
-  const errors: { line: number; message: string }[] = [];
+  const errors: RetentionError[] = [];
   const seen = new Set<string>();
   source.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
@@ -34,14 +39,14 @@ export function parseRetention(source: string): ParsedRetention {
     const match = LINE.exec(line);
     const [, domainPart, amount, unit] = match ?? [];
     if (domainPart === undefined || amount === undefined || unit === undefined) {
-      errors.push({ line: index + 1, message: 'Expected "<site or *> <number><m|h|d>"' });
+      errors.push({ line: index + 1, kind: "format" });
       return;
     }
     const lowerUnit = unit.toLowerCase();
     if (!isUnit(lowerUnit)) return;
     const domain = domainPart.toLowerCase().replace(/^\.+/, "");
     if (seen.has(domain)) {
-      errors.push({ line: index + 1, message: `"${domain}" already has a rule` });
+      errors.push({ line: index + 1, kind: "duplicate", site: domain });
       return;
     }
     seen.add(domain);

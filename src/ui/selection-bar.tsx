@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
+import { t } from "../i18n";
 import { TriCheckbox, type CheckState } from "./checkbox";
 import { Icon, type IconName } from "./icons";
 
@@ -137,7 +138,7 @@ export function SelectionBar(props: {
         }}
       >
         <Icon name="deselect" size={16} />
-        Clear
+        {t().bar.clear}
       </button>
       <div class="relative" ref={(el) => (root = el)}>
         <button
@@ -148,7 +149,7 @@ export function SelectionBar(props: {
           aria-expanded={phase() === "confirm" ? "true" : "false"}
           class={[
             button,
-            "w-28 border font-semibold enabled:active:scale-97",
+            "min-w-28 border font-semibold enabled:active:scale-97",
             phase() === "confirm"
               ? "border-danger bg-sel text-danger"
               : "border-border text-faint enabled:border-danger enabled:text-danger enabled:hover:bg-sel"
@@ -161,12 +162,12 @@ export function SelectionBar(props: {
             fallback={
               <>
                 <Icon name="trash" size={16} />
-                Delete
+                {t().bar.delete}
               </>
             }
           >
             <span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            Deleting
+            {t().bar.deleting}
           </Show>
         </button>
         <Show when={phase() === "confirm"}>
@@ -193,19 +194,19 @@ export function SelectionBar(props: {
               <button
                 type="button"
                 id="cancel-delete"
-                class={`${button} w-20 border border-border text-fg hover:bg-sel`}
+                class={`${button} min-w-20 border border-border text-fg hover:bg-sel`}
                 onClick={close}
               >
-                Cancel
+                {t().common.cancel}
               </button>
               <button
                 type="button"
                 id="confirm-delete"
                 ref={(el) => queueMicrotask(() => el.focus({ preventScroll: true }))}
-                class={`${button} w-20 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
+                class={`${button} min-w-20 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
                 onClick={() => void run()}
               >
-                Delete
+                {t().bar.delete}
               </button>
             </div>
           </div>
@@ -265,7 +266,7 @@ export function KindMenu(props: {
         class={`${button} h-7 border border-border px-2 text-sm text-muted hover:bg-sel hover:text-fg`}
         onClick={toggle}
       >
-        Select
+        {t().common.select}
         <Icon name="down" size={12} class="text-faint" />
       </button>
       <Show when={open()}>
@@ -279,13 +280,13 @@ export function KindMenu(props: {
         >
           <label class={`kind-all ${row} hover:bg-sel`}>
             <TriCheckbox
-              label="All pages"
+              label={t().history.allPages}
               hideLabel
               state={props.all.state}
               onChange={props.onAll}
             />
             <Icon name="layers" size={16} class="text-faint" />
-            <span class="flex-1 font-medium">All pages</span>
+            <span class="flex-1 font-medium">{t().history.allPages}</span>
             <span class="text-xs text-muted tabular-nums">{props.all.count}</span>
           </label>
           <div class="mx-2 my-2 h-px bg-border" />

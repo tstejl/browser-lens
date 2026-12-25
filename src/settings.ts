@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { DATE_PATTERNS, DEFAULT_DATE_TIME } from "./datetime";
+import { LANGUAGES } from "./i18n/language";
 import { parseKeepList, type KeepRule } from "./keep-list";
 
 const SettingsSchema = v.object({
@@ -9,6 +10,8 @@ const SettingsSchema = v.object({
   keepList: v.optional(v.string(), ""),
   retentionEnabled: v.optional(v.boolean(), false),
   retentionRules: v.optional(v.string(), ""),
+  /** "system" follows the browser's language. */
+  language: v.optional(v.fallback(v.picklist(["system", ...LANGUAGES]), "system"), "system"),
   /** "system" follows the operating system's light or dark mode. */
   theme: v.optional(v.fallback(v.picklist(["system", "light", "dark"]), "system"), "system"),
   /** "compact" scales the whole page down a step: smaller text and tighter spacing. */
@@ -45,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keepList: "",
   retentionEnabled: false,
   retentionRules: "",
+  language: "system",
   theme: "system",
   density: "normal",
   barPosition: "top",

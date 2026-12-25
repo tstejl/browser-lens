@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Loading, Show, untrack } from "solid-js";
 import type { CascadeLogEntry, LedgerDb } from "../ledger/ledger-db";
-import { parseRetention } from "../retention/policy";
+import { parseRetention, type RetentionError } from "../retention/policy";
 import {
   DATE_PATTERNS,
   DEFAULT_DATE_TIME,
@@ -9,6 +9,8 @@ import {
   type DateTimeFormat,
   type DateTimePrefs as DateTime
 } from "../datetime";
+import { language, t } from "../i18n";
+import { dateLocale, LANGUAGE_NAMES, LANGUAGES, resolveLanguage } from "../i18n/language";
 import { updateSettings, type Settings } from "../settings";
 import { centerOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
@@ -28,32 +30,40 @@ async function recentCleanups(db: LedgerDb): Promise<CascadeLogEntry[]> {
   return latest.toReversed();
 }
 
-const THEMES: readonly { value: Settings["theme"]; label: string; icon: IconName }[] = [
-  { value: "system", label: "System", icon: "monitor" },
-  { value: "light", label: "Light", icon: "sun" },
-  { value: "dark", label: "Dark", icon: "moon" }
+const THEMES: readonly {
+  value: Settings["theme"];
+  label: "system" | "light" | "dark";
+  icon: IconName;
+}[] = [
+  { value: "system", label: "system", icon: "monitor" },
+  { value: "light", label: "light", icon: "sun" },
+  { value: "dark", label: "dark", icon: "moon" }
 ];
 
-const BAR_POSITIONS: readonly { value: Settings["barPosition"]; label: string }[] = [
-  { value: "top", label: "Top" },
-  { value: "bottom", label: "Bottom" }
+const BAR_POSITIONS: readonly { value: Settings["barPosition"]; label: "top" | "bottom" }[] = [
+  { value: "top", label: "top" },
+  { value: "bottom", label: "bottom" }
 ];
 
-const DARK_WEIGHTS: readonly { value: Settings["darkWeight"]; label: string }[] = [
-  { value: "lighter", label: "Lighter" },
-  { value: "regular", label: "Regular" }
+const DARK_WEIGHTS: readonly { value: Settings["darkWeight"]; label: "lighter" | "regular" }[] = [
+  { value: "lighter", label: "lighter" },
+  { value: "regular", label: "regular" }
 ];
 
-const DENSITIES: readonly { value: Settings["density"]; label: string }[] = [
-  { value: "normal", label: "Normal" },
-  { value: "compact", label: "Compact" }
+const DENSITIES: readonly { value: Settings["density"]; label: "normal" | "compact" }[] = [
+  { value: "normal", label: "normal" },
+  { value: "compact", label: "compact" }
 ];
+
+/** The option names below, as the catalogs list them under `settings`. */
+type OptionLabel =
+  "system" | "light" | "dark" | "top" | "bottom" | "lighter" | "regular" | "normal" | "compact";
 
 /** A row of mutually exclusive buttons, such as the theme. */
 function Segmented<T extends string>(props: {
   id: string;
   label: string;
-  options: readonly { value: T; label: string; icon?: IconName }[];
+  options: readonly { value: T; label: OptionLabel; icon?: IconName }[];
   value: T;
   onChange: (value: T, event: MouseEvent) => void;
 }): JSX.Element {
@@ -76,7 +86,7 @@ function Segmented<T extends string>(props: {
             onClick={(event) => props.onChange(item.value, event)}
           >
             <Show when={item.icon}>{(icon) => <Icon name={icon()} size={16} />}</Show>
-            {item.label}
+            {t().settings[item.label]}
           </button>
         )}
       </For>
@@ -86,18 +96,23 @@ function Segmented<T extends string>(props: {
 
 /** The formatter for some date and time choices, to show an example of each. */
 function examples(prefs: Partial<DateTime>): DateTimeFormat {
-  return makeDateTimeFormat({ ...DEFAULT_DATE_TIME, ...prefs });
+  return makeDateTimeFormat(
+    { ...DEFAULT_DATE_TIME, ...prefs },
+    dateLocale(language(), navigator.languages),
+    navigator.language
+  );
 }
 
 /** "y-m-d" as people write it: "YYYY-MM-DD". */
-function patternName(pattern: DateTime["date"]): string {
-  if (pattern === "system") return "System";
+function patternName(pattern: Exclude<DateTime["date"], "system">): string {
   return pattern.toUpperCase().replace("Y", "YYYY").replace("M", "MM").replace("D", "DD");
 }
 
-/** The name of a weekday, 0 being Sunday, in the browser's language. */
+/** The name of a weekday, 0 being Sunday, in the shown language. */
 function weekdayName(day: number): string {
-  return new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(new Date(2026, 0, 4 + day));
+  return new Intl.DateTimeFormat(language(), { weekday: "long" }).format(
+    new Date(2026, 0, 4 + day)
+  );
 }
 
 /** A group of settings: a small heading over a card whose rows are divided by thin lines. */
@@ -181,12 +196,16 @@ function Select<T extends string>(props: {
   );
 }
 
-const SKIP_REASON: Record<string, string> = {
-  "keep-list": "on the keep list",
-  "has-visible-visits": "still in your history",
-  "final-of-other-chain": "a page you visited",
-  "recent-visit": "visited recently"
-};
+function retentionErrorText(error: RetentionError): string {
+  const { ruleDuplicate, ruleError, ruleFormat } = t().settings;
+  return ruleError(error.line, error.kind === "format" ? ruleFormat : ruleDuplicate(error.site));
+}
+
+/** Why a cleanup left an address alone. The log stores the reason as plain text. */
+function keptText(url: string, reason: string): string {
+  const reasons: Record<string, (url: string) => string> = t().settings.logKept;
+  return reasons[reason]?.(url) ?? `${url} (${reason})`;
+}
 
 const shape =
   "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control border px-3 transition-colors duration-150 ease-out";
@@ -196,7 +215,7 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
   return (
     <Show
       when={props.entries.length > 0}
-      fallback={<p class="text-muted">Nothing has been cleaned up yet.</p>}
+      fallback={<p class="text-muted">{t().settings.logEmpty}</p>}
     >
       <ul id="cleanup-log" class="-mx-2 flex flex-col">
         <For each={props.entries}>
@@ -204,7 +223,7 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
             <li class="flex flex-col gap-1 rounded-row px-2 py-2 hover:bg-line">
               <div class="flex items-center gap-3">
                 <span class="font-medium">
-                  {entry.trigger === "retention" ? "Automatic cleanup" : "Page deleted"}
+                  {entry.trigger === "retention" ? t().settings.logAutomatic : t().settings.logPage}
                 </span>
                 <span class="text-xs text-muted">{fmt().whenWithDay(entry.at)}</span>
               </div>
@@ -223,8 +242,7 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
                 {(item) => (
                   <span class="flex items-center gap-2 text-xs wrap-break-word text-muted">
                     <Icon name="pin" size={12} class="shrink-0 text-keep" />
-                    Kept {shortUrl(item.url).host}
-                    {shortUrl(item.url).rest}, {SKIP_REASON[item.reason] ?? item.reason}
+                    {keptText(`${shortUrl(item.url).host}${shortUrl(item.url).rest}`, item.reason)}
                   </span>
                 )}
               </For>
@@ -260,15 +278,15 @@ export function SettingsView(props: {
   };
   const save = async (change: Partial<Settings>): Promise<void> => {
     await updateSettings(change);
-    setStatus(`Saved at ${fmt().time(Date.now())}`);
+    setStatus(t().settings.savedAt(fmt().time(Date.now())));
     props.onSaved();
   };
 
   const runNow = async (): Promise<void> => {
     await save({ retentionRules: rules() });
-    setStatus("Running cleanup");
+    setStatus(t().settings.cleanupRunning);
     const answer: unknown = await chrome.runtime.sendMessage("run-retention");
-    setStatus(answer === "done" ? "Cleanup finished" : "Cleanup failed");
+    setStatus(answer === "done" ? t().settings.cleanupFinished : t().settings.cleanupFailed);
     props.onSaved();
   };
 
@@ -276,23 +294,38 @@ export function SettingsView(props: {
   const dateOptions = createMemo(() =>
     DATE_PATTERNS.map((pattern) => ({
       value: pattern,
-      label: `${patternName(pattern)} (${examples({ date: pattern }).date(sample.getTime())})`
+      label:
+        pattern === "system"
+          ? t().settings.systemIs(examples({}).date(sample.getTime()))
+          : `${patternName(pattern)} (${examples({ date: pattern }).date(sample.getTime())})`
     }))
   );
-  const timeOptions = createMemo(() =>
-    (["system", "24", "12"] as const).map((time) => ({
-      value: time,
-      label: `${time === "system" ? "System" : `${time}-hour`} (${examples({ time }).time(sample.getTime())})`
-    }))
-  );
+  const timeOptions = createMemo(() => {
+    const { hour12, hour24, systemIs } = t().settings;
+    return [
+      {
+        value: "system" as const,
+        label: systemIs(examples({ time: "system" }).time(sample.getTime()))
+      },
+      { value: "24" as const, label: hour24(examples({ time: "24" }).time(sample.getTime())) },
+      { value: "12" as const, label: hour12(examples({ time: "12" }).time(sample.getTime())) }
+    ];
+  });
   const weekOptions = createMemo(() => [
     {
       value: "system" as const,
-      label: `System (${weekdayName(examples({}).weekStart)})`
+      label: t().settings.systemIs(weekdayName(examples({}).weekStart))
     },
-    { value: "monday" as const, label: "Monday" },
-    { value: "sunday" as const, label: "Sunday" },
-    { value: "saturday" as const, label: "Saturday" }
+    { value: "monday" as const, label: weekdayName(1) },
+    { value: "sunday" as const, label: weekdayName(0) },
+    { value: "saturday" as const, label: weekdayName(6) }
+  ]);
+  const languageOptions = createMemo(() => [
+    {
+      value: "system" as const,
+      label: t().settings.systemIs(LANGUAGE_NAMES[resolveLanguage("system", navigator.languages)])
+    },
+    ...LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))
   ]);
   const setDateTime = (change: Partial<DateTime>): Promise<void> =>
     save({ dateTime: { ...props.settings.dateTime, ...change } });
@@ -300,29 +333,21 @@ export function SettingsView(props: {
   return (
     <div class="mx-auto flex w-full max-w-180 flex-col gap-7">
       <div class="flex items-center gap-3 px-1">
-        <h1 class="flex-1 text-xl font-semibold">Settings</h1>
+        <h1 class="flex-1 text-xl font-semibold">{t().settings.title}</h1>
         <span id="status" class="text-sm text-muted" aria-live="polite">
           {status()}
         </span>
       </div>
 
-      <Group title="Deleting">
-        <Row
-          label="Ask before deleting two or more pages"
-          detail="Deleting just one never asks."
-          for="ask-before-deleting"
-        >
+      <Group title={t().settings.deleting}>
+        <Row label={t().settings.ask} detail={t().settings.askDetail} for="ask-before-deleting">
           <Switch
             id="ask-before-deleting"
             checked={props.settings.askBeforeDeleting}
             onChange={(checked) => void save({ askBeforeDeleting: checked })}
           />
         </Row>
-        <Row
-          label="Also delete a page's redirects"
-          detail="When you delete a page, the redirects that led to it go too."
-          for="cascade-enabled"
-        >
+        <Row label={t().settings.cascade} detail={t().settings.cascadeDetail} for="cascade-enabled">
           <Switch
             id="cascade-enabled"
             checked={props.settings.cascadeEnabled}
@@ -331,29 +356,29 @@ export function SettingsView(props: {
         </Row>
       </Group>
 
-      <Group title="Appearance">
-        <Row label="Theme">
+      <Group title={t().settings.appearance}>
+        <Row label={t().settings.theme}>
           <Segmented
             id="theme"
-            label="Theme"
+            label={t().settings.theme}
             options={THEMES}
             value={props.settings.theme}
             onChange={(theme, event) => void changeTheme(theme, event)}
           />
         </Row>
-        <Row label="Density" detail="Compact makes text and spacing smaller everywhere.">
+        <Row label={t().settings.density} detail={t().settings.densityDetail}>
           <Segmented
             id="density"
-            label="Density"
+            label={t().settings.density}
             options={DENSITIES}
             value={props.settings.density}
             onChange={(density) => void save({ density })}
           />
         </Row>
-        <Row label="Action bar" detail="Where search, filters and Delete sit in each list.">
+        <Row label={t().settings.actionBar} detail={t().settings.actionBarDetail}>
           <Segmented
             id="bar-position"
-            label="Action bar"
+            label={t().settings.actionBar}
             options={BAR_POSITIONS}
             value={props.settings.barPosition}
             onChange={(barPosition) => void save({ barPosition })}
@@ -361,14 +386,11 @@ export function SettingsView(props: {
         </Row>
       </Group>
 
-      <Group title="Debug">
-        <Row
-          label="Text weight in dark mode"
-          detail="Lighter offsets light text looking bolder on dark."
-        >
+      <Group title={t().settings.debug}>
+        <Row label={t().settings.darkWeight} detail={t().settings.darkWeightDetail}>
           <Segmented
             id="dark-weight"
-            label="Text weight in dark mode"
+            label={t().settings.darkWeight}
             options={DARK_WEIGHTS}
             value={props.settings.darkWeight}
             onChange={(darkWeight) => void save({ darkWeight })}
@@ -376,10 +398,18 @@ export function SettingsView(props: {
         </Row>
       </Group>
 
-      <Group title="Date and time">
+      <Group title={t().settings.region}>
+        <Row label={t().settings.language} detail={t().settings.languageDetail} for="language">
+          <Select
+            id="language"
+            options={languageOptions()}
+            value={props.settings.language}
+            onChange={(value) => void save({ language: value })}
+          />
+        </Row>
         <Row
-          label="Date format"
-          detail="System follows the browser's language. Day headings keep the weekday."
+          label={t().settings.dateFormat}
+          detail={t().settings.dateFormatDetail}
           for="date-format"
         >
           <Select
@@ -389,7 +419,7 @@ export function SettingsView(props: {
             onChange={(date) => void setDateTime({ date })}
           />
         </Row>
-        <Row label="Time format" for="time-format">
+        <Row label={t().settings.timeFormat} for="time-format">
           <Select
             id="time-format"
             options={timeOptions()}
@@ -397,7 +427,7 @@ export function SettingsView(props: {
             onChange={(time) => void setDateTime({ time })}
           />
         </Row>
-        <Row label="Week starts on" detail="For the calendar." for="week-start">
+        <Row label={t().settings.weekStart} detail={t().settings.weekStartDetail} for="week-start">
           <Select
             id="week-start"
             options={weekOptions()}
@@ -408,20 +438,20 @@ export function SettingsView(props: {
       </Group>
 
       <Group
-        title="Automatic cleanup"
+        title={t().settings.cleanup}
         extra={
           <span
             class="inline-flex text-faint"
-            title="A redirect is deleted only if every visit to it is older than its rule, it is not on the keep list, and your normal history shows no visits to it. Runs every 15 minutes, for redirects recorded since install."
-            aria-label="When a redirect is deleted automatically"
+            title={t().settings.cleanupAbout}
+            aria-label={t().settings.cleanupAboutLabel}
           >
             <Icon name="info" size={16} />
           </span>
         }
       >
         <Row
-          label="Delete redirects after a while"
-          detail="Off by default. Pages you visited are never touched."
+          label={t().settings.cleanupOn}
+          detail={t().settings.cleanupOnDetail}
           for="retention-enabled"
         >
           <Switch
@@ -432,12 +462,9 @@ export function SettingsView(props: {
         </Row>
         <div class="flex flex-col gap-2 py-4">
           <label for="retention-rules" class="font-medium">
-            Cleanup rules
+            {t().settings.cleanupRules}
           </label>
-          <p class="text-muted">
-            One per line: a site or * for every redirect, then a time in m, h or d. The most
-            specific site wins.
-          </p>
+          <p class="text-muted">{t().settings.cleanupRulesDetail}</p>
           <textarea
             id="retention-rules"
             spellcheck={false}
@@ -449,13 +476,7 @@ export function SettingsView(props: {
           />
           <Show when={retention().errors.length > 0}>
             <ul id="retention-errors" class="flex flex-col gap-1 text-danger">
-              <For each={retention().errors}>
-                {(error) => (
-                  <li>
-                    Line {error.line}: {error.message}
-                  </li>
-                )}
-              </For>
+              <For each={retention().errors}>{(error) => <li>{retentionErrorText(error)}</li>}</For>
             </ul>
           </Show>
           <div class="flex gap-2">
@@ -466,7 +487,7 @@ export function SettingsView(props: {
               disabled={retention().errors.length > 0}
               onClick={() => void save({ retentionRules: rules() })}
             >
-              Save cleanup rules
+              {t().settings.saveRules}
             </button>
             <button
               type="button"
@@ -475,15 +496,15 @@ export function SettingsView(props: {
               disabled={retention().errors.length > 0 || !props.settings.retentionEnabled}
               onClick={() => void runNow()}
             >
-              Save and run now
+              {t().settings.saveAndRun}
             </button>
           </div>
         </div>
       </Group>
 
-      <Group title="Recent cleanups">
+      <Group title={t().settings.log}>
         <div class="py-4">
-          <Loading fallback={<p class="text-muted">Loading</p>}>
+          <Loading fallback={<p class="text-muted">{t().common.loading}</p>}>
             <CleanupLog entries={log()} />
           </Loading>
         </div>

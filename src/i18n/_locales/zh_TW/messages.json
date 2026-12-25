@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "檢視並清理瀏覽器隱藏的歷史記錄項目，讓網址列的自動完成保持整潔。"
+  },
+  "actionTitle": {
+    "message": "開啟 Browser Lens 歷史記錄"
+  }
+}

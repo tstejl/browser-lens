@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled, Show } from "solid-js";
+import { t } from "../i18n";
 import { Icon, type IconName } from "./icons";
 
 const button =
@@ -70,14 +71,14 @@ export function ConfirmButton(props: {
           <div class="flex justify-end gap-2">
             <button
               type="button"
-              class={`${button} w-24 border border-border text-fg hover:bg-sel`}
+              class={`${button} min-w-24 border border-border text-fg hover:bg-sel`}
               onClick={close}
             >
-              Cancel
+              {t().common.cancel}
             </button>
             <button
               type="button"
-              class={`${button} confirm w-24 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
+              class={`${button} confirm min-w-24 border border-danger bg-danger font-semibold text-danger-fg active:scale-97`}
               ref={(el) => queueMicrotask(() => el.focus({ preventScroll: true }))}
               onClick={() => {
                 setOpen(false);

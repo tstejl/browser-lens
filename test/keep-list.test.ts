@@ -82,20 +82,21 @@ describe("ruleLine", () => {
   });
 
   test.each([
-    ["site", "   ", "Type something to keep."],
-    ["site", "a b.com", "A site is a name like example.com."],
-    ["site", "a.com/path", "A site is a name like example.com."],
-    ["site", "https://", "A site is a name like example.com."],
-    ["starts-with", "a.test/docs", "Use a full address, starting with https://"],
-    ["exact", "a.test", "Use a full address, starting with https://"]
-  ] as const)("refuses %s %p", (type, input, error) => {
-    expect(ruleLine(type, input)).toEqual({ ok: false, error });
+    ["site", "   ", "empty"],
+    ["site", "a b.com", "site"],
+    ["site", "a.com/path", "site"],
+    ["site", "https://", "site"],
+    ["starts-with", "a.test/docs", "address"],
+    ["exact", "a.test", "address"]
+  ] as const)("refuses %s %p", (type, input, kind) => {
+    expect(ruleLine(type, input)).toEqual({ ok: false, error: { kind } });
   });
 
-  test("refuses a broken pattern with the regex error", () => {
+  test("refuses a broken pattern with the engine's reason, without its preamble", () => {
     const result = ruleLine("pattern", "(");
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("Invalid regular expression");
+    if (result.ok || result.error.kind !== "regex") throw new Error("expected a regex error");
+    expect(result.error.reason.length).toBeGreaterThan(0);
+    expect(result.error.reason).not.toContain("Invalid regular expression");
   });
 });
 

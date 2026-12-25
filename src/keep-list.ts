@@ -106,6 +106,12 @@ export function keepListLines(source: string): KeepListLine[] {
   return lines;
 }
 
+/** Why a value can't be a rule. The view words it in the shown language. */
+export type RuleError =
+  | { readonly kind: "empty" | "site" | "address" }
+  /** `reason` is the browser's own, in English, such as "Unterminated group". */
+  | { readonly kind: "regex"; readonly reason: string };
+
 /**
  * The keep-list line for a new rule, or why the value can't be one. A full address typed as a
  * Site keeps only its host name.
@@ -113,27 +119,34 @@ export function keepListLines(source: string): KeepListLine[] {
 export function ruleLine(
   type: RuleType,
   input: string
-): { readonly ok: true; readonly line: string } | { readonly ok: false; readonly error: string } {
+):
+  { readonly ok: true; readonly line: string } | { readonly ok: false; readonly error: RuleError } {
   const value = input.trim();
-  if (value === "") return { ok: false, error: "Type something to keep." };
+  if (value === "") return { ok: false, error: { kind: "empty" } };
   switch (type) {
     case "site": {
       const host = value.includes("://") ? hostOf(value) : value.toLowerCase().replace(/^\.+/, "");
       if (host === "" || /[\s/]/.test(host)) {
-        return { ok: false, error: "A site is a name like example.com." };
+        return { ok: false, error: { kind: "site" } };
       }
       return { ok: true, line: host };
     }
     case "starts-with":
     case "exact": {
       if (hostOf(value) === "") {
-        return { ok: false, error: "Use a full address, starting with https://" };
+        return { ok: false, error: { kind: "address" } };
       }
       return { ok: true, line: type === "exact" ? `=${value}` : value };
     }
     case "pattern": {
       const broken = parseKeepList(`re:${value}`).errors[0];
-      if (broken !== undefined) return { ok: false, error: broken.message };
+      if (broken !== undefined) {
+        const reason = broken.message.replace(
+          /^Invalid regular expression: (?:\/.*\/\w*: )?/su,
+          ""
+        );
+        return { ok: false, error: { kind: "regex", reason } };
+      }
       return { ok: true, line: `re:${value}` };
     }
   }
