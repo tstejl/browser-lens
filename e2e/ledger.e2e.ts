@@ -242,7 +242,7 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
   // Delete opens a popover that asks first and names the kept page among the selection.
   const popover = history.locator("#delete-confirm");
   expect(await popover.locator("h2").innerText()).toMatch(/^Delete \d+ pages/);
-  expect(await popover.innerText()).toMatch(/kept pages? with trackers/);
+  expect(await popover.innerText()).toMatch(/Includes \d+ kept, with trackers/);
   await history.keyboard.press("Escape");
   await popover.waitFor({ state: "detached" });
   await history.locator("#delete").click();

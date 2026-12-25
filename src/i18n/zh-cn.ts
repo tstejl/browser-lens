@@ -90,11 +90,10 @@ export const zhCN: Messages = {
         ? `要删除 ${String(pages)} 个网页和 ${String(redirects)} 个重定向吗？`
         : `要删除 ${String(pages)} 个网页吗？`,
     deleteHidden: (n) => `要删除 ${String(n)} 个隐藏的条目吗？`,
-    keptPages: (n) => `其中 ${String(n)} 个网页在保留列表中，也会被删除`,
-    keptPagesWithTrackers: (n) =>
-      `其中 ${String(n)} 个网页虽在保留列表中，但带有跟踪器，也会被删除`,
-    onKeepList: (n) => `其中 ${String(n)} 个在保留列表中，也会被删除`,
-    alsoFromHistory: (n) => `其中 ${String(n)} 个也会从普通历史记录中删除`,
+    keptPages: (n) => `包括 ${String(n)} 个保留的网页`,
+    keptPagesWithTrackers: (n) => `包括 ${String(n)} 个带跟踪器的保留网页`,
+    onKeepList: (n) => `包括 ${String(n)} 个保留的条目`,
+    alsoFromHistory: (n) => `包括普通历史记录中的 ${String(n)} 个`,
     final: "此操作无法撤销"
   },
 

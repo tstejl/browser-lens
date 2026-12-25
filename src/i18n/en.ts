@@ -105,12 +105,10 @@ export const en = {
         ? `Delete ${count(pages, "page")} and ${count(redirects, "redirect")}?`
         : `Delete ${count(pages, "page")}?`,
     deleteHidden: (n: number) => `Delete ${count(n, "hidden entry", "hidden entries")}?`,
-    keptPages: (n: number) => `${String(n)} ${n === 1 ? "is a kept page" : "are kept pages"}`,
-    keptPagesWithTrackers: (n: number) =>
-      `${String(n)} ${n === 1 ? "is a kept page" : "are kept pages"} with trackers`,
-    onKeepList: (n: number) => `${String(n)} on your keep list`,
-    alsoFromHistory: (n: number) =>
-      `${String(n)} also ${n === 1 ? "goes" : "go"} from your history`,
+    keptPages: (n: number) => `Includes ${count(n, "kept page", "kept pages")}`,
+    keptPagesWithTrackers: (n: number) => `Includes ${String(n)} kept, with trackers`,
+    onKeepList: (n: number) => `Includes ${count(n, "kept entry", "kept entries")}`,
+    alsoFromHistory: (n: number) => `Includes ${String(n)} from normal history`,
     final: "This can't be undone"
   },
 

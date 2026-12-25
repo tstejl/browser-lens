@@ -102,19 +102,11 @@ export const es: Messages = {
         ? `¿Borrar ${count(pages, "página")} y ${count(redirects, "redirección", "redirecciones")}?`
         : `¿Borrar ${count(pages, "página")}?`,
     deleteHidden: (n) => `¿Borrar ${count(n, "entrada oculta", "entradas ocultas")}?`,
-    keptPages: (n) =>
-      `Incluye ${count(n, "página protegida, que también se borrará", "páginas protegidas, que también se borrarán")}`,
-    keptPagesWithTrackers: (n) =>
-      `Incluye ${count(n, "página protegida con rastreadores, que también se borrará", "páginas protegidas con rastreadores, que también se borrarán")}`,
-    onKeepList: (n) =>
-      `Incluye ${count(n, "entrada protegida, que también se borrará", "entradas protegidas, que también se borrarán")}`,
-    alsoFromHistory: (n) =>
-      count(
-        n,
-        "de ellas también se borrará de tu historial normal",
-        "de ellas también se borrarán de tu historial normal"
-      ),
-    final: "Esta acción no se puede deshacer"
+    keptPages: (n) => `Incluye ${count(n, "página protegida", "páginas protegidas")}`,
+    keptPagesWithTrackers: (n) => `Incluye ${count(n, "protegida", "protegidas")}, con rastreo`,
+    onKeepList: (n) => `Incluye ${count(n, "entrada protegida", "entradas protegidas")}`,
+    alsoFromHistory: (n) => `Incluye ${String(n)} del historial normal`,
+    final: "No se puede deshacer"
   },
 
   done: {

@@ -20,14 +20,14 @@ test("kept pages get a line, and the last line always says it can't be undone", 
     { kind: "final", text: "This can't be undone" }
   ]);
   expect(confirmText(en, { pages: 4, hiddenHops: 0, kept: 1, keptWithTrackers: 1 }).facts).toEqual([
-    { kind: "kept", text: "1 is a kept page with trackers" },
+    { kind: "kept", text: "Includes 1 kept, with trackers" },
     { kind: "final", text: "This can't be undone" }
   ]);
   expect(
     confirmText(en, { pages: 4, hiddenHops: 0, kept: 2, keptWithTrackers: 1 }).facts[0]
   ).toEqual({
     kind: "kept",
-    text: "2 are kept pages"
+    text: "Includes 2 kept pages"
   });
 });
 

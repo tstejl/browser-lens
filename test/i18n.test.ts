@@ -90,20 +90,18 @@ describe("catalogs", () => {
   });
 
   test.each([
-    ["es", /borrará/u],
-    ["ja", /削除されます/u],
-    ["zh-CN", /也会被删除/u],
-    ["zh-TW", /也會一併刪除/u]
-  ] as const)(
-    "%s: a keep-list page about to be deleted is said to be deleted",
-    (language, goes) => {
-      const { keptPages, keptPagesWithTrackers, onKeepList } = CATALOGS[language].confirm;
-      for (const line of [keptPages, keptPagesWithTrackers, onKeepList]) {
-        expect(line(1)).toMatch(goes);
-        expect(line(3)).toMatch(goes);
-      }
+    ["en", /^Includes /u],
+    ["es", /^Incluye /u],
+    ["ja", /を含む$/u],
+    ["zh-CN", /^包括/u],
+    ["zh-TW", /^包括/u]
+  ] as const)("%s: the delete popup counts kept pages in what goes", (language, goes) => {
+    const { keptPages, keptPagesWithTrackers, onKeepList } = CATALOGS[language].confirm;
+    for (const line of [keptPages, keptPagesWithTrackers, onKeepList]) {
+      expect(line(1)).toMatch(goes);
+      expect(line(3)).toMatch(goes);
     }
-  );
+  });
 
   test("English and Spanish have singular forms", () => {
     expect(CATALOGS.en.common.pages(1)).toBe("1 page");
