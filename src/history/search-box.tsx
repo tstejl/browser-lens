@@ -75,12 +75,12 @@ export function SearchButton(props: { open: boolean; onToggle: () => void }): JS
       aria-controls="search-row"
       title={props.open ? "Close search and clear it" : "Search (/ or Ctrl+K)"}
       class={[
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel active:scale-97",
+        "inline-flex h-9 shrink-0 items-center gap-2 rounded-control border px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel active:scale-97",
         props.open ? "border-accent bg-sel" : "border-border bg-surface"
       ]}
       onClick={() => props.onToggle()}
     >
-      <Icon name="search" size={15} />
+      <Icon name="search" size={16} />
       Search
     </button>
   );
@@ -97,13 +97,13 @@ export function SearchRow(props: {
   label: string;
 }): JSX.Element {
   return (
-    <div id="search-row" class="flex items-center gap-2 py-2.5">
+    <div id="search-row" class="flex items-center gap-2 py-2">
       <input
         id="search"
         type="search"
         aria-label={props.label}
         placeholder="Search words, site:example.com or re:pattern"
-        class="h-11 min-w-0 flex-1 rounded-control border border-border bg-bg px-3.5 text-base text-fg outline-none placeholder:text-faint"
+        class="h-11 min-w-0 flex-1 rounded-control border border-border bg-bg px-4 text-base text-fg outline-none placeholder:text-faint"
         value={props.value}
         onInput={(event) => props.onInput(event.currentTarget.value)}
         onKeyDown={(event) => {
@@ -116,10 +116,10 @@ export function SearchRow(props: {
       <button
         type="button"
         id="search-close"
-        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
+        class="inline-flex h-9 shrink-0 items-center gap-2 rounded-control px-2 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
         onClick={() => props.onClose()}
       >
-        <Icon name="x" size={15} />
+        <Icon name="x" size={16} />
         Close
       </button>
     </div>

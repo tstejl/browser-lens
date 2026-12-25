@@ -42,11 +42,11 @@ export function Toaster(): JSX.Element {
           <div
             id="toast"
             role="status"
-            class="toast pointer-events-auto flex items-center gap-2.5 rounded-row bg-fg py-2.5 pr-4 pl-3 text-bg shadow-raised"
+            class="toast pointer-events-auto flex items-center gap-2 rounded-row bg-fg py-2 pr-4 pl-3 text-bg shadow-raised"
             data-open={open() ? "" : undefined}
           >
-            <span class="inline-flex size-5.5 items-center justify-center rounded-full bg-keep">
-              <svg viewBox="0 0 24 24" class="size-3.5" fill="none" aria-hidden="true">
+            <span class="inline-flex size-6 items-center justify-center rounded-full bg-keep">
+              <svg viewBox="0 0 24 24" class="size-4" fill="none" aria-hidden="true">
                 <path class="toast-check" d="m5 12 5 5 9-10" pathLength="1" />
               </svg>
             </span>

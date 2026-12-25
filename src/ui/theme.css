@@ -159,14 +159,15 @@
   --default-border-width: 1.5px;
 
   --radius-*: initial;
-  --radius-chip: 6px;
+  /* Radii, like every length, are multiples of 4 px (see "Grid" in docs/design-system.md). */
+  --radius-chip: 4px;
   --radius-control: 8px;
-  --radius-row: 10px;
-  --radius-panel: 14px;
+  --radius-row: 12px;
+  --radius-panel: 16px;
 
-  /* Chart labels: a step below text-xs. */
+  /* Chart labels: a step below text-xs, on a 12 px line like it. */
   --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1;
+  --text-2xs--line-height: 0.75rem;
 
   --font-weight-*: initial;
   --font-weight-normal: var(--bl-weight-normal);

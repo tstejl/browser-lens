@@ -22,7 +22,7 @@ export function TriCheckbox(props: {
     }
   );
   return (
-    <label class={["inline-flex items-center gap-2.5 font-medium", props.class]}>
+    <label class={["inline-flex items-center gap-2 font-medium", props.class]}>
       <input
         ref={(el) => {
           input = el;

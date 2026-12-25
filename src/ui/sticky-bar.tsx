@@ -22,7 +22,7 @@ export function StickyBar(props: {
   rowOpen?: boolean;
 }): JSX.Element {
   return (
-    <div id="sticky-bar" class="sticky-bar sticky top-0 z-10 -mx-2 -mb-2 px-2 pt-2.5 pb-4.5">
+    <div id="sticky-bar" class="sticky-bar sticky top-0 z-10 -mx-2 -mb-2 px-2 pt-2 pb-4">
       {/* Outside the card, so what shows here never changes the bar's own layout. The side
           columns share the room equally, which keeps the middle one centered. */}
       <div class="bar-below pointer-events-none absolute inset-x-0 top-full flex items-start px-2">
@@ -33,7 +33,7 @@ export function StickyBar(props: {
         </div>
       </div>
       <div class="bar-card rounded-panel border border-border bg-surface shadow-sm">
-        <div class="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 py-1.5 pr-2 pl-3">
+        <div class="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 py-2 pr-2 pl-3">
           {props.children}
         </div>
         <Show when={props.searchRow}>

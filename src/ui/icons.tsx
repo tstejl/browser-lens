@@ -123,7 +123,10 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon(props: { name: IconName; size?: number; class?: string }): JSX.Element {
+/** Icon sizes in px, on the 4 px grid. */
+export type IconSize = 12 | 16 | 20 | 24 | 32;
+
+export function Icon(props: { name: IconName; size?: IconSize; class?: string }): JSX.Element {
   // In rem, so icons follow the density setting with the text beside them.
   const size = (): string => `${String((props.size ?? 16) / 16)}rem`;
   return (

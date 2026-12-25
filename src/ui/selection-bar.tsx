@@ -15,7 +15,7 @@ export interface KindOption {
 }
 
 const button =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control px-3 transition duration-150 ease-out disabled:cursor-default";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 transition duration-150 ease-out disabled:cursor-default";
 
 /** A line in the delete confirmation, with its icon. */
 export interface ConfirmFact {
@@ -42,7 +42,7 @@ export function SelectionSummary(props: {
       <div
         id="selection-summary"
         role="status"
-        class="pop-in flex flex-wrap items-baseline justify-end gap-x-2 rounded-control border border-border bg-raised px-3 py-1.5 text-sm shadow-raised"
+        class="pop-in flex flex-wrap items-baseline justify-end gap-x-2 rounded-control border border-border bg-raised px-3 py-2 text-sm shadow-raised"
       >
         <span class="font-semibold">{props.head}</span>
         <Show when={props.sub}>
@@ -136,7 +136,7 @@ export function SelectionBar(props: {
           props.onClear();
         }}
       >
-        <Icon name="deselect" size={15} />
+        <Icon name="deselect" size={16} />
         Clear
       </button>
       <div class="relative" ref={(el) => (root = el)}>
@@ -160,12 +160,12 @@ export function SelectionBar(props: {
             when={phase() === "busy"}
             fallback={
               <>
-                <Icon name="trash" size={15} />
+                <Icon name="trash" size={16} />
                 Delete
               </>
             }
           >
-            <span class="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
             Deleting
           </Show>
         </button>
@@ -179,11 +179,11 @@ export function SelectionBar(props: {
             <h2 id="delete-confirm-title" class="text-base leading-snug font-semibold">
               {props.confirmTitle}
             </h2>
-            <ul class="mt-2.5 mb-4 flex flex-col gap-1.5 text-sm">
+            <ul class="mt-2 mb-4 flex flex-col gap-2 text-sm">
               <For each={props.confirmFacts}>
                 {(fact) => (
                   <li class="flex items-center gap-2">
-                    <Icon name={fact.icon} size={15} class={fact.tone} />
+                    <Icon name={fact.icon} size={16} class={fact.tone} />
                     {fact.text}
                   </li>
                 )}
@@ -254,7 +254,7 @@ export function KindMenu(props: {
       document.removeEventListener("pointerdown", onPointer);
     };
   });
-  const row = "flex h-9 items-center gap-2.5 rounded-chip px-2.5";
+  const row = "flex h-9 items-center gap-2 rounded-chip px-2";
   return (
     <div class="kind-menu relative" ref={(el) => (menu = el)}>
       <button
@@ -273,7 +273,7 @@ export function KindMenu(props: {
           role="group"
           aria-label={props.label}
           class={[
-            "pop-in absolute left-0 z-20 w-72 rounded-control border border-border bg-raised p-1.5 shadow-raised",
+            "pop-in absolute left-0 z-20 w-72 rounded-control border border-border bg-raised p-2 shadow-raised",
             upward() ? "bottom-9" : "top-9"
           ]}
         >
@@ -284,11 +284,11 @@ export function KindMenu(props: {
               state={props.all.state}
               onChange={props.onAll}
             />
-            <Icon name="layers" size={15} class="text-faint" />
+            <Icon name="layers" size={16} class="text-faint" />
             <span class="flex-1 font-medium">All pages</span>
             <span class="text-xs text-muted tabular-nums">{props.all.count}</span>
           </label>
-          <div class="mx-2.5 my-1.5 h-px bg-border" />
+          <div class="mx-2 my-2 h-px bg-border" />
           <For each={props.kinds}>
             {(kind) => (
               <label class={[row, kind.count === 0 ? "kind-empty text-faint" : "hover:bg-sel"]}>
@@ -299,14 +299,11 @@ export function KindMenu(props: {
                   state={kind.state}
                   onChange={() => props.onKind(kind.id)}
                 />
-                <Show
-                  when={kind.icon}
-                  fallback={<span class="w-3.75 shrink-0" aria-hidden="true" />}
-                >
+                <Show when={kind.icon} fallback={<span class="w-4 shrink-0" aria-hidden="true" />}>
                   {(icon) => (
                     <Icon
                       name={icon()}
-                      size={15}
+                      size={16}
                       class={kind.count === 0 ? "text-faint" : kind.tone}
                     />
                   )}

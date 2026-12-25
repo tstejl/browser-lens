@@ -43,7 +43,7 @@ function initial(title: string): string {
   return (title.replace(/^www\./u, "")[0] ?? "?").toUpperCase();
 }
 
-const rowClass = "flex min-w-0 flex-1 items-center gap-3 rounded-row py-2.5 pr-3 text-left";
+const rowClass = "flex min-w-0 flex-1 items-center gap-3 rounded-row py-2 pr-3 text-left";
 
 /** Pages listed under an opened group row. */
 const PAGES_SHOWN = 10;
@@ -91,7 +91,7 @@ function GroupPages(props: {
         {props.entries.length > PAGES_SHOWN
           ? `Open all ${String(props.entries.length)} pages in History`
           : "Open in History"}
-        <Icon name="right" size={14} />
+        <Icon name="right" size={16} />
       </button>
     </div>
   );
@@ -215,7 +215,7 @@ export function GroupView(props: {
           <Show when={props.about}>
             {(about) => (
               <span title={about()} aria-label={about()} class="inline-flex text-faint">
-                <Icon name="info" size={15} />
+                <Icon name="info" size={16} />
               </span>
             )}
           </Show>
@@ -260,7 +260,7 @@ export function GroupView(props: {
                     <span>{plural(group.entries.length, "page")}</span>
                     <Show when={group.hiddenHops > 0}>
                       <span class="inline-flex items-center gap-1">
-                        <Icon name="hop" size={14} class="text-hop" />
+                        <Icon name="hop" size={16} class="text-hop" />
                         {plural(group.hiddenHops, "redirect")}
                       </span>
                     </Show>
@@ -318,7 +318,7 @@ export function GroupView(props: {
         <Show when={visible().length > limit()}>
           <button
             type="button"
-            class="self-center rounded-control border border-border px-3 py-1.5 hover:bg-sel"
+            class="self-center rounded-control border border-border px-3 py-2 hover:bg-sel"
             onClick={() => setLimit((value) => value + ROWS_PER_BATCH)}
           >
             Show more

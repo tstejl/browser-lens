@@ -64,15 +64,15 @@ export function FilterButton<T extends string>(props: {
       aria-controls="filter-row"
       title={props.open ? "Close filters and clear them" : "Filter by type and age"}
       class={[
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel active:scale-97",
+        "inline-flex h-9 shrink-0 items-center gap-2 rounded-control border px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel active:scale-97",
         props.open || count() > 0 ? "border-accent bg-sel" : "border-border bg-surface"
       ]}
       onClick={() => props.onToggle()}
     >
-      <Icon name="filter" size={15} />
+      <Icon name="filter" size={16} />
       Filter
       <Show when={count() > 0}>
-        <span class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold text-accent-fg">
+        <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold text-accent-fg">
           {count()}
         </span>
       </Show>
@@ -81,7 +81,7 @@ export function FilterButton<T extends string>(props: {
 }
 
 const toggle =
-  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-sm transition-colors duration-150 ease-out";
+  "inline-flex h-8 shrink-0 items-center gap-2 rounded-control border px-2 text-sm transition-colors duration-150 ease-out";
 
 /**
  * One row of filters under the sticky bar: Type (several may be on) and Older than (one choice:
@@ -104,14 +104,14 @@ export function FilterRow<T extends string>(props: {
     props.filters.age.kind === "months" && props.filters.age.months === months;
   const day = (): string => (props.filters.age.kind === "before" ? props.filters.age.day : "");
   return (
-    <div id="filter-row" class="flex flex-wrap items-center gap-x-2.5 gap-y-2 py-2 text-sm">
+    <div id="filter-row" class="flex flex-wrap items-center gap-x-2 gap-y-2 py-2 text-sm">
       {/* Each label stays on the same line as its control: the row wraps between the two
           groups, never inside one. */}
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <span class="font-semibold text-muted" id="filter-type-label">
           Type
         </span>
-        <div class="flex gap-1.5" role="group" aria-labelledby="filter-type-label">
+        <div class="flex gap-2" role="group" aria-labelledby="filter-type-label">
           <For each={props.types}>
             {(type) => {
               const on = (): boolean => props.filters.types.has(type.id);
@@ -128,7 +128,7 @@ export function FilterRow<T extends string>(props: {
                   ]}
                   onClick={() => flip(type.id)}
                 >
-                  <Icon name={type.icon} size={14} class={type.tone} />
+                  <Icon name={type.icon} size={16} class={type.tone} />
                   {type.label}
                 </button>
               );
@@ -138,7 +138,7 @@ export function FilterRow<T extends string>(props: {
       </div>
       {/* Only when both groups share one line. */}
       <span class="mx-1 hidden h-6 w-px bg-border xl:block" aria-hidden="true" />
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <span class="font-semibold text-muted" id="filter-age-label">
           Older than
         </span>
@@ -155,7 +155,7 @@ export function FilterRow<T extends string>(props: {
                 id={`filter-age-${String(months)}`}
                 aria-checked={isAge(months) ? "true" : "false"}
                 class={[
-                  "h-8 px-2.5 whitespace-nowrap transition-colors duration-150 ease-out",
+                  "h-8 px-2 whitespace-nowrap transition-colors duration-150 ease-out",
                   index() > 0 ? "border-l border-border" : "",
                   isAge(months)
                     ? "bg-sel font-medium text-fg"
@@ -194,7 +194,7 @@ export function FilterRow<T extends string>(props: {
           class="ml-auto inline-flex h-8 items-center gap-1 rounded-control px-2 text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
           onClick={() => props.onChange({ types: new Set<T>(), age: ANY_AGE })}
         >
-          <Icon name="x" size={13} />
+          <Icon name="x" size={12} />
           Reset
         </button>
       </Show>

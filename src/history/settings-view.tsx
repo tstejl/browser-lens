@@ -75,7 +75,7 @@ function Segmented<T extends string>(props: {
             ]}
             onClick={(event) => props.onChange(item.value, event)}
           >
-            <Show when={item.icon}>{(icon) => <Icon name={icon()} size={14} />}</Show>
+            <Show when={item.icon}>{(icon) => <Icon name={icon()} size={16} />}</Show>
             {item.label}
           </button>
         )}
@@ -103,7 +103,7 @@ function weekdayName(day: number): string {
 /** A group of settings: a small heading over a card whose rows are divided by thin lines. */
 function Group(props: { title: string; children: JSX.Element; extra?: JSX.Element }): JSX.Element {
   return (
-    <section class="flex flex-col gap-1.5">
+    <section class="flex flex-col gap-2">
       <div class="flex items-center gap-2 px-1">
         <h2 class="text-sm font-semibold text-faint">{props.title}</h2>
         {props.extra}
@@ -123,7 +123,7 @@ function Row(props: {
   children: JSX.Element;
 }): JSX.Element {
   return (
-    <div class="flex flex-wrap items-center gap-x-8 gap-y-2 py-3.5">
+    <div class="flex flex-wrap items-center gap-x-8 gap-y-2 py-4">
       <div class="min-w-0 flex-1 basis-60">
         <label for={props.for} class="block font-medium">
           {props.label}
@@ -163,7 +163,7 @@ function Select<T extends string>(props: {
   return (
     <select
       id={props.id}
-      class="h-9 w-64 rounded-control border border-border bg-surface px-2.5 text-fg outline-none focus:border-accent"
+      class="h-9 w-64 rounded-control border border-border bg-surface px-2 text-fg outline-none focus:border-accent"
       value={props.value}
       onChange={(event) => {
         const picked = props.options.find((item) => item.value === event.currentTarget.value);
@@ -189,7 +189,7 @@ const SKIP_REASON: Record<string, string> = {
 };
 
 const shape =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border px-3 transition-colors duration-150 ease-out";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control border px-3 transition-colors duration-150 ease-out";
 const button = `${shape} border-border enabled:hover:bg-sel disabled:cursor-default disabled:opacity-40`;
 
 function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element {
@@ -213,16 +213,16 @@ function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element
               </For>
               <For each={entry.deletedHops}>
                 {(url) => (
-                  <span class="flex items-center gap-1.5 text-xs">
-                    <Icon name="hop" size={13} class="shrink-0 text-hop" />
+                  <span class="flex items-center gap-2 text-xs">
+                    <Icon name="hop" size={12} class="shrink-0 text-hop" />
                     <UrlText class="min-w-0" text={url} />
                   </span>
                 )}
               </For>
               <For each={entry.skipped}>
                 {(item) => (
-                  <span class="flex items-center gap-1.5 text-xs wrap-break-word text-muted">
-                    <Icon name="pin" size={13} class="shrink-0 text-keep" />
+                  <span class="flex items-center gap-2 text-xs wrap-break-word text-muted">
+                    <Icon name="pin" size={12} class="shrink-0 text-keep" />
                     Kept {shortUrl(item.url).host}
                     {shortUrl(item.url).rest}, {SKIP_REASON[item.reason] ?? item.reason}
                   </span>
@@ -415,7 +415,7 @@ export function SettingsView(props: {
             title="A redirect is deleted only if every visit to it is older than its rule, it is not on the keep list, and your normal history shows no visits to it. Runs every 15 minutes, for redirects recorded since install."
             aria-label="When a redirect is deleted automatically"
           >
-            <Icon name="info" size={15} />
+            <Icon name="info" size={16} />
           </span>
         }
       >
@@ -430,7 +430,7 @@ export function SettingsView(props: {
             onChange={(checked) => void save({ retentionEnabled: checked })}
           />
         </Row>
-        <div class="flex flex-col gap-2 py-3.5">
+        <div class="flex flex-col gap-2 py-4">
           <label for="retention-rules" class="font-medium">
             Cleanup rules
           </label>
@@ -448,7 +448,7 @@ export function SettingsView(props: {
             onInput={(event) => setRules(event.currentTarget.value)}
           />
           <Show when={retention().errors.length > 0}>
-            <ul id="retention-errors" class="flex flex-col gap-0.5 text-danger">
+            <ul id="retention-errors" class="flex flex-col gap-1 text-danger">
               <For each={retention().errors}>
                 {(error) => (
                   <li>
@@ -482,7 +482,7 @@ export function SettingsView(props: {
       </Group>
 
       <Group title="Recent cleanups">
-        <div class="py-3.5">
+        <div class="py-4">
           <Loading fallback={<p class="text-muted">Loading</p>}>
             <CleanupLog entries={log()} />
           </Loading>

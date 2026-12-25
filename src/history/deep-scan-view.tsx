@@ -123,7 +123,7 @@ const TAGS: Record<TagId, { label: string; icon: IconName; tone: string; about: 
 const TAG_ORDER: readonly TagId[] = ["hop", "keyword", "embedded", "trackers", "visible", "kept"];
 
 const tag =
-  "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-1.5 whitespace-nowrap text-muted";
+  "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-2 whitespace-nowrap text-muted";
 
 function entryTags(entry: HiddenEntry, protection: Protection): TagId[] {
   const tags = new Set<TagId>();
@@ -153,7 +153,7 @@ function TagLegend(): JSX.Element {
         id="tag-legend"
         aria-expanded={open() ? "true" : "false"}
         class={[
-          "inline-flex h-7 items-center gap-1.5 rounded-control px-2 text-sm text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg",
+          "inline-flex h-7 items-center gap-2 rounded-control px-2 text-sm text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg",
           open() ? "bg-sel text-fg" : ""
         ]}
         onClick={() => setOpen((value) => !value)}
@@ -161,18 +161,18 @@ function TagLegend(): JSX.Element {
           if (event.key === "Escape") setOpen(false);
         }}
       >
-        <Icon name="info" size={15} />
+        <Icon name="info" size={16} />
         Tags
       </button>
       <Show when={open()}>
-        <div class="pop-in absolute top-9 right-0 z-30 flex w-110 flex-col gap-2.5 rounded-row border border-border bg-raised p-4 shadow-raised">
+        <div class="pop-in absolute top-9 right-0 z-30 flex w-110 flex-col gap-2 rounded-row border border-border bg-raised p-4 shadow-raised">
           <h2 class="text-sm font-semibold">What the tags mean</h2>
           <For each={TAG_ORDER}>
             {(id) => (
               <div class="flex items-start gap-3 text-sm">
                 <span class="w-32 shrink-0">
                   <span class={`${tag} text-xs`}>
-                    <Icon name={TAGS[id].icon} size={13} class={TAGS[id].tone} />
+                    <Icon name={TAGS[id].icon} size={12} class={TAGS[id].tone} />
                     {TAGS[id].label}
                   </span>
                 </span>
@@ -202,7 +202,7 @@ function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckS
 }
 
 const plainButton =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel";
 
 /** Where each browser keeps its History file, for the help under the file picker. */
 function WhereIsTheFile(): JSX.Element {
@@ -212,12 +212,12 @@ function WhereIsTheFile(): JSX.Element {
       <button
         type="button"
         aria-expanded={open() ? "true" : "false"}
-        class="where-file inline-flex items-center gap-1.5 text-muted hover:text-fg"
+        class="where-file inline-flex items-center gap-2 text-muted hover:text-fg"
         onClick={() => setOpen((value) => !value)}
       >
         <Icon
           name="right"
-          size={14}
+          size={16}
           class={`transition-transform duration-150 ease-out ${open() ? "rotate-90" : ""}`}
         />
         Where is the History file?
@@ -227,7 +227,7 @@ function WhereIsTheFile(): JSX.Element {
           Paste the path into the file picker's name box. If the browser won't let it be read while
           it runs, copy the file somewhere else and choose the copy.
         </p>
-        <ul class="mt-3 flex flex-col gap-1.5 text-xs">
+        <ul class="mt-3 flex flex-col gap-2 text-xs">
           <For each={PROFILE_PATHS}>
             {(entry) => (
               <li class="flex gap-4">
@@ -450,7 +450,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
             title="The browser keeps redirects and embedded pages out of its history list. This page finds them in a copy of the History file; deleting still goes through the browser."
             aria-label="About hidden entries"
           >
-            <Icon name="info" size={15} />
+            <Icon name="info" size={16} />
           </span>
         </div>
         <div id="scan-file" class="flex items-center gap-3">
@@ -488,9 +488,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
         <Expand open={dragging()}>
           <div
             id="drop-zone"
-            class="flex h-48 flex-col items-center justify-center gap-2.5 rounded-row border-2 border-dashed border-accent bg-accent-soft text-accent"
+            class="flex h-48 flex-col items-center justify-center gap-2 rounded-row border-2 border-dashed border-accent bg-accent-soft text-accent"
           >
-            <Icon name="upload" size={30} />
+            <Icon name="upload" size={32} />
             <div class="text-base font-semibold">Drop your History file</div>
             <div class="text-muted">Anywhere on this page works</div>
           </div>
@@ -618,7 +618,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           <UrlLine url={entry.url} primary />
                           <Show when={entry.ledTo[0]}>
                             {(first) => (
-                              <div class="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted">
+                              <div class="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted">
                                 <span class="shrink-0">Led to</span>
                                 <span class="min-w-0 flex-1">
                                   <UrlLine url={first()} />
@@ -631,11 +631,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
                               </div>
                             )}
                           </Show>
-                          <div class="tags mt-1 flex flex-wrap gap-1.5 text-xs">
+                          <div class="tags mt-1 flex flex-wrap gap-2 text-xs">
                             <For each={entryTags(entry, protection())}>
                               {(item) => (
                                 <span class={tag} title={TAGS[item].about}>
-                                  <Icon name={TAGS[item].icon} size={13} class={TAGS[item].tone} />
+                                  <Icon name={TAGS[item].icon} size={12} class={TAGS[item].tone} />
                                   {TAGS[item].label}
                                 </span>
                               )}

@@ -24,12 +24,23 @@ The default Tailwind colors, shadows, radii and fonts are removed, so `bg-red-50
 
 Other scales:
 
-- Radius: `rounded-chip` 6px, `rounded-control` 8px, `rounded-row` 10px, `rounded-panel` 14px.
+- Radius: `rounded-chip` 4px, `rounded-control` 8px, `rounded-row` 12px, `rounded-panel` 16px.
 - Shadow: `shadow-sm` for sticky bars, `shadow-raised` for menus.
 - Font: Inter (bundled, variable weight) via `font-sans`. Weights come from
   `--bl-weight-normal/medium/semibold` (400/500/600). Dark mode thins them to 370/470/570,
   because light text on a dark background looks heavier; a debug setting turns that off.
-- Spacing: Tailwind's 4px scale.
+- Grid: every length sits on a 4 px grid, and larger steps prefer multiples of 8.
+  - Spacing, sizes and positions use whole Tailwind steps (`gap-2` is 8 px, `h-9` is 36 px);
+    half steps such as `gap-1.5` or `px-2.5` are not allowed.
+  - In CSS, padding, margin, gap, sizes and offsets in rem or px are multiples of 0.25rem or
+    4px.
+  - Radii are 4, 8, 12 and 16 px. Icons are 12, 16, 20, 24 or 32 px (the `IconSize` type).
+  - Text sizes follow the type scale, and every line height is a multiple of 4 px (`text-2xs`
+    is 11 px on a 12 px line).
+  - The 1.5 px borders, focus outlines and motion offsets are exempt.
+  - `scripts/design-lint.ts` (rule `off-grid`) enforces the class and CSS parts.
+  - The grid is exact at Normal density. Compact scales the root size, so the whole grid scales
+    with it.
 - Motion: `--bl-duration-fast` 120ms, `--bl-duration-base` 180ms, `--bl-duration-slow` 220ms,
   `--bl-ease` (ease-out). All durations become 0 when the system asks for reduced motion.
   `--bl-duration-reveal` (400ms) is only for the theme switch, whose new theme spreads in a

@@ -99,7 +99,7 @@ function scrollToId(id: string): void {
 
 /** A small labeled tag on a row: hidden hops, trackers, Kept. */
 const tag =
-  "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-1.5 whitespace-nowrap";
+  "inline-flex h-5 items-center gap-1 rounded-chip border border-border px-2 whitespace-nowrap";
 
 const iconButton =
   "inline-flex size-9 items-center justify-center rounded-control border border-border bg-surface text-faint transition-colors duration-150 ease-out hover:bg-sel disabled:cursor-default disabled:opacity-40";
@@ -135,7 +135,7 @@ function Row(props: {
           checked={props.selected}
           onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
         />
-        <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
+        <span class="mt-1 inline-flex size-5 shrink-0 items-center justify-center rounded-chip bg-line text-xs font-semibold text-muted uppercase">
           {(url().host.replace(/^www\./u, "")[0] ?? "?").toUpperCase()}
         </span>
         {/* The title and the address, each cut to one line, then the page's tags if it has any. */}
@@ -154,7 +154,7 @@ function Row(props: {
           </div>
           <UrlLine url={props.entry.url} />
           <Show when={props.hops.length > 0 || trackers().length > 0 || props.kept}>
-            <div class="tags mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+            <div class="tags mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
               <Show when={props.hops.length > 0}>
                 <button
                   type="button"
@@ -162,7 +162,7 @@ function Row(props: {
                   aria-expanded={open() ? "true" : "false"}
                   onClick={() => setOpen((value) => !value)}
                 >
-                  <Icon name="hop" size={13} class="text-hop" />
+                  <Icon name="hop" size={12} class="text-hop" />
                   {plural(props.hops.length, "redirect")}
                 </button>
               </Show>
@@ -171,7 +171,7 @@ function Row(props: {
               </Show>
               <Show when={props.kept}>
                 <span class={[tag, "kept-mark"]}>
-                  <Icon name="pin" size={13} class="text-keep" />
+                  <Icon name="pin" size={12} class="text-keep" />
                   Kept
                 </span>
               </Show>
@@ -200,23 +200,23 @@ function Row(props: {
         >
           <button
             type="button"
-            class="same-site inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-fg hover:bg-sel"
+            class="same-site inline-flex h-7 items-center gap-2 rounded-control border border-border bg-raised px-2 font-medium whitespace-nowrap text-fg hover:bg-sel"
             onClick={() =>
               props.onSameSite(
                 (URL.parse(props.entry.url)?.hostname ?? url().host).replace(/^www\./u, "")
               )
             }
           >
-            <Icon name="globe" size={14} class="text-muted" />
+            <Icon name="globe" size={16} class="text-muted" />
             Same site
           </button>
           <button
             type="button"
-            class="row-delete inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-raised px-2.5 font-medium whitespace-nowrap text-danger hover:bg-sel"
+            class="row-delete inline-flex h-7 items-center gap-2 rounded-control border border-border bg-raised px-2 font-medium whitespace-nowrap text-danger hover:bg-sel"
             aria-label={`Delete ${name()}`}
             onClick={() => props.onDelete(props.entry.url)}
           >
-            <Icon name="trash" size={14} />
+            <Icon name="trash" size={16} />
             Delete
           </button>
         </div>
@@ -580,10 +580,10 @@ export function HistoryView(props: {
             <button
               type="button"
               id="new-pages"
-              class="pop-in mt-1 inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-raised px-3 text-sm text-fg shadow-raised transition duration-150 ease-out hover:bg-sel active:scale-97"
+              class="pop-in mt-1 inline-flex h-8 items-center gap-2 rounded-control border border-border bg-raised px-3 text-sm text-fg shadow-raised transition duration-150 ease-out hover:bg-sel active:scale-97"
               onClick={() => props.onShowNew()}
             >
-              <Icon name="refresh" size={14} class="text-muted" />
+              <Icon name="refresh" size={16} class="text-muted" />
               {plural(props.newPages, "new page")}
             </button>
           ) : undefined
@@ -658,7 +658,7 @@ export function HistoryView(props: {
                 aria-haspopup="dialog"
                 aria-expanded={calendarOpen() ? "true" : "false"}
                 class={[
-                  "flex w-52 shrink-0 flex-col items-center rounded-control px-2 py-0.5 leading-tight transition-colors duration-150 ease-out hover:bg-sel",
+                  "flex w-52 shrink-0 flex-col items-center rounded-control px-2 py-1 leading-tight transition-colors duration-150 ease-out hover:bg-sel",
                   calendarOpen() ? "bg-sel" : ""
                 ]}
                 onClick={() => setCalendarOpen((value) => !value)}
@@ -668,7 +668,7 @@ export function HistoryView(props: {
                   {fmt().day(keyToDate(current()))}
                   <Icon
                     name="down"
-                    size={13}
+                    size={12}
                     class={`text-faint transition-transform duration-150 ease-out ${calendarOpen() ? "rotate-180" : ""}`}
                   />
                 </span>
@@ -777,7 +777,7 @@ export function HistoryView(props: {
                         data-fold
                         class="rounded-panel border border-border bg-surface p-2"
                       >
-                        <div class="flex items-center gap-3 px-3 pt-1.5 pb-2">
+                        <div class="flex items-center gap-3 px-3 pt-2 pb-2">
                           <TriCheckbox
                             label={fmt().hour(hour().hour)}
                             class="select-hour tabular-nums"
