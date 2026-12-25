@@ -73,7 +73,7 @@ export function Calendar(props: {
           aria-label="Previous month"
           onClick={() => step(-1)}
         >
-          <Icon name="left" size={15} />
+          <Icon name="left" size={16} />
         </button>
         <span id="calendar-month" class="font-semibold">
           {fmt().month(new Date(month().year, month().month, 1))}
@@ -85,10 +85,10 @@ export function Calendar(props: {
           disabled={atToday()}
           onClick={() => step(1)}
         >
-          <Icon name="right" size={15} />
+          <Icon name="right" size={16} />
         </button>
       </div>
-      <div class="grid grid-cols-7 gap-0.5 text-center">
+      <div class="grid grid-cols-7 gap-1 text-center">
         <For each={heads()}>{(head) => <span class="py-1 text-xs text-faint">{head}</span>}</For>
         <For each={cells()}>
           {(cell) => {

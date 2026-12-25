@@ -271,9 +271,9 @@ export function HistoryApp(): JSX.Element {
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
       <Toaster />
       <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 py-5">
-        <div class="mb-5 flex items-center gap-3 pr-0.5 pl-2 font-semibold">
+        <div class="mb-5 flex items-center gap-3 pr-1 pl-2 font-semibold">
           <span class="inline-flex size-7 items-center justify-center rounded-control bg-fg text-bg">
-            <Icon name="search" size={15} />
+            <Icon name="search" size={16} />
           </span>
           Browser Lens
           {/* Shows what a click gives: a moon in light mode, a sun in dark mode. */}
@@ -290,9 +290,7 @@ export function HistoryApp(): JSX.Element {
             </button>
           </Loading>
         </div>
-        <div class="px-3 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
-          Browse
-        </div>
+        <div class="px-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">Browse</div>
         <nav class="flex flex-col gap-1" aria-label="Views">
           <For each={BROWSE}>
             {(item) => (
@@ -309,7 +307,7 @@ export function HistoryApp(): JSX.Element {
             )}
           </For>
         </nav>
-        <div class="px-3 pt-5 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+        <div class="px-3 pt-5 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
           Rules
         </div>
         <NavButton

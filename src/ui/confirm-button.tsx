@@ -3,7 +3,7 @@ import { createSignal, onSettled, Show } from "solid-js";
 import { Icon, type IconName } from "./icons";
 
 const button =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 text-sm transition duration-150 ease-out";
+  "inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-sm transition duration-150 ease-out";
 
 /**
  * A button that asks first, in the same popover as Delete in the selection bar: it opens under
@@ -56,7 +56,7 @@ export function ConfirmButton(props: {
         ]}
         onClick={() => (open() ? close() : setOpen(true))}
       >
-        <Icon name={props.icon} size={14} class={open() ? "" : "text-muted"} />
+        <Icon name={props.icon} size={16} class={open() ? "" : "text-muted"} />
         {props.label}
       </button>
       <Show when={open()}>
@@ -66,7 +66,7 @@ export function ConfirmButton(props: {
           class="confirm-popover pop-in absolute top-10 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
         >
           <h2 class="text-base leading-snug font-semibold">{props.title}</h2>
-          <p class="mt-1.5 mb-4 text-sm text-muted">{props.detail}</p>
+          <p class="mt-2 mb-4 text-sm text-muted">{props.detail}</p>
           <div class="flex justify-end gap-2">
             <button
               type="button"
@@ -84,7 +84,7 @@ export function ConfirmButton(props: {
                 props.onConfirm();
               }}
             >
-              <Icon name={props.icon} size={14} />
+              <Icon name={props.icon} size={16} />
               {props.label}
             </button>
           </div>

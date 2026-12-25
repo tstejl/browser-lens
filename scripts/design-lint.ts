@@ -6,6 +6,9 @@
  *    Use a token: var(--bl-muted) in CSS, or a Tailwind class such as text-muted.
  *  - arbitrary-value: no Tailwind arbitrary values like p-[13px] or text-[#333]. Use the scale.
  *  - separator: no middle dots or bullets joining facts in UI text. Use layout instead.
+ *  - off-grid: spacing, sizes and positions sit on the 4 px grid. In classes that means whole
+ *    Tailwind steps (gap-2, not gap-1.5); in CSS, padding, margin, gap, sizes and offsets in rem
+ *    or px must be multiples of 0.25rem or 4px. Borders, outlines and motion offsets are exempt.
  *
  * Files written before the design system are listed in LEGACY with the rule they still break, and
  * are skipped for that rule only. The list may only shrink: an entry whose file no longer breaks
@@ -21,7 +24,7 @@ const ROOT = path.join(import.meta.dirname, "..");
 const TOKEN_FILE = "src/ui/theme.css";
 const LEGACY = new Set<string>([]);
 
-type Rule = "raw-color" | "arbitrary-value" | "separator";
+type Rule = "raw-color" | "arbitrary-value" | "separator" | "off-grid";
 interface Finding {
   file: string;
   line: number;
@@ -37,6 +40,24 @@ const CSS_HEX = new RegExp(HEX, "iu");
 const CODE_HEX = new RegExp(String.raw`(?:["'\x60]|:\s*)${HEX}`, "iu");
 const ARBITRARY_VALUE = /(?:^|[\s"'`])!?[a-z][\w:-]*-\[[^\]\s]+\]/u;
 const SEPARATOR = /[·•∙⋅]/u;
+// A spacing, size or position class with a half step, such as gap-1.5 or px-2.5.
+const OFF_GRID_CLASS =
+  /(?:^|[\s"'`:])-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy]|(?:min-|max-)?[wh]|size|top|bottom|left|right|start|end|inset(?:-[xy])?|basis|scroll-[mp][tblr]|indent)-\d+\.\d+(?![\w.])/u;
+// CSS properties whose lengths must sit on the grid.
+const GRID_PROPERTY =
+  /^\s*(?:padding|margin|gap|row-gap|column-gap|width|height|min-width|min-height|max-width|max-height|top|right|bottom|left|inset)(?:-[a-z-]+)?\s*:(.*)$/u;
+const LENGTH = /(-?\d*\.?\d+)(rem|px)\b/gu;
+
+/** Whether a CSS declaration line puts a grid property off the 4 px grid. */
+export function offGridDeclaration(declaration: string): boolean {
+  const match = GRID_PROPERTY.exec(declaration);
+  if (match === null) return false;
+  for (const [, number, unit] of (match[1] ?? "").matchAll(LENGTH)) {
+    const px = Number(number) * (unit === "rem" ? 16 : 1);
+    if (px % 4 !== 0) return true;
+  }
+  return false;
+}
 
 export function lintFile(file: string, source: string): Finding[] {
   const findings: Finding[] = [];
@@ -62,6 +83,9 @@ export function lintFile(file: string, source: string): Finding[] {
     if (!isToken && (hex || COLOR_FUNCTION.test(line))) at("raw-color");
     if (!isCss && ARBITRARY_VALUE.test(line)) at("arbitrary-value");
     if (SEPARATOR.test(line)) at("separator");
+    if (isCss ? !isToken && offGridDeclaration(declarations) : OFF_GRID_CLASS.test(line)) {
+      at("off-grid");
+    }
   }
   return findings;
 }

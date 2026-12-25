@@ -88,7 +88,7 @@ function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 const button =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 transition duration-150 ease-out";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control px-3 transition duration-150 ease-out";
 const quiet = `${button} h-8 border border-border text-sm hover:bg-sel`;
 
 function keeps(entries: readonly HistoryEntry[], line: string): HistoryEntry[] {
@@ -213,23 +213,23 @@ function RuleEditor(props: {
       </div>
       <Show when={current()}>
         {(item) => (
-          <div id="rule-example" class="flex flex-col gap-2.5 rounded-control bg-line px-3.5 py-3">
+          <div id="rule-example" class="flex flex-col gap-2 rounded-control bg-line px-4 py-3">
             <p class="text-muted">{item().explains}</p>
-            <div class="flex flex-col gap-1.5 font-mono text-sm">
+            <div class="flex flex-col gap-2 font-mono text-sm">
               <span class="flex items-start gap-3 border-b border-border pb-2 text-fg">
                 <span class="w-18 shrink-0 font-sans text-faint">Rule</span>
                 <UrlText text={item().rule} />
               </span>
               <span class="flex items-start gap-3 text-fg">
-                <span class="inline-flex w-18 shrink-0 items-center gap-1.5 font-sans text-keep">
-                  <Icon name="check" size={14} class="shrink-0" />
+                <span class="inline-flex w-18 shrink-0 items-center gap-2 font-sans text-keep">
+                  <Icon name="check" size={16} class="shrink-0" />
                   Keeps
                 </span>
                 <UrlText text={item().keeps} />
               </span>
               <span class="flex items-start gap-3 text-muted">
-                <span class="inline-flex w-18 shrink-0 items-center gap-1.5 font-sans text-faint">
-                  <Icon name="x" size={14} class="shrink-0" />
+                <span class="inline-flex w-18 shrink-0 items-center gap-2 font-sans text-faint">
+                  <Icon name="x" size={16} class="shrink-0" />
                   Skips
                 </span>
                 <UrlText text={item().skips} />
@@ -244,7 +244,7 @@ function RuleEditor(props: {
             <select
               id="rule-scheme"
               aria-label="Scheme"
-              class="h-10 appearance-none rounded-l-control border-0 bg-line pr-9 pl-3.5 font-mono text-sm text-fg outline-none hover:bg-sel"
+              class="h-10 appearance-none rounded-l-control border-0 bg-line pr-9 pl-4 font-mono text-sm text-fg outline-none hover:bg-sel"
               value={scheme()}
               onChange={(event) => setScheme(event.currentTarget.value)}
             >
@@ -252,7 +252,7 @@ function RuleEditor(props: {
             </select>
             <Icon
               name="down"
-              size={14}
+              size={16}
               class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
             />
           </div>
@@ -264,14 +264,14 @@ function RuleEditor(props: {
           spellcheck={false}
           autofocus
           placeholder={current()?.placeholder}
-          class="h-10 min-w-0 flex-1 border-0 bg-transparent px-3.5 font-mono text-sm outline-none placeholder:text-faint"
+          class="h-10 min-w-0 flex-1 border-0 bg-transparent px-4 font-mono text-sm outline-none placeholder:text-faint"
           value={draft()}
           onInput={(event) => onDraft(event.currentTarget.value)}
         />
       </div>
       <Show when={added() !== null && draft().trim() === ""}>
         <p id="rule-added" class="flex items-center gap-2 text-muted">
-          <Icon name="check" size={15} class="shrink-0 text-keep" />
+          <Icon name="check" size={16} class="shrink-0 text-keep" />
           <span>
             Added <span class="font-mono text-fg">{added()?.value}</span>, keeps{" "}
             {plural(added()?.pages ?? 0, "page")}. Type the next one.
@@ -307,7 +307,7 @@ function RuleEditor(props: {
             <Show when={nearMiss()}>
               {(miss) => (
                 <div class="www-hint mt-1 flex items-center gap-3 rounded-control bg-sel px-3 py-2">
-                  <Icon name="info" size={15} class="shrink-0 text-muted" />
+                  <Icon name="info" size={16} class="shrink-0 text-muted" />
                   <span class="min-w-0 flex-1">
                     {miss().variant.includes("://www.") ? "With www." : "Without www."} it keeps{" "}
                     {plural(miss().count, "page")}:{" "}
@@ -348,7 +348,7 @@ function RuleEditor(props: {
 
 function chip(active: boolean): string {
   return [
-    "inline-flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-sm transition-colors duration-150 ease-out disabled:opacity-40",
+    "inline-flex h-8 items-center gap-2 rounded-control border px-2 text-sm transition-colors duration-150 ease-out disabled:opacity-40",
     active ? "border-fg bg-fg text-bg" : "border-border text-muted hover:bg-sel hover:text-fg"
   ].join(" ");
 }
@@ -422,7 +422,7 @@ export function KeepListView(props: {
 
       <section class="rounded-panel border border-border bg-surface p-2">
         <div class="flex flex-wrap items-center gap-2 px-2 py-2">
-          <div role="radiogroup" aria-label="Show rules of type" class="flex flex-wrap gap-1.5">
+          <div role="radiogroup" aria-label="Show rules of type" class="flex flex-wrap gap-2">
             <button
               type="button"
               role="radio"
@@ -461,7 +461,7 @@ export function KeepListView(props: {
             disabled={editing() === "new"}
             onClick={() => setEditing("new")}
           >
-            <Icon name="plus" size={15} />
+            <Icon name="plus" size={16} />
             Add rule
           </button>
         </div>
@@ -505,7 +505,7 @@ export function KeepListView(props: {
                         ]}
                       >
                         <span class="w-24 shrink-0">
-                          <span class="rounded-chip bg-line px-1.5 py-0.5 text-xs text-muted">
+                          <span class="rounded-chip bg-line px-2 py-1 text-xs text-muted">
                             {LABEL[rule().type]}
                           </span>
                         </span>
@@ -518,7 +518,7 @@ export function KeepListView(props: {
                           class={[quiet, "edit-rule"]}
                           onClick={() => setEditing(rule().line)}
                         >
-                          <Icon name="pencil" size={14} class="text-muted" />
+                          <Icon name="pencil" size={16} class="text-muted" />
                           Edit
                         </button>
                         <ConfirmButton

@@ -34,6 +34,18 @@ describe("design lint", () => {
     expect(rules("src/x.ts", "const first = list[0];")).toEqual([]);
   });
 
+  test("flags spacing and sizes off the 4 px grid", () => {
+    expect(rules("src/x.tsx", '<div class="gap-1.5 text-muted">')).toEqual(["off-grid"]);
+    expect(rules("src/x.tsx", '<div class="hover:px-2.5">')).toEqual(["off-grid"]);
+    expect(rules("src/x.tsx", '<div class="-mt-0.5">')).toEqual(["off-grid"]);
+    expect(rules("src/x.tsx", '<div class="size-3.5">')).toEqual(["off-grid"]);
+    expect(rules("src/x.tsx", '<div class="gap-2 px-3 h-9 min-w-0 w-1/2">')).toEqual([]);
+    expect(rules("src/x.css", "a { padding: 1.125rem 0.5rem; }")).toEqual(["off-grid"]);
+    expect(rules("src/x.css", "a { top: 2px; }")).toEqual(["off-grid"]);
+    expect(rules("src/x.css", "a { width: 2.5rem; margin: -0.5rem 0 4px; }")).toEqual([]);
+    expect(rules("src/x.css", "a { outline-offset: 2px; translate: 0 0.375rem; }")).toEqual([]);
+  });
+
   test("flags dots and bullets used as separators", () => {
     expect(rules("src/x.tsx", "<span>{a} · {b}</span>")).toEqual(["separator"]);
     expect(rules("src/x.tsx", "<span>{a} • {b}</span>")).toEqual(["separator"]);
