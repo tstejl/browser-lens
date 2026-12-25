@@ -69,7 +69,9 @@ The accent is a single token, so it can be changed in one place.
   matches both. The bar's heading says which are on ("Matching search and filters"). Neither
   row closes on a click elsewhere; only its button, Close or Esc closes it.
 - **Selecting** (History): a day or hour checkbox shows none, some or all of its pages
-  selected; the day's page count never changes. There is no per-day Select menu: to select
+  selected; the day's page count never changes. While only part of a day or hour is
+  selected, an accent chip with a check and the number of selected pages appears beside the
+  total; none and all need no number. There is no per-day Select menu: to select
   only redirects or trackers, turn on that Type in the filter row and select the day. Nothing
   else appears when pages are selected. One Delete in the bar deletes everything selected, on
   every day, and its confirmation gives the total, with redirects and kept pages.
