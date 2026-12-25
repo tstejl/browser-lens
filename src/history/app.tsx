@@ -363,7 +363,6 @@ export function HistoryApp(): JSX.Element {
                 id="domains"
                 title={t().nav.domains}
                 count={t().groups.sites}
-                selected={t().bar.sitesSelected}
                 groups={domains()}
                 db={db}
                 rules={rules()}
@@ -379,7 +378,6 @@ export function HistoryApp(): JSX.Element {
                 title={t().nav.sessions}
                 about={t().groups.sessionsAbout}
                 count={t().groups.sessions}
-                selected={t().bar.sessionsSelected}
                 groups={sessions()}
                 db={db}
                 rules={rules()}

@@ -80,20 +80,7 @@ export const es: Messages = {
   bar: {
     clear: "Deseleccionar",
     delete: "Borrar",
-    deleting: "Borrando",
-    pagesSelected: (n) => count(n, "página seleccionada", "páginas seleccionadas"),
-    sitesSelected: (n) => count(n, "sitio seleccionado", "sitios seleccionados"),
-    sessionsSelected: (n) => count(n, "sesión seleccionada", "sesiones seleccionadas"),
-    hiddenSelected: (n) =>
-      count(n, "entrada oculta seleccionada", "entradas ocultas seleccionadas"),
-    onDays: (n) => `de ${count(n, "día")}`,
-    plusRedirects: (n) => `con ${count(n, "redirección", "redirecciones")}`,
-    keptSkipped: (n) =>
-      count(n, "página protegida sin seleccionar", "páginas protegidas sin seleccionar"),
-    facts: (parts) => {
-      const text = parts.join(", ");
-      return text.charAt(0).toUpperCase() + text.slice(1);
-    }
+    deleting: "Borrando"
   },
 
   confirm: {
@@ -126,13 +113,8 @@ export const es: Messages = {
     nextMonth: "Mes siguiente",
     perHour: "Páginas por hora, las más recientes primero",
     hourPages: (hour, n) => `${hour}, ${count(n, "página")}`,
-    selectIn: (day) => `Seleccionar páginas: ${day}`,
     selectMatches: (n) =>
       n === 1 ? "Seleccionar 1 coincidencia" : `Seleccionar las ${String(n)} coincidencias`,
-    allPages: "Todas las páginas",
-    ordinary: "Páginas normales",
-    hops: "Páginas con redirecciones",
-    trackers: "Páginas con rastreadores",
     noMatch: "Ninguna página coincide.",
     empty: "Todavía no hay historial.",
     kept: "Protegida",

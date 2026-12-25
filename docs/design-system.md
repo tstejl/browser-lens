@@ -68,9 +68,11 @@ The accent is a single token, so it can be changed in one place.
 - **Search and filters together**: both narrow the same list, and a page shows only if it
   matches both. The bar's heading says which are on ("Matching search and filters"). Neither
   row closes on a click elsewhere; only its button, Close or Esc closes it.
-- **Selection summary** (`SelectionSummary`): "3 pages selected" hangs under the bar's right
-  end (above it with the bar at the bottom), outside the bar's row, so selecting never takes
-  room from the hour chart or reflows the bar.
+- **Selecting** (History): a day or hour checkbox shows none, some or all of its pages
+  selected; the day's page count never changes. There is no per-day Select menu: to select
+  only redirects or trackers, turn on that Type in the filter row and select the day. Nothing
+  else appears when pages are selected. One Delete in the bar deletes everything selected, on
+  every day, and its confirmation gives the total, with redirects and kept pages.
 - **Filter row** (`src/ui/filter-row.tsx`): the Filter button opens it; pressing Filter again or
   Esc closes it and clears every filter, so nothing filters while the row is hidden. Groups sit
   on one line, each label beside its own control: Type (toggle chips, union) and Older than

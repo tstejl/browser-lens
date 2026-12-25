@@ -84,19 +84,7 @@ export const en = {
   bar: {
     clear: "Clear",
     delete: "Delete",
-    deleting: "Deleting",
-    pagesSelected: (n: number) => `${count(n, "page")} selected`,
-    sitesSelected: (n: number) => `${count(n, "site")} selected`,
-    sessionsSelected: (n: number) => `${count(n, "session")} selected`,
-    hiddenSelected: (n: number) => `${count(n, "hidden entry", "hidden entries")} selected`,
-    onDays: (n: number) => `on ${count(n, "day")}`,
-    plusRedirects: (n: number) => `plus ${count(n, "redirect")}`,
-    keptSkipped: (n: number) => `${count(n, "kept page")} skipped`,
-    /** Joins the facts above into the line beside "3 pages selected". */
-    facts: (parts: readonly string[]) => {
-      const text = parts.join(", ");
-      return text.charAt(0).toUpperCase() + text.slice(1);
-    }
+    deleting: "Deleting"
   },
 
   confirm: {
@@ -131,12 +119,7 @@ export const en = {
     nextMonth: "Next month",
     perHour: "Pages per hour, newest first",
     hourPages: (hour: string, n: number) => `${hour}, ${count(n, "page")}`,
-    selectIn: (day: string) => `Select in ${day}`,
     selectMatches: (n: number) => `Select all ${count(n, "match", "matches")}`,
-    allPages: "All pages",
-    ordinary: "Normal pages",
-    hops: "Pages with redirects",
-    trackers: "Pages with trackers",
     noMatch: "No pages match.",
     empty: "No history yet.",
     kept: "Kept",

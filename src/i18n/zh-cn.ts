@@ -73,15 +73,7 @@ export const zhCN: Messages = {
   bar: {
     clear: "取消选择",
     delete: "删除",
-    deleting: "正在删除",
-    pagesSelected: (n) => `已选择 ${String(n)} 个网页`,
-    sitesSelected: (n) => `已选择 ${String(n)} 个网站`,
-    sessionsSelected: (n) => `已选择 ${String(n)} 个会话`,
-    hiddenSelected: (n) => `已选择 ${String(n)} 个隐藏的条目`,
-    onDays: (n) => `分布在 ${String(n)} 天`,
-    plusRedirects: (n) => `连同 ${String(n)} 个重定向`,
-    keptSkipped: (n) => `已跳过 ${String(n)} 个保留的网页`,
-    facts: (parts) => parts.join("，")
+    deleting: "正在删除"
   },
 
   confirm: {
@@ -114,12 +106,7 @@ export const zhCN: Messages = {
     nextMonth: "下个月",
     perHour: "每小时的网页数，从新到旧",
     hourPages: (hour, n) => `${hour}，${String(n)} 个网页`,
-    selectIn: (day) => `选择${day}的网页`,
     selectMatches: (n) => (n === 1 ? "选择 1 个匹配项" : `选择全部 ${String(n)} 个匹配项`),
-    allPages: "所有网页",
-    ordinary: "普通网页",
-    hops: "带重定向的网页",
-    trackers: "带跟踪器的网页",
     noMatch: "没有符合条件的网页。",
     empty: "还没有历史记录。",
     kept: "已保留",

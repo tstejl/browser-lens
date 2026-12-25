@@ -1,19 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { t } from "../i18n";
-import { TriCheckbox, type CheckState } from "./checkbox";
 import { Icon, type IconName } from "./icons";
-
-export interface KindOption {
-  readonly id: string;
-  readonly label: string;
-  /** Null leaves the icon slot empty, so labels stay aligned. */
-  readonly icon: IconName | null;
-  /** Tailwind text color class for the icon, e.g. "text-hop". */
-  readonly tone: string;
-  readonly count: number;
-  readonly state: CheckState;
-}
 
 const button =
   "inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 transition duration-150 ease-out disabled:cursor-default";
@@ -27,32 +15,6 @@ export interface ConfirmFact {
 }
 
 type Phase = "idle" | "confirm" | "busy";
-
-/**
- * What is selected, as a small card that hangs under the bar's right end, below Clear and Delete
- * (above them with the bar at the bottom). It lives outside the bar's row so that selecting
- * never takes room from the hour chart or makes the row reflow. Pass it as the bar's `status`.
- */
-export function SelectionSummary(props: {
-  active: boolean;
-  head: string;
-  sub?: string | undefined;
-}): JSX.Element {
-  return (
-    <Show when={props.active}>
-      <div
-        id="selection-summary"
-        role="status"
-        class="pop-in flex flex-wrap items-baseline justify-end gap-x-2 rounded-control border border-border bg-raised px-3 py-2 text-sm shadow-raised"
-      >
-        <span class="font-semibold">{props.head}</span>
-        <Show when={props.sub}>
-          <span class="text-muted">{props.sub}</span>
-        </Show>
-      </div>
-    </Show>
-  );
-}
 
 /**
  * The one place to delete a selection, shared by every list view: the summary, Clear and Delete.
@@ -212,110 +174,6 @@ export function SelectionBar(props: {
           </div>
         </Show>
       </div>
-    </div>
-  );
-}
-
-/** Height the Select menu needs, in CSS pixels: four 36px rows, a divider and padding. */
-const MENU_ROOM = 190;
-
-/**
- * "Select" menu for one group of rows (a day): "All pages" first, then a checkbox per kind of
- * entry with its count. Kinds can be combined. A kind with no pages is shown but disabled.
- */
-export function KindMenu(props: {
-  all: { readonly count: number; readonly state: CheckState };
-  onAll: () => void;
-  kinds: readonly KindOption[];
-  onKind: (id: string) => void;
-  label: string;
-}): JSX.Element {
-  const [open, setOpen] = createSignal(false);
-  const [upward, setUpward] = createSignal(false);
-  let menu: HTMLDivElement | undefined;
-  const toggle = (event: MouseEvent): void => {
-    if (!open()) {
-      // Open upwards when the menu would not fit below the button but fits above it.
-      const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-      setUpward(window.innerHeight - box.bottom < MENU_ROOM && box.top > MENU_ROOM);
-    }
-    setOpen((value) => !value);
-  };
-  const onKey = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") setOpen(false);
-  };
-  const onPointer = (event: PointerEvent): void => {
-    if (open() && menu !== undefined && !menu.contains(event.target as Node)) setOpen(false);
-  };
-  onSettled(() => {
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  });
-  const row = "flex h-9 items-center gap-2 rounded-chip px-2";
-  return (
-    <div class="kind-menu relative" ref={(el) => (menu = el)}>
-      <button
-        type="button"
-        aria-label={props.label}
-        aria-haspopup="true"
-        aria-expanded={open() ? "true" : "false"}
-        class={`${button} h-7 border border-border px-2 text-sm text-muted hover:bg-sel hover:text-fg`}
-        onClick={toggle}
-      >
-        {t().common.select}
-        <Icon name="down" size={12} class="text-faint" />
-      </button>
-      <Show when={open()}>
-        <div
-          role="group"
-          aria-label={props.label}
-          class={[
-            "pop-in absolute left-0 z-20 w-72 rounded-control border border-border bg-raised p-2 shadow-raised",
-            upward() ? "bottom-9" : "top-9"
-          ]}
-        >
-          <label class={`kind-all ${row} hover:bg-sel`}>
-            <TriCheckbox
-              label={t().history.allPages}
-              hideLabel
-              state={props.all.state}
-              onChange={props.onAll}
-            />
-            <Icon name="layers" size={16} class="text-faint" />
-            <span class="flex-1 font-medium">{t().history.allPages}</span>
-            <span class="text-xs text-muted tabular-nums">{props.all.count}</span>
-          </label>
-          <div class="mx-2 my-2 h-px bg-border" />
-          <For each={props.kinds}>
-            {(kind) => (
-              <label class={[row, kind.count === 0 ? "kind-empty text-faint" : "hover:bg-sel"]}>
-                <TriCheckbox
-                  label={kind.label}
-                  hideLabel
-                  disabled={kind.count === 0}
-                  state={kind.state}
-                  onChange={() => props.onKind(kind.id)}
-                />
-                <Show when={kind.icon} fallback={<span class="w-4 shrink-0" aria-hidden="true" />}>
-                  {(icon) => (
-                    <Icon
-                      name={icon()}
-                      size={16}
-                      class={kind.count === 0 ? "text-faint" : kind.tone}
-                    />
-                  )}
-                </Show>
-                <span class="flex-1">{kind.label}</span>
-                <span class="text-xs tabular-nums">{kind.count}</span>
-              </label>
-            )}
-          </For>
-        </div>
-      </Show>
     </div>
   );
 }
