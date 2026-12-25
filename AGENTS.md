@@ -19,6 +19,7 @@ shows them, and deletes them so address-bar autocomplete stays clean.
 - `src/history/`: the extension's page (Solid 2). It replaces chrome://history and holds every
   view, settings included; the view and search live in the address hash (`route.ts`).
 - `src/options/`: only redirects the browser's Options entry to the settings view.
+- `src/i18n/`: the UI's text in every language, and which language to show.
 - `src/ui/`: shared components and `theme.css`, the only place colors are defined.
 - `test/`: unit tests (`bun test`). `e2e/`: Playwright tests that load the built extension.
 - `spike/`, `prototype/`: throwaway experiments. Not linted, not built. Do not extend them.
@@ -37,6 +38,7 @@ bun run build          # writes dist/extension; load it unpacked
 bun run format         # bun fmt, fixes formatting
 bun run lint:fix
 bun run seeded --shots test-results/shots   # synthetic history, screenshots of every view
+bun run seeded --shots <folder> --language ja   # the same, in one of the UI languages
 ```
 
 - The typecheck script is `bun check --no-script`. TypeScript 7 has no JS API, so Stryker uses
@@ -194,6 +196,48 @@ Use the same word for the same thing everywhere in the UI. Code names may differ
 - **the browser**, not "Chromium", in UI text. **Choose** a file, not "pick".
 - Tooltips and help name buttons and views by their on-screen labels.
 - US spelling (color, center, behavior) in UI text, code, comments and docs.
+
+## Languages
+
+The UI is in English, Japanese, Spanish, Simplified Chinese and Traditional Chinese. "Language" in
+Settings chooses one; "System" takes the first of the browser's languages that has a translation,
+and English otherwise.
+
+- No UI text in components. Every text is a message in `src/i18n/en.ts`, read with `t()`
+  (`t().bar.delete`). `scripts/design-lint.ts` rejects English written into a `.tsx` file.
+- Every catalog has the type of `en.ts`, so a message added there fails the typecheck until all
+  five languages have it. Add them in the same change.
+- A message with a number or a name in it is a function that returns the whole sentence. Never
+  join translated words in a component: word order and plurals differ between languages.
+- Pure code returns what happened (`{ kind: "duplicate", site }`), not a sentence; the view words
+  it.
+- Read `t()` inside JSX, a memo or a function, never into a module constant, so the text follows
+  the language setting.
+- Dates and times come from `fmt()`. "System" writes dates in the UI language, but takes the clock
+  and the week start from the browser's own language.
+- Spanish text runs about a third longer than English. Give buttons a minimum width, not a fixed one;
+  `e2e/languages.e2e.ts` checks every view for text that spills out or is left in English.
+- `src/i18n/_locales/` holds only what the browser itself shows: the extension's description and
+  the toolbar button's tooltip. Chrome's own `chrome.i18n` can't switch language at runtime.
+
+The vocabulary, one word per idea as in English:
+
+| English           | Japanese       | Spanish               | Simplified Chinese | Traditional Chinese |
+| ----------------- | -------------- | --------------------- | ------------------ | ------------------- |
+| page              | ページ         | página                | 网页               | 網頁                |
+| redirect          | リダイレクト   | redirección           | 重定向             | 重新導向            |
+| embedded          | 埋め込み       | incrustada            | 嵌入               | 內嵌                |
+| hidden entry      | 非表示の項目   | entrada oculta        | 隐藏条目           | 隱藏項目            |
+| site              | サイト         | sitio                 | 网站               | 網站                |
+| session           | セッション     | sesión                | 会话               | 工作階段            |
+| tracker           | トラッカー     | rastreador            | 跟踪器             | 追蹤器              |
+| regex             | 正規表現       | regex                 | 正则表达式         | 正規表示式          |
+| keep list         | 保持リスト     | lista de conservación | 保留列表           | 保留清單            |
+| select            | 選択           | seleccionar           | 选择               | 選取                |
+| delete            | 削除           | borrar                | 删除               | 刪除                |
+| remove (rule)     | 外す           | quitar                | 移除               | 移除                |
+| clear (selection) | 選択解除       | deseleccionar         | 取消选择           | 取消選取            |
+| cleanup           | クリーンアップ | limpieza              | 清理               | 清理                |
 
 ## Skills
 

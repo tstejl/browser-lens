@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { inTurn } from "./in-turn";
 
 /** Every view of the history page, by its address hash. The History view comes first. */
-const VIEWS: readonly { readonly name: string; readonly hash: string }[] = [
+export const VIEWS: readonly { readonly name: string; readonly hash: string }[] = [
   { name: "history", hash: "#history" },
   { name: "history-search", hash: "#history?q=site%3Anews.example.org" },
   { name: "domains", hash: "#domains" },

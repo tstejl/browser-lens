@@ -9,6 +9,8 @@
  *  - off-grid: spacing, sizes and positions sit on the 4 px grid. In classes that means whole
  *    Tailwind steps (gap-2, not gap-1.5); in CSS, padding, margin, gap, sizes and offsets in rem
  *    or px must be multiples of 0.25rem or 4px. Borders, outlines and motion offsets are exempt.
+ *  - untranslated: no English text written into a .tsx component. Text comes from the catalogs in
+ *    src/i18n/ through t(), so it exists in every language.
  *
  * Files written before the design system are listed in LEGACY with the rule they still break, and
  * are skipped for that rule only. The list may only shrink: an entry whose file no longer breaks
@@ -24,7 +26,7 @@ const ROOT = path.join(import.meta.dirname, "..");
 const TOKEN_FILE = "src/ui/theme.css";
 const LEGACY = new Set<string>([]);
 
-type Rule = "raw-color" | "arbitrary-value" | "separator" | "off-grid";
+type Rule = "raw-color" | "arbitrary-value" | "separator" | "off-grid" | "untranslated";
 interface Finding {
   file: string;
   line: number;
@@ -47,6 +49,19 @@ const OFF_GRID_CLASS =
 const GRID_PROPERTY =
   /^\s*(?:padding|margin|gap|row-gap|column-gap|width|height|min-width|min-height|max-width|max-height|top|right|bottom|left|inset)(?:-[a-z-]+)?\s*:(.*)$/u;
 const LENGTH = /(-?\d*\.?\d+)(rem|px)\b/gu;
+
+// UI text written into a component. JSX text sits between tags or, as formatted, on a line of its
+// own; the attributes are the ones a person reads or a screen reader speaks.
+const JSX_TEXT = /^\s+[A-Z][\w' .?!-]*[\w.?!]$|[\w"}]>\s*[A-Z][a-z][^<{]*</u;
+const TEXT_ATTRIBUTE =
+  /(?:^|\s)(?:label|title|aria-label|placeholder|detail|text|about|alt)="[^"]*[A-Za-z]{2}[^"]*"/u;
+/** The product's name is the same in every language. */
+const PRODUCT_NAME = "Browser Lens";
+
+/** Whether a line of a component holds English text that belongs in the catalogs. */
+function isUntranslated(line: string): boolean {
+  return line.trim() !== PRODUCT_NAME && (JSX_TEXT.test(line) || TEXT_ATTRIBUTE.test(line));
+}
 
 /** Whether a CSS declaration line puts a grid property off the 4 px grid. */
 export function offGridDeclaration(declaration: string): boolean {
@@ -83,6 +98,7 @@ export function lintFile(file: string, source: string): Finding[] {
     if (!isToken && (hex || COLOR_FUNCTION.test(line))) at("raw-color");
     if (!isCss && ARBITRARY_VALUE.test(line)) at("arbitrary-value");
     if (SEPARATOR.test(line)) at("separator");
+    if (file.endsWith(".tsx") && isUntranslated(line)) at("untranslated");
     if (isCss ? !isToken && offGridDeclaration(declarations) : OFF_GRID_CLASS.test(line)) {
       at("off-grid");
     }

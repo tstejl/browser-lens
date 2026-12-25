@@ -51,4 +51,27 @@ describe("design lint", () => {
     expect(rules("src/x.tsx", "<span>{a} • {b}</span>")).toEqual(["separator"]);
     expect(rules("src/x.tsx", "<span>{a}</span>")).toEqual([]);
   });
+
+  test("flags English text written into a component", () => {
+    const flagged = [
+      '<span class="x">Browse</span>',
+      "<h1>Settings</h1>",
+      "          Show more",
+      "          Where is the History file?",
+      '<button aria-label="Next day">',
+      'title="Search (/ or Ctrl+K)"'
+    ];
+    for (const line of flagged) expect(rules("src/x.tsx", line)).toEqual(["untranslated"]);
+  });
+
+  test("allows catalog lookups, the product name and code", () => {
+    const fine = [
+      "<h1>{t().settings.title}</h1>",
+      "          Browser Lens",
+      '<button aria-label={t().history.nextDay} id="next-day">',
+      "  SelectionBar,",
+      "const chains = new Map<string, Hop[]>();"
+    ];
+    for (const line of fine) expect(rules("src/x.tsx", line)).toEqual([]);
+  });
 });

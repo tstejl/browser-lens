@@ -1,14 +1,14 @@
 import { EmptyState } from "../ui/empty-state";
-import { doneText } from "./confirm-text";
 import { showToast } from "../ui/toast";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import initSqlJs, { type SqlJsStatic } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
 import type { HiddenEntry } from "../deep-scan/hidden-entries";
-import { scanHistoryFile, type ScanResult } from "../deep-scan/read-history";
+import { NotHistoryFileError, scanHistoryFile, type ScanResult } from "../deep-scan/read-history";
 import { hasVisibleVisits } from "../cascade/lookups";
 import { deleteFromHistory } from "../deletion/delete-from-history";
+import { t } from "../i18n";
 import { isKept, parseKeepList, type KeepRule } from "../keep-list";
 import { loadSettings } from "../settings";
 import { matches, parseQuery } from "./query";
@@ -30,9 +30,9 @@ const PAGE_SIZE = 500;
 
 type HiddenType = "hops" | "trackers" | "embedded";
 const FILTER_TYPES: readonly FilterType<HiddenType>[] = [
-  { id: "hops", label: "Redirects", icon: "hop", tone: "text-hop" },
-  { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" },
-  { id: "embedded", label: "Embedded", icon: "layers", tone: "text-faint" }
+  { id: "hops", icon: "hop", tone: "text-hop" },
+  { id: "trackers", icon: "tag", tone: "text-tracker" },
+  { id: "embedded", icon: "layers", tone: "text-faint" }
 ];
 
 /** What a hidden entry is, in the filter's terms. Search keywords count as hops. */
@@ -81,43 +81,34 @@ function protectionOf(entry: HiddenEntry, rules: readonly KeepRule[]): Protectio
 /** Why selecting all leaves an entry out, in a plain sentence under its address. */
 type TagId = "hop" | "keyword" | "embedded" | "trackers" | "visible" | "kept";
 
-/** The short tags on a hidden entry, each with the one sentence the legend and its hover give. */
-const TAGS: Record<TagId, { label: string; icon: IconName; tone: string; about: string }> = {
+/**
+ * The short tags on a hidden entry. Their words, and the one sentence the legend and the hover
+ * give, are in the catalogs under `hidden.tags`.
+ */
+const TAGS: Record<TagId, { icon: IconName; tone: string }> = {
   hop: {
-    label: "Redirect",
     icon: "hop",
-    tone: "text-hop",
-    about: "A page the browser passed through on the way to another page."
+    tone: "text-hop"
   },
   keyword: {
-    label: "Search keyword",
     icon: "search",
-    tone: "text-faint",
-    about: "Typed into the address bar as a site search."
+    tone: "text-faint"
   },
   embedded: {
-    label: "Embedded",
     icon: "layers",
-    tone: "text-faint",
-    about: "Loaded inside another page, never opened by you."
+    tone: "text-faint"
   },
   trackers: {
-    label: "Trackers",
     icon: "tag",
-    tone: "text-tracker",
-    about: "The address carries tracking parameters."
+    tone: "text-tracker"
   },
   visible: {
-    label: "In history",
     icon: "clock",
-    tone: "text-faint",
-    about: "Also in your normal history. Selecting all skips it."
+    tone: "text-faint"
   },
   kept: {
-    label: "Kept",
     icon: "pin",
-    tone: "text-keep",
-    about: "Matches your keep list. Selecting all skips it."
+    tone: "text-keep"
   }
 };
 const TAG_ORDER: readonly TagId[] = ["hop", "keyword", "embedded", "trackers", "visible", "kept"];
@@ -162,21 +153,21 @@ function TagLegend(): JSX.Element {
         }}
       >
         <Icon name="info" size={16} />
-        Tags
+        {t().hidden.legend}
       </button>
       <Show when={open()}>
         <div class="pop-in absolute top-9 right-0 z-30 flex w-110 flex-col gap-2 rounded-row border border-border bg-raised p-4 shadow-raised">
-          <h2 class="text-sm font-semibold">What the tags mean</h2>
+          <h2 class="text-sm font-semibold">{t().hidden.legendTitle}</h2>
           <For each={TAG_ORDER}>
             {(id) => (
               <div class="flex items-start gap-3 text-sm">
                 <span class="w-32 shrink-0">
                   <span class={`${tag} text-xs`}>
                     <Icon name={TAGS[id].icon} size={12} class={TAGS[id].tone} />
-                    {TAGS[id].label}
+                    {t().hidden.tags[id].label}
                   </span>
                 </span>
-                <span class="text-muted">{TAGS[id].about}</span>
+                <span class="text-muted">{t().hidden.tags[id].about}</span>
               </div>
             )}
           </For>
@@ -184,10 +175,6 @@ function TagLegend(): JSX.Element {
       </Show>
     </div>
   );
-}
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
 }
 
 function formatWhen(time: number): string {
@@ -220,13 +207,10 @@ function WhereIsTheFile(): JSX.Element {
           size={16}
           class={`transition-transform duration-150 ease-out ${open() ? "rotate-90" : ""}`}
         />
-        Where is the History file?
+        {t().hidden.where}
       </button>
       <Expand open={open()}>
-        <p class="mt-2 text-muted">
-          Paste the path into the file picker's name box. If the browser won't let it be read while
-          it runs, copy the file somewhere else and choose the copy.
-        </p>
+        <p class="mt-2 text-muted">{t().hidden.whereHelp}</p>
         <ul class="mt-3 flex flex-col gap-2 text-xs">
           <For each={PROFILE_PATHS}>
             {(entry) => (
@@ -237,9 +221,7 @@ function WhereIsTheFile(): JSX.Element {
             )}
           </For>
         </ul>
-        <p class="mt-2 text-xs text-muted">
-          Other profiles use their folder name instead of Default.
-        </p>
+        <p class="mt-2 text-xs text-muted">{t().hidden.whereProfiles}</p>
       </Expand>
     </div>
   );
@@ -329,7 +311,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
           {
             icon: "pin" as const,
             tone: "text-keep",
-            text: `${String(selectedKept())} on your keep list`
+            text: t().confirm.onKeepList(selectedKept())
           }
         ]
       : []),
@@ -338,11 +320,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
           {
             icon: "clock" as const,
             tone: "text-faint",
-            text: `${String(selectedAlsoVisible())} also ${selectedAlsoVisible() === 1 ? "goes" : "go"} from your history`
+            text: t().confirm.alsoFromHistory(selectedAlsoVisible())
           }
         ]
       : []),
-    { icon: "info", tone: "text-faint", text: "This can't be undone" }
+    { icon: "info", tone: "text-faint", text: t().confirm.final }
   ];
 
   const onFile = async (file: File | undefined): Promise<void> => {
@@ -365,9 +347,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
       setScan(null);
       setFile(null);
       setError(
-        caught instanceof Error
-          ? `Couldn't read the file: ${caught.message}`
-          : "Couldn't read the file."
+        caught instanceof NotHistoryFileError
+          ? t().hidden.notHistoryFile
+          : t().hidden.readFailed(caught instanceof Error ? caught.message : String(caught))
       );
     } finally {
       setBusy(false);
@@ -425,11 +407,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
     urls.forEach((url, index) => {
       if (left[index] === 0) gone.add(url);
     });
-    const done = doneText(
-      { pages: urls.filter((_, index) => left[index] === 0).length, hiddenHops: 0 },
-      { one: "hidden entry", many: "hidden entries" }
-    );
-    showToast(done.title, done.detail);
+    showToast(t().done.hidden(urls.filter((_, index) => left[index] === 0).length));
     await foldAway(
       rowsFor(
         "data-row",
@@ -444,11 +422,11 @@ export function DeepScanView(props: { askFirst: boolean }) {
     <div id="deep-scan" class="flex flex-col gap-4">
       <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
         <div class="flex items-center gap-2">
-          <h1 class="text-base font-semibold">Hidden entries</h1>
+          <h1 class="text-base font-semibold">{t().hidden.title}</h1>
           <span
             class="inline-flex text-faint"
-            title="The browser keeps redirects and embedded pages out of its history list. This page finds them in a copy of the History file; deleting still goes through the browser."
-            aria-label="About hidden entries"
+            title={t().hidden.about}
+            aria-label={t().hidden.aboutLabel}
           >
             <Icon name="info" size={16} />
           </span>
@@ -458,8 +436,8 @@ export function DeepScanView(props: { askFirst: boolean }) {
             when={loadedFile()}
             fallback={
               <div class="flex-1">
-                <div class="font-medium">Choose your History file</div>
-                <div class="text-muted">Read on this device and never changed.</div>
+                <div class="font-medium">{t().hidden.choose}</div>
+                <div class="text-muted">{t().hidden.chooseDetail}</div>
               </div>
             }
           >
@@ -468,14 +446,18 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 <Icon name="check" size={20} class="text-keep" />
                 <div class="min-w-0 flex-1">
                   <div class="font-medium break-all">{loaded().name}</div>
-                  <div class="text-muted">Loaded at {fmt().time(loaded().loadedAt)}</div>
+                  <div class="text-muted">{t().hidden.loadedAt(fmt().time(loaded().loadedAt))}</div>
                 </div>
               </>
             )}
           </Show>
           <label class={[plainButton, "relative cursor-pointer", { "opacity-40": busy() }]}>
             <Icon name="scan" class="text-faint" />
-            {busy() ? "Reading" : loadedFile() === null ? "Choose file" : "Choose another file"}
+            {busy()
+              ? t().hidden.reading
+              : loadedFile() === null
+                ? t().hidden.chooseFile
+                : t().hidden.chooseAnother}
             <input
               type="file"
               id="history-file"
@@ -491,8 +473,8 @@ export function DeepScanView(props: { askFirst: boolean }) {
             class="flex h-48 flex-col items-center justify-center gap-2 rounded-row border-2 border-dashed border-accent bg-accent-soft text-accent"
           >
             <Icon name="upload" size={32} />
-            <div class="text-base font-semibold">Drop your History file</div>
-            <div class="text-muted">Anywhere on this page works</div>
+            <div class="text-base font-semibold">{t().hidden.drop}</div>
+            <div class="text-muted">{t().hidden.dropDetail}</div>
           </div>
         </Expand>
         <Show when={error() !== ""}>
@@ -510,7 +492,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
               status={
                 <SelectionSummary
                   active={selectedUrls().length > 0}
-                  head={`${plural(selectedUrls().length, "hidden entry", "hidden entries")} selected`}
+                  head={t().bar.hiddenSelected(selectedUrls().length)}
                 />
               }
               searchOpen={search.open()}
@@ -522,7 +504,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                     setLimit(PAGE_SIZE);
                   }}
                   onClose={search.close}
-                  label="Search hidden entries"
+                  label={t().search.hidden}
                 />
               }
               rowOpen={filterState.open()}
@@ -552,32 +534,34 @@ export function DeepScanView(props: { askFirst: boolean }) {
               <SelectionBar
                 count={selectedUrls().length}
                 askFirst={props.askFirst}
-                confirmTitle={`Delete ${plural(selectedUrls().length, "hidden entry", "hidden entries")}?`}
+                confirmTitle={t().confirm.deleteHidden(selectedUrls().length)}
                 confirmFacts={confirmFacts()}
                 onClear={() => setSelection(EMPTY_SELECTION)}
                 onDelete={deleteSelected}
               />
             </StickyBar>
             <Show when={!parsed().ok}>
-              <p class="px-1 text-danger">Invalid regex in search</p>
+              <p class="px-1 text-danger">{t().search.invalidRegex}</p>
             </Show>
             <div class="rounded-panel border border-border bg-surface p-2">
               <div class="flex items-center gap-3 px-3 py-2">
                 <TriCheckbox
                   id="scan-select-all"
-                  label="All shown"
+                  label={t().hidden.allShown}
                   state={stateOf(selectable(), selection().selected)}
                   onChange={() => setSelection(toggleAll(selection(), selectable()))}
                 />
                 <span class="flex-1 text-sm text-faint">
-                  {plural(selectable().length, "entry", "entries")}
-                  <Show when={narrowedBy(query().trim() !== "", activeCount(filters()) > 0)}>
-                    {(label) => ` ${label().toLowerCase()}`}
+                  <Show
+                    when={narrowedBy(query().trim() !== "", activeCount(filters()) > 0)}
+                    fallback={t().hidden.entries(selectable().length)}
+                  >
+                    {(by) => t().hidden.entriesMatching[by()](selectable().length)}
                   </Show>
                 </span>
                 <p id="scan-summary" class="flex gap-3 text-sm">
-                  <span class="font-medium">{String(result().entries.length)} found</span>
-                  <span class="text-muted">{String(removed().size)} deleted</span>
+                  <span class="font-medium">{t().hidden.found(result().entries.length)}</span>
+                  <span class="text-muted">{t().hidden.deleted(removed().size)}</span>
                 </p>
                 <TagLegend />
               </div>
@@ -586,8 +570,8 @@ export function DeepScanView(props: { askFirst: boolean }) {
                   icon={result().entries.length === removed().size ? "check" : "search"}
                   text={
                     result().entries.length === removed().size
-                      ? "Nothing hidden left in this file."
-                      : "No hidden entries match."
+                      ? t().hidden.noneLeft
+                      : t().hidden.noMatch
                   }
                 />
               </Show>
@@ -607,7 +591,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                       >
                         <input
                           type="checkbox"
-                          aria-label="Select"
+                          aria-label={t().common.select}
                           class="mt-1 size-4 accent-accent"
                           checked={isSelected()}
                           onClick={(event) =>
@@ -619,13 +603,13 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           <Show when={entry.ledTo[0]}>
                             {(first) => (
                               <div class="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted">
-                                <span class="shrink-0">Led to</span>
+                                <span class="shrink-0">{t().hidden.ledTo}</span>
                                 <span class="min-w-0 flex-1">
                                   <UrlLine url={first()} />
                                 </span>
                                 <Show when={entry.ledTo.length > 1}>
                                   <span class="shrink-0 text-faint">
-                                    and {String(entry.ledTo.length - 1)} more
+                                    {t().hidden.more(entry.ledTo.length - 1)}
                                   </span>
                                 </Show>
                               </div>
@@ -634,9 +618,9 @@ export function DeepScanView(props: { askFirst: boolean }) {
                           <div class="tags mt-1 flex flex-wrap gap-2 text-xs">
                             <For each={entryTags(entry, protection())}>
                               {(item) => (
-                                <span class={tag} title={TAGS[item].about}>
+                                <span class={tag} title={t().hidden.tags[item].about}>
                                   <Icon name={TAGS[item].icon} size={12} class={TAGS[item].tone} />
-                                  {TAGS[item].label}
+                                  {t().hidden.tags[item].label}
                                 </span>
                               )}
                             </For>
@@ -644,7 +628,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                         </div>
                         <div class="flex shrink-0 flex-col items-end pt-px text-xs text-muted tabular-nums">
                           <span>{formatWhen(entry.lastHiddenVisit)}</span>
-                          <span class="text-faint">{plural(entry.hiddenVisits, "visit")}</span>
+                          <span class="text-faint">{t().hidden.visits(entry.hiddenVisits)}</span>
                         </div>
                       </li>
                     );
@@ -658,7 +642,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                 class={[plainButton, "self-center"]}
                 onClick={() => setLimit((value) => value + PAGE_SIZE)}
               >
-                Show more
+                {t().common.showMore}
               </button>
             </Show>
           </>

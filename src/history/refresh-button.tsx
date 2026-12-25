@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, Match, Switch } from "solid-js";
+import { t } from "../i18n";
 import { Icon } from "../ui/icons";
 import { fmt } from "./format";
 
@@ -58,14 +59,14 @@ export function RefreshButton(props: {
       </span>
       <span class="flex flex-col leading-tight">
         <span id="refresh-label" class="text-fg">
-          {phase() === "busy" ? "Refreshing" : phase() === "done" ? "Up to date" : "Refresh"}
+          {t().refresh[phase()]}
         </span>
         <span class="text-xs text-faint">
           {phase() === "busy"
-            ? "Reading history"
+            ? t().refresh.reading
             : props.newPages > 0 && phase() === "idle"
-              ? `${String(props.newPages)} new ${props.newPages === 1 ? "page" : "pages"}`
-              : `Updated ${fmt().time(props.updatedAt)}`}
+              ? t().refresh.newPages(props.newPages)
+              : t().refresh.updated(fmt().time(props.updatedAt))}
         </span>
       </span>
     </button>

@@ -22,6 +22,14 @@ export interface ScanResult {
   readonly entries: readonly HiddenEntry[];
 }
 
+/** The chosen file is an SQLite database, but not a browser's History file. */
+export class NotHistoryFileError extends Error {
+  constructor() {
+    super("This file isn't a browser History file (no urls/visits tables).");
+    this.name = "NotHistoryFileError";
+  }
+}
+
 /** Reads a Chromium History file (SQLite) in memory. Never writes anything back. */
 export function scanHistoryFile(sql: SqlJsStatic, bytes: Uint8Array): ScanResult {
   const db = new sql.Database(bytes);
@@ -29,7 +37,7 @@ export function scanHistoryFile(sql: SqlJsStatic, bytes: Uint8Array): ScanResult
     const tables = db.exec("SELECT name FROM sqlite_master WHERE type = 'table'");
     const names = new Set(tables[0]?.values.map((row) => String(row[0])) ?? []);
     if (!names.has("visits") || !names.has("urls")) {
-      throw new Error("This file isn't a browser History file (no urls/visits tables).");
+      throw new NotHistoryFileError();
     }
     const version = names.has("meta")
       ? db.exec("SELECT value FROM meta WHERE key = 'version'")[0]?.values[0]?.[0]

@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { cascadeLookups } from "../cascade/lookups";
 import { deleteFromHistory } from "../deletion/delete-from-history";
+import { t } from "../i18n";
 import type { KeepRule } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
@@ -52,27 +53,23 @@ import { trackerParams } from "./trackers";
 /** Days rendered at first; more are added as the end of the feed scrolls into view. */
 const DAYS_PER_BATCH = 3;
 
-const KIND_LABELS: Record<Kind, Pick<KindOption, "label" | "icon" | "tone">> = {
-  ordinary: { label: "Normal pages", icon: null, tone: "text-faint" },
-  hops: { label: "Pages with redirects", icon: "hop", tone: "text-hop" },
-  trackers: { label: "Pages with trackers", icon: "tag", tone: "text-tracker" }
+const KIND_ICONS: Record<Kind, Pick<KindOption, "icon" | "tone">> = {
+  ordinary: { icon: null, tone: "text-faint" },
+  hops: { icon: "hop", tone: "text-hop" },
+  trackers: { icon: "tag", tone: "text-tracker" }
 };
 
 const FILTER_TYPES: readonly FilterType<Kind>[] = [
-  { id: "ordinary", label: "Normal", icon: "globe", tone: "text-faint" },
-  { id: "hops", label: "Redirects", icon: "hop", tone: "text-hop" },
-  { id: "trackers", label: "Trackers", icon: "tag", tone: "text-tracker" }
+  { id: "ordinary", icon: "globe", tone: "text-faint" },
+  { id: "hops", icon: "hop", tone: "text-hop" },
+  { id: "trackers", icon: "tag", tone: "text-tracker" }
 ];
 
 function relativeLabel(key: string): string | null {
   const relative = relativeDay(key, dayKey(Date.now()));
-  if (relative === "today") return "Today";
-  if (relative === "yesterday") return "Yesterday";
+  if (relative === "today") return t().history.today;
+  if (relative === "yesterday") return t().history.yesterday;
   return null;
-}
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
 }
 
 /** Whether every, some or none of `urls` are selected. */
@@ -130,7 +127,7 @@ function Row(props: {
       <div class="relative flex items-start gap-3">
         <input
           type="checkbox"
-          aria-label="Select"
+          aria-label={t().common.select}
           class="mt-1 size-4 accent-accent"
           checked={props.selected}
           onClick={(event) => props.onToggle(props.entry.url, event.shiftKey)}
@@ -163,7 +160,7 @@ function Row(props: {
                   onClick={() => setOpen((value) => !value)}
                 >
                   <Icon name="hop" size={12} class="text-hop" />
-                  {plural(props.hops.length, "redirect")}
+                  {t().common.redirects(props.hops.length)}
                 </button>
               </Show>
               <Show when={trackers().length > 0}>
@@ -172,7 +169,7 @@ function Row(props: {
               <Show when={props.kept}>
                 <span class={[tag, "kept-mark"]}>
                   <Icon name="pin" size={12} class="text-keep" />
-                  Kept
+                  {t().history.kept}
                 </span>
               </Show>
             </div>
@@ -182,7 +179,7 @@ function Row(props: {
               <For each={props.hops}>
                 {(hop) => (
                   <li class="flex gap-2 text-muted">
-                    <span class="w-16 shrink-0 text-faint">{hop.kind}</span>
+                    <span class="w-16 shrink-0 text-faint">{t().history[hop.kind]}</span>
                     <UrlText class="min-w-0" text={hop.url} />
                   </li>
                 )}
@@ -208,16 +205,16 @@ function Row(props: {
             }
           >
             <Icon name="globe" size={16} class="text-muted" />
-            Same site
+            {t().history.sameSite}
           </button>
           <button
             type="button"
             class="row-delete inline-flex h-7 items-center gap-2 rounded-control border border-border bg-raised px-2 font-medium whitespace-nowrap text-danger hover:bg-sel"
-            aria-label={`Delete ${name()}`}
+            aria-label={t().history.rowDelete(name())}
             onClick={() => props.onDelete(props.entry.url)}
           >
             <Icon name="trash" size={16} />
-            Delete
+            {t().bar.delete}
           </button>
         </div>
       </div>
@@ -272,12 +269,12 @@ function HourStrip(props: {
         class="flex items-start justify-center"
         style={{ gap: `${String(BAR_GAP)}px` }}
         role="list"
-        aria-label="Pages per hour, newest first"
+        aria-label={t().history.perHour}
       >
         <For each={hours()}>
           {(hour) => {
             const count = (): number => props.counts[hour] ?? 0;
-            const label = (): string => `${fmt().hour(hour)}, ${plural(count(), "page")}`;
+            const label = (): string => t().history.hourPages(fmt().hour(hour), count());
             return (
               <div
                 role="listitem"
@@ -439,9 +436,9 @@ export function HistoryView(props: {
     const counts = kindCounts(entries, hopCount);
     return KINDS.map((kind) => ({
       id: kind,
-      label: KIND_LABELS[kind].label,
-      icon: KIND_LABELS[kind].icon,
-      tone: KIND_LABELS[kind].tone,
+      label: t().history[kind],
+      icon: KIND_ICONS[kind].icon,
+      tone: KIND_ICONS[kind].tone,
       count: counts[kind],
       state: stateOf(pick(entries, new Set([kind])).urls, selected())
     }));
@@ -464,19 +461,17 @@ export function HistoryView(props: {
   const skipped = (): number => [...skippedKept()].filter((url) => !selected().has(url)).length;
   const summarySub = (): string | undefined => {
     const parts = [
-      selectedDays() > 1 ? `on ${String(selectedDays())} days` : null,
-      hiddenHops() > 0 ? `plus ${plural(hiddenHops(), "redirect")}` : null,
-      skipped() > 0 ? `${plural(skipped(), "kept page")} skipped` : null
+      selectedDays() > 1 ? t().bar.onDays(selectedDays()) : null,
+      hiddenHops() > 0 ? t().bar.plusRedirects(hiddenHops()) : null,
+      skipped() > 0 ? t().bar.keptSkipped(skipped()) : null
     ].filter((part) => part !== null);
-    if (parts.length === 0) return undefined;
-    const text = parts.join(", ");
-    return text.charAt(0).toUpperCase() + text.slice(1);
+    return parts.length === 0 ? undefined : t().bar.facts(parts);
   };
 
   const confirm = createMemo(() => {
     const urls = [...selected()];
     const kept = urls.filter((url) => keepStatus(url, props.rules) !== "not-kept");
-    const text = confirmText({
+    const text = confirmText(t(), {
       pages: urls.length,
       hiddenHops: hiddenHops(),
       kept: kept.length,
@@ -497,7 +492,7 @@ export function HistoryView(props: {
       "user-selected",
       cascadeLookups(props.db, props.rules)
     );
-    const done = doneText({ pages: result.allowed.length, hiddenHops: hops });
+    const done = doneText(t(), { pages: result.allowed.length, hiddenHops: hops });
     showToast(done.title, done.detail);
     await foldAway(rowsFor("data-row", result.allowed));
     setRemoved(new Set([...removed(), ...result.allowed]));
@@ -584,14 +579,14 @@ export function HistoryView(props: {
               onClick={() => props.onShowNew()}
             >
               <Icon name="refresh" size={16} class="text-muted" />
-              {plural(props.newPages, "new page")}
+              {t().refresh.newPages(props.newPages)}
             </button>
           ) : undefined
         }
         status={
           <SelectionSummary
             active={selected().size > 0}
-            head={`${plural(selected().size, "page")} selected`}
+            head={t().bar.pagesSelected(selected().size)}
             sub={summarySub()}
           />
         }
@@ -601,7 +596,7 @@ export function HistoryView(props: {
             value={props.search}
             onInput={props.onSearch}
             onClose={search.close}
-            label="Search history"
+            label={t().search.history}
           />
         }
         rowOpen={filterState.open()}
@@ -624,12 +619,12 @@ export function HistoryView(props: {
         <Show when={props.searching || filtered()}>
           <div class="flex min-w-0 grow-12 basis-0 items-baseline gap-2 px-1">
             <span id="match-label" class="font-semibold whitespace-nowrap">
-              {narrowedBy(props.searching, filtered())}
+              {t().matching[narrowedBy(props.searching, filtered()) ?? "search"]}
             </span>
             <span id="match-count" class="text-sm whitespace-nowrap text-muted">
               {props.searching && !props.query.ok
-                ? "Invalid regex in search"
-                : plural(feed().length, "page")}
+                ? t().search.invalidRegex
+                : t().common.pages(feed().length)}
             </span>
           </div>
         </Show>
@@ -643,7 +638,7 @@ export function HistoryView(props: {
                 type="button"
                 id="previous-day"
                 class={iconButton}
-                aria-label="Previous day"
+                aria-label={t().history.previousDay}
                 disabled={prev() === null}
                 onClick={() => {
                   const key = prev();
@@ -658,13 +653,18 @@ export function HistoryView(props: {
                 aria-haspopup="dialog"
                 aria-expanded={calendarOpen() ? "true" : "false"}
                 class={[
-                  "flex w-52 shrink-0 flex-col items-center rounded-control px-2 py-1 leading-tight transition-colors duration-150 ease-out hover:bg-sel",
+                  "flex min-w-52 shrink-0 flex-col items-center rounded-control px-2 py-1 leading-tight transition-colors duration-150 ease-out hover:bg-sel",
                   calendarOpen() ? "bg-sel" : ""
                 ]}
                 onClick={() => setCalendarOpen((value) => !value)}
               >
-                <span class="text-xs text-muted">{relativeLabel(current()) ?? "Showing"}</span>
-                <span id="day-title" class="inline-flex items-center gap-1 font-semibold">
+                <span class="text-xs text-muted">
+                  {relativeLabel(current()) ?? t().history.showing}
+                </span>
+                <span
+                  id="day-title"
+                  class="inline-flex items-center gap-1 font-semibold whitespace-nowrap"
+                >
                   {fmt().day(keyToDate(current()))}
                   <Icon
                     name="down"
@@ -677,7 +677,7 @@ export function HistoryView(props: {
                 type="button"
                 id="next-day"
                 class={iconButton}
-                aria-label="Next day"
+                aria-label={t().history.nextDay}
                 disabled={next() === null}
                 onClick={() => {
                   const key = next();
@@ -721,7 +721,7 @@ export function HistoryView(props: {
         <div class="flex items-center gap-3 px-4">
           <TriCheckbox
             id="select-matches"
-            label={`Select all ${plural(pick(feed(), ALL_KINDS).urls.length, "match", "matches")}`}
+            label={t().history.selectMatches(pick(feed(), ALL_KINDS).urls.length)}
             class="font-semibold"
             state={stateOf(pick(feed(), ALL_KINDS).urls, selected())}
             onChange={() => toggleBulk(feed(), ALL_KINDS)}
@@ -734,7 +734,7 @@ export function HistoryView(props: {
         fallback={
           <EmptyState
             icon={props.searching || filtered() ? "search" : "clock"}
-            text={props.searching || filtered() ? "No pages match." : "No history yet."}
+            text={props.searching || filtered() ? t().history.noMatch : t().history.empty}
           />
         }
       >
@@ -758,9 +758,9 @@ export function HistoryView(props: {
                   <Show when={relativeLabel(day().key)}>
                     {(label) => <span class="text-sm text-muted">{label()}</span>}
                   </Show>
-                  <span class="text-sm text-faint">{plural(day().entries.length, "page")}</span>
+                  <span class="text-sm text-faint">{t().common.pages(day().entries.length)}</span>
                   <KindMenu
-                    label={`Select in ${fmt().day(keyToDate(day().key))}`}
+                    label={t().history.selectIn(fmt().day(keyToDate(day().key)))}
                     all={{ count: day().entries.length, state: stateOf(urls(), selected()) }}
                     onAll={() => toggleBulk(day().entries, ALL_KINDS)}
                     kinds={kindOptions(day().entries)}
@@ -785,7 +785,7 @@ export function HistoryView(props: {
                             onChange={() => toggleBulk(hour().entries, ALL_KINDS)}
                           />
                           <span class="text-xs text-muted">
-                            {plural(hour().entries.length, "page")}
+                            {t().common.pages(hour().entries.length)}
                           </span>
                         </div>
                         <ul class="flex flex-col">

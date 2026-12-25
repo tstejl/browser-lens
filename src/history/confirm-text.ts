@@ -1,3 +1,5 @@
+import type { Messages } from "../i18n/en";
+
 /** What the delete confirmation says about a selection. */
 export interface ConfirmText {
   readonly title: string;
@@ -5,38 +7,40 @@ export interface ConfirmText {
   readonly facts: readonly { readonly kind: "kept" | "final"; readonly text: string }[];
 }
 
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
-}
-
 /**
  * The question and facts shown before a selection is deleted. The title names everything that
  * goes, hidden hops included; a line warns when keep-list pages are among them.
  */
-export function confirmText(selection: {
-  pages: number;
-  hiddenHops: number;
-  kept: number;
-  keptWithTrackers: number;
-}): ConfirmText {
-  const hops = selection.hiddenHops > 0 ? ` and ${plural(selection.hiddenHops, "redirect")}` : "";
-  const facts: { kind: "kept" | "final"; text: string }[] = [];
-  if (selection.kept > 0) {
-    const what = selection.kept === 1 ? "is a kept page" : "are kept pages";
-    const tracked = selection.keptWithTrackers === selection.kept ? " with trackers" : "";
-    facts.push({ kind: "kept", text: `${String(selection.kept)} ${what}${tracked}` });
+export function confirmText(
+  messages: Messages,
+  selection: {
+    pages: number;
+    hiddenHops: number;
+    kept: number;
+    keptWithTrackers: number;
   }
-  facts.push({ kind: "final", text: "This can't be undone" });
-  return { title: `Delete ${plural(selection.pages, "page")}${hops}?`, facts };
+): ConfirmText {
+  const { confirm } = messages;
+  const { kept } = selection;
+  const facts: { kind: "kept" | "final"; text: string }[] = [];
+  if (kept > 0) {
+    const tracked = selection.keptWithTrackers === kept;
+    facts.push({
+      kind: "kept",
+      text: tracked ? confirm.keptPagesWithTrackers(kept) : confirm.keptPages(kept)
+    });
+  }
+  facts.push({ kind: "final", text: confirm.final });
+  return { title: confirm.deletePages(selection.pages, selection.hiddenHops), facts };
 }
 
-/** What the toast says once a deletion is done: what went, and the hidden hops that went with it. */
+/** What the toast says once pages are deleted: how many, and the hidden hops that went too. */
 export function doneText(
-  deleted: { pages: number; hiddenHops: number },
-  noun: { one: string; many: string } = { one: "page", many: "pages" }
+  messages: Messages,
+  deleted: { pages: number; hiddenHops: number }
 ): { title: string; detail?: string } {
-  const title = `${plural(deleted.pages, noun.one, noun.many)} deleted`;
+  const title = messages.done.pages(deleted.pages);
   return deleted.hiddenHops > 0
-    ? { title, detail: `and ${plural(deleted.hiddenHops, "redirect")} with them` }
+    ? { title, detail: messages.done.redirectsToo(deleted.hiddenHops) }
     : { title };
 }

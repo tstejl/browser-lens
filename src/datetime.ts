@@ -1,4 +1,4 @@
-/** How the person wants dates and times shown. "system" follows the browser's language. */
+/** How the person wants dates and times shown. "system" follows the browser. */
 export interface DateTimePrefs {
   readonly time: "system" | "24" | "12";
   readonly date: DatePattern;
@@ -49,7 +49,7 @@ export interface DateTimeFormat {
   whenWithDay(ms: number): string;
   /** "Sunday, December 13": a day's title. */
   day(date: Date): string;
-  /** "Mo", "Tu": a short weekday for the calendar's column heads. */
+  /** "Mo", "Tu", or "月" in Japanese: a short weekday for the calendar's column heads. */
   weekday(date: Date): string;
   /** "December 2026", for the calendar. */
   month(date: Date): string;
@@ -93,53 +93,79 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
+/** Japanese and Chinese set the date, the weekday and the time side by side, without commas. */
+function isCjk(locale: string): boolean {
+  return /^(?:ja|zh)\b/u.test(locale);
+}
+
 /**
- * Builds the formatter for the given preferences. `locale` is the browser's language; tests pass
- * one so the output is fixed.
+ * Builds the formatter for the given preferences. `locale` is the language dates are written in.
+ * `systemLocale` is the browser's own language, whose region decides the clock and the week start
+ * for "system": someone in London reading the UI in Japanese keeps a week that starts on Monday.
+ * Tests pass both so the output is fixed.
  */
 export function makeDateTimeFormat(
   prefs: DateTimePrefs,
-  locale: string = navigator.language
+  locale: string = navigator.language,
+  systemLocale: string = locale
 ): DateTimeFormat {
   const pattern = prefs.date;
-  const twelveHour = prefs.time === "system" ? usesTwelveHour(locale) : prefs.time === "12";
+  const cjk = isCjk(locale);
+  const twelveHour = prefs.time === "system" ? usesTwelveHour(systemLocale) : prefs.time === "12";
+  // Midnight is 午前0時 in Japanese, not 12.
+  const hourCycle = locale.startsWith("ja") ? "h11" : "h12";
   const clock: Intl.DateTimeFormatOptions = twelveHour
-    ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" }
+    ? { hour: "numeric", minute: "2-digit", hourCycle }
     : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
   const timeFormat = new Intl.DateTimeFormat(locale, clock);
   const time = (ms: number): string => timeFormat.format(ms);
+  const hourFormat = new Intl.DateTimeFormat(locale, { hour: "numeric", hourCycle });
   const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const shortDay = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  const shortDateWithDay = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+  });
   const longDay = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long"
   });
   const longWeekday = new Intl.DateTimeFormat(locale, { weekday: "long" });
-  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  const narrowWeekday = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
   const dateOf = (ms: number): string =>
     pattern === "system" ? shortDate.format(ms) : numericDate(new Date(ms), pattern);
+  const dateWithDay = (ms: number): string => {
+    if (!cjk) return `${shortDay.format(ms)}, ${dateOf(ms)}`;
+    if (pattern === "system") return shortDateWithDay.format(ms);
+    const weekday = shortDay.format(ms);
+    return locale.startsWith("ja") ? `${dateOf(ms)}(${weekday})` : `${dateOf(ms)} ${weekday}`;
+  };
+  const beforeTime = cjk ? " " : ", ";
   return {
     time,
     date: dateOf,
-    when: (ms) => `${dateOf(ms)}, ${time(ms)}`,
-    whenWithDay: (ms) => `${shortDay.format(ms)}, ${dateOf(ms)}, ${time(ms)}`,
-    day: (date) =>
-      pattern === "system"
-        ? longDay.format(date)
-        : `${longWeekday.format(date)}, ${numericDate(date, pattern)}`,
-    month: (date) => monthFormat.format(date),
-    weekday: (date) => weekdayFormat.format(date).slice(0, 2),
-    hour: (hour) => {
-      if (!twelveHour) return `${pad(hour)}:00`;
-      return `${String(hour % 12 === 0 ? 12 : hour % 12)} ${hour < 12 ? "AM" : "PM"}`;
+    when: (ms) => `${dateOf(ms)}${beforeTime}${time(ms)}`,
+    whenWithDay: (ms) => `${dateWithDay(ms)}${beforeTime}${time(ms)}`,
+    day: (date) => {
+      if (pattern === "system") return longDay.format(date);
+      const numeric = numericDate(date, pattern);
+      const weekday = longWeekday.format(date);
+      return cjk ? `${numeric} ${weekday}` : `${weekday}, ${numeric}`;
     },
+    month: (date) => monthFormat.format(date),
+    weekday: (date) => (cjk ? narrowWeekday.format(date) : shortDay.format(date).slice(0, 2)),
+    hour: (hour) =>
+      twelveHour ? hourFormat.format(new Date(2026, 0, 1, hour)) : `${pad(hour)}:00`,
     hourShort: (hour) => {
-      if (!twelveHour) return pad(hour);
+      // "午後9" does not fit under a bar, so Japanese and Chinese count these labels to 23.
+      if (!twelveHour || cjk) return pad(hour);
       return `${String(hour % 12 === 0 ? 12 : hour % 12)}${hour < 12 ? "a" : "p"}`;
     },
-    weekStart: prefs.weekStart === "system" ? localeWeekStart(locale) : WEEK_START[prefs.weekStart],
+    weekStart:
+      prefs.weekStart === "system" ? localeWeekStart(systemLocale) : WEEK_START[prefs.weekStart],
     twelveHour
   };
 }

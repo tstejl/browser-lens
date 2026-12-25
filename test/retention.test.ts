@@ -209,9 +209,9 @@ describe("retention rule edge cases", () => {
 
   test("a line must be exactly '<site or *> <number><unit>'", () => {
     const parsed = parseRetention("x a.com 1h\na.com 1hx\n  b.com\t2d  \n..c.com 1m\nd.com  3h");
-    expect(parsed.errors.map((error) => [error.line, error.message])).toEqual([
-      [1, 'Expected "<site or *> <number><m|h|d>"'],
-      [2, 'Expected "<site or *> <number><m|h|d>"']
+    expect(parsed.errors).toEqual([
+      { line: 1, kind: "format" },
+      { line: 2, kind: "format" }
     ]);
     expect(parsed.rules).toEqual([
       { domain: "b.com", ms: 2 * DAY },
@@ -224,7 +224,7 @@ describe("retention rule edge cases", () => {
     const rules = parseRetention("* 2h").rules;
     expect(retentionFor("https://anything.test/", rules)).toBe(2 * HOUR);
     expect(parseRetention("a.com 1h\na.com 2h").errors).toEqual([
-      { line: 2, message: '"a.com" already has a rule' }
+      { line: 2, kind: "duplicate", site: "a.com" }
     ]);
   });
 });

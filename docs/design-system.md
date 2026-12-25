@@ -29,6 +29,8 @@ Other scales:
 - Font: Inter (bundled, variable weight) via `font-sans`. Weights come from
   `--bl-weight-normal/medium/semibold` (400/500/600). Dark mode thins them to 370/470/570,
   because light text on a dark background looks heavier; a debug setting turns that off.
+  Inter has no Japanese or Chinese characters, so `--bl-font-cjk` names the system UI fonts for
+  each language, chosen by `lang` on `<html>`.
 - Grid: every length sits on a 4 px grid, and larger steps prefer multiples of 8.
   - Spacing, sizes and positions use whole Tailwind steps (`gap-2` is 8 px, `h-9` is 36 px);
     half steps such as `gap-1.5` or `px-2.5` are not allowed.
@@ -90,6 +92,7 @@ The accent is a single token, so it can be changed in one place.
 | Text reaches 4.5:1 contrast on every surface it uses, icons and checkboxes 3:1, in light and dark | `test/theme-contrast.test.ts` |
 | No raw colors outside `theme.css`         | `scripts/design-lint.ts`      |
 | No Tailwind arbitrary values such as `p-[13px]` | `scripts/design-lint.ts` |
+| No English text written into a component; it comes from `src/i18n/` | `scripts/design-lint.ts` |
 | No middle dots or bullets joining facts in one line of text | `scripts/design-lint.ts` |
 
 `LEGACY` in `scripts/design-lint.ts` held pages written before the design system. Every page has

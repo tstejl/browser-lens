@@ -54,6 +54,14 @@ test("saves, loads and parses keep rules through chrome.storage.local", async ()
   }
 });
 
+test("an unknown language falls back to the browser's", () => {
+  expect(parseSettings({ language: "xx", theme: "dark" })).toEqual({
+    ...DEFAULT_SETTINGS,
+    theme: "dark"
+  });
+  expect(parseSettings({ language: "zh-TW" }).language).toBe("zh-TW");
+});
+
 test("an unknown theme falls back to system without losing the other settings", () => {
   expect(parseSettings({ keepList: "a.test", theme: "sepia" })).toEqual({
     ...DEFAULT_SETTINGS,

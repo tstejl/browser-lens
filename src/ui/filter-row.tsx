@@ -8,11 +8,14 @@ import {
   type Age,
   type Filters
 } from "../history/filters";
+import { t } from "../i18n";
 import { Icon, type IconName } from "./icons";
 
-export interface FilterType<T extends string> {
+/** The types a filter row can offer; the catalogs name them under `filter`. */
+type TypeId = "ordinary" | "hops" | "trackers" | "embedded";
+
+export interface FilterType<T extends TypeId> {
   readonly id: T;
-  readonly label: string;
   readonly icon: IconName;
   /** Tailwind text color class for the icon, e.g. "text-hop". */
   readonly tone: string;
@@ -62,7 +65,7 @@ export function FilterButton<T extends string>(props: {
       id="filter-toggle"
       aria-expanded={props.open ? "true" : "false"}
       aria-controls="filter-row"
-      title={props.open ? "Close filters and clear them" : "Filter by type and age"}
+      title={props.open ? t().filter.closeHint : t().filter.openHint}
       class={[
         "inline-flex h-9 shrink-0 items-center gap-2 rounded-control border px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel active:scale-97",
         props.open || count() > 0 ? "border-accent bg-sel" : "border-border bg-surface"
@@ -70,7 +73,7 @@ export function FilterButton<T extends string>(props: {
       onClick={() => props.onToggle()}
     >
       <Icon name="filter" size={16} />
-      Filter
+      {t().filter.open}
       <Show when={count() > 0}>
         <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold text-accent-fg">
           {count()}
@@ -87,7 +90,7 @@ const toggle =
  * One row of filters under the sticky bar: Type (several may be on) and Older than (one choice:
  * a preset, pressed again to go back to any age, or a day). Reset shows only while a filter is on.
  */
-export function FilterRow<T extends string>(props: {
+export function FilterRow<T extends TypeId>(props: {
   types: readonly FilterType<T>[];
   filters: Filters<T>;
   onChange: (filters: Filters<T>) => void;
@@ -109,7 +112,7 @@ export function FilterRow<T extends string>(props: {
           groups, never inside one. */}
       <div class="flex items-center gap-2">
         <span class="font-semibold text-muted" id="filter-type-label">
-          Type
+          {t().filter.type}
         </span>
         <div class="flex gap-2" role="group" aria-labelledby="filter-type-label">
           <For each={props.types}>
@@ -129,7 +132,7 @@ export function FilterRow<T extends string>(props: {
                   onClick={() => flip(type.id)}
                 >
                   <Icon name={type.icon} size={16} class={type.tone} />
-                  {type.label}
+                  {t().filter[type.id]}
                 </button>
               );
             }}
@@ -140,7 +143,7 @@ export function FilterRow<T extends string>(props: {
       <span class="mx-1 hidden h-6 w-px bg-border xl:block" aria-hidden="true" />
       <div class="flex items-center gap-2">
         <span class="font-semibold text-muted" id="filter-age-label">
-          Older than
+          {t().filter.olderThan}
         </span>
         <div
           class="flex overflow-hidden rounded-control border border-border"
@@ -163,7 +166,7 @@ export function FilterRow<T extends string>(props: {
                 ]}
                 onClick={() => setAge(isAge(months) ? ANY_AGE : { kind: "months", months })}
               >
-                {months === 1 ? "1 month" : `${String(months)} months`}
+                {t().filter.months(months)}
               </button>
             )}
           </For>
@@ -174,7 +177,7 @@ export function FilterRow<T extends string>(props: {
             day() === "" ? "border-border" : "border-accent text-fg"
           ]}
         >
-          <span class="sr-only">Older than a date</span>
+          <span class="sr-only">{t().filter.olderThanDate}</span>
           <input
             type="date"
             id="filter-age-date"
@@ -195,7 +198,7 @@ export function FilterRow<T extends string>(props: {
           onClick={() => props.onChange({ types: new Set<T>(), age: ANY_AGE })}
         >
           <Icon name="x" size={12} />
-          Reset
+          {t().filter.reset}
         </button>
       </Show>
     </div>

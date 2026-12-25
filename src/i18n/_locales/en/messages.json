@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "See and clean the history entries your browser hides, so autocomplete stays tidy."
+  },
+  "actionTitle": {
+    "message": "Open Browser Lens history"
+  }
+}

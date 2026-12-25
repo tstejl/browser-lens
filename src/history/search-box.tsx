@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { durationMs } from "../ui/motion";
 import { createEffect, createSignal, onSettled, untrack } from "solid-js";
+import { t } from "../i18n";
 import { Icon } from "../ui/icons";
 
 /**
@@ -73,7 +74,7 @@ export function SearchButton(props: { open: boolean; onToggle: () => void }): JS
       id="search-open"
       aria-expanded={props.open ? "true" : "false"}
       aria-controls="search-row"
-      title={props.open ? "Close search and clear it" : "Search (/ or Ctrl+K)"}
+      title={props.open ? t().search.closeHint : t().search.openHint}
       class={[
         "inline-flex h-9 shrink-0 items-center gap-2 rounded-control border px-3 text-fg transition-colors duration-150 ease-out hover:bg-sel active:scale-97",
         props.open ? "border-accent bg-sel" : "border-border bg-surface"
@@ -81,7 +82,7 @@ export function SearchButton(props: { open: boolean; onToggle: () => void }): JS
       onClick={() => props.onToggle()}
     >
       <Icon name="search" size={16} />
-      Search
+      {t().search.open}
     </button>
   );
 }
@@ -102,7 +103,7 @@ export function SearchRow(props: {
         id="search"
         type="search"
         aria-label={props.label}
-        placeholder="Search words, site:example.com or re:pattern"
+        placeholder={t().search.placeholder}
         class="h-11 min-w-0 flex-1 rounded-control border border-border bg-bg px-4 text-base text-fg outline-none placeholder:text-faint"
         value={props.value}
         onInput={(event) => props.onInput(event.currentTarget.value)}
@@ -120,7 +121,7 @@ export function SearchRow(props: {
         onClick={() => props.onClose()}
       >
         <Icon name="x" size={16} />
-        Close
+        {t().common.close}
       </button>
     </div>
   );

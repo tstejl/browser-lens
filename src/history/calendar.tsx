@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, untrack } from "solid-js";
+import { t } from "../i18n";
 import { Icon } from "../ui/icons";
 import { dayKey, keyToDate, monthGrid } from "./days";
 import { fmt } from "./format";
@@ -63,14 +64,14 @@ export function Calendar(props: {
       ref={(el) => (root = el)}
       id="calendar"
       role="dialog"
-      aria-label="Go to a day"
+      aria-label={t().history.goToDay}
       class="bar-pop pop-in absolute top-full right-0 left-0 z-20 mt-2 rounded-panel border border-border bg-raised p-3 shadow-raised"
     >
       <div class="mb-2 flex items-center justify-between">
         <button
           type="button"
           class={navButton}
-          aria-label="Previous month"
+          aria-label={t().history.previousMonth}
           onClick={() => step(-1)}
         >
           <Icon name="left" size={16} />
@@ -81,7 +82,7 @@ export function Calendar(props: {
         <button
           type="button"
           class={navButton}
-          aria-label="Next month"
+          aria-label={t().history.nextMonth}
           disabled={atToday()}
           onClick={() => step(1)}
         >
@@ -124,7 +125,7 @@ export function Calendar(props: {
           class="inline-flex h-8 items-center rounded-control border border-border px-3 text-sm hover:bg-sel"
           onClick={() => props.onPick(today)}
         >
-          Today
+          {t().history.today}
         </button>
       </div>
     </div>
