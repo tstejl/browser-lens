@@ -230,7 +230,7 @@ export const en = {
   keepList: {
     title: "Keep list",
     about:
-      "Selecting a whole day, hour, site or session skips these pages, and automatic cleanup never removes them. You can still delete one by selecting it yourself.",
+      "Selecting a whole day, hour, site or session skips these pages, except those with trackers. Automatic cleanup never deletes any of them. You can still delete one by selecting it yourself.",
     types: {
       site: { label: "Site", explains: "Every page of the site and its subdomains." },
       "starts-with": { label: "Starts with", explains: "Addresses that begin with this." },

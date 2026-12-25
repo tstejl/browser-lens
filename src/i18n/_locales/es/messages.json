@@ -1,6 +1,6 @@
 {
   "description": {
-    "message": "Muestra y borra las entradas del historial que el navegador oculta, para que el autocompletado quede limpio."
+    "message": "Muestra y borra entradas del historial que el navegador oculta, para mantener limpias las sugerencias de la barra de direcciones."
   },
   "actionTitle": {
     "message": "Abrir el historial de Browser Lens"

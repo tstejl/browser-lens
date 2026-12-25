@@ -217,27 +217,31 @@ and English otherwise.
   and the week start from the browser's own language.
 - Spanish text runs about a third longer than English. Give buttons a minimum width, not a fixed one;
   `e2e/languages.e2e.ts` checks every view for text that spills out or is left in English.
+- Start from the term Chrome's own translation uses, unless the table below says otherwise.
+- When a kept page is about to be deleted, say so in the same sentence. "3 are kept" alone reads
+  as "3 will be spared" in every language checked.
 - `src/i18n/_locales/` holds only what the browser itself shows: the extension's description and
   the toolbar button's tooltip. Chrome's own `chrome.i18n` can't switch language at runtime.
 
 The vocabulary, one word per idea as in English:
 
-| English           | Japanese       | Spanish               | Simplified Chinese | Traditional Chinese |
-| ----------------- | -------------- | --------------------- | ------------------ | ------------------- |
-| page              | ページ         | página                | 网页               | 網頁                |
-| redirect          | リダイレクト   | redirección           | 重定向             | 重新導向            |
-| embedded          | 埋め込み       | incrustada            | 嵌入               | 內嵌                |
-| hidden entry      | 非表示の項目   | entrada oculta        | 隐藏条目           | 隱藏項目            |
-| site              | サイト         | sitio                 | 网站               | 網站                |
-| session           | セッション     | sesión                | 会话               | 工作階段            |
-| tracker           | トラッカー     | rastreador            | 跟踪器             | 追蹤器              |
-| regex             | 正規表現       | regex                 | 正则表达式         | 正規表示式          |
-| keep list         | 保持リスト     | lista de conservación | 保留列表           | 保留清單            |
-| select            | 選択           | seleccionar           | 选择               | 選取                |
-| delete            | 削除           | borrar                | 删除               | 刪除                |
-| remove (rule)     | 外す           | quitar                | 移除               | 移除                |
-| clear (selection) | 選択解除       | deseleccionar         | 取消选择           | 取消選取            |
-| cleanup           | クリーンアップ | limpieza              | 清理               | 清理                |
+| English           | Japanese       | Spanish            | Simplified Chinese | Traditional Chinese |
+| ----------------- | -------------- | ------------------ | ------------------ | ------------------- |
+| page              | ページ         | página             | 网页               | 網頁                |
+| redirect          | リダイレクト   | redirección        | 重定向             | 重新導向            |
+| embedded          | 埋め込み       | incrustada         | 嵌入               | 內嵌                |
+| hidden entry      | 非表示の項目   | entrada oculta     | 隐藏的条目         | 隱藏的項目          |
+| normal history    | 通常の履歴     | historial normal   | 普通历史记录       | 一般歷史記錄        |
+| site              | サイト         | sitio              | 网站               | 網站                |
+| session           | セッション     | sesión             | 会话               | 工作階段            |
+| tracker           | トラッカー     | rastreador         | 跟踪器             | 追蹤器              |
+| regex             | 正規表現       | regex              | 正则表达式         | 正規表示式          |
+| keep list         | 保持リスト     | páginas protegidas | 保留列表           | 保留清單            |
+| select            | 選択           | seleccionar        | 选择               | 選取                |
+| delete            | 削除           | borrar             | 删除               | 刪除                |
+| remove (rule)     | 外す           | quitar             | 移除               | 移除                |
+| clear (selection) | 選択解除       | deseleccionar      | 取消选择           | 取消選取            |
+| cleanup           | クリーンアップ | limpieza           | 清理               | 清理                |
 
 ## Skills
 
