@@ -1,6 +1,6 @@
 {
   "description": {
-    "message": "查看并清理浏览器隐藏的历史记录条目，让地址栏的自动补全保持整洁。"
+    "message": "查看并清理浏览器隐藏的历史记录条目，避免地址栏的自动补全出现杂乱的建议。"
   },
   "actionTitle": {
     "message": "打开 Browser Lens 历史记录"

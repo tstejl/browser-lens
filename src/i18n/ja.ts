@@ -16,7 +16,7 @@ export const ja: Messages = {
   },
 
   nav: {
-    views: "ビュー",
+    views: "表示の切り替え",
     browse: "閲覧",
     rules: "ルール",
     history: "履歴",
@@ -43,7 +43,7 @@ export const ja: Messages = {
     open: "検索",
     openHint: "検索（/ または Ctrl+K）",
     closeHint: "検索を閉じて条件を消去",
-    placeholder: "キーワード、site:example.com、re:正規表現 で検索",
+    placeholder: "キーワード、site:example.com、re:正規表現",
     history: "履歴を検索",
     hidden: "非表示の項目を検索",
     invalidRegex: "検索の正規表現が正しくありません"
@@ -51,12 +51,12 @@ export const ja: Messages = {
 
   filter: {
     open: "絞り込み",
-    openHint: "種類と古さで絞り込む",
+    openHint: "種類と日付で絞り込む",
     closeHint: "絞り込みを閉じて条件を消去",
     type: "種類",
-    olderThan: "これ以前",
+    olderThan: "次より古い",
     olderThanDate: "指定した日付より前",
-    months: (n) => `${String(n)} か月前`,
+    months: (n) => `${String(n)} か月`,
     reset: "リセット",
     ordinary: "通常",
     hops: "リダイレクト",
@@ -65,9 +65,9 @@ export const ja: Messages = {
   },
 
   matching: {
-    search: "検索に一致",
-    filters: "絞り込みに一致",
-    both: "検索と絞り込みに一致"
+    search: "検索結果",
+    filters: "絞り込み結果",
+    both: "検索と絞り込みの結果"
   },
 
   bar: {
@@ -80,7 +80,7 @@ export const ja: Messages = {
     hiddenSelected: (n) => `非表示の項目を ${String(n)} 件選択中`,
     onDays: (n) => `${String(n)} 日分`,
     plusRedirects: (n) => `ほかにリダイレクト ${String(n)} 件`,
-    keptSkipped: (n) => `保持ページ ${String(n)} 件を除外`,
+    keptSkipped: (n) => `保持対象の ${String(n)} ページは選択していません`,
     facts: (parts) => parts.join("、")
   },
 
@@ -90,17 +90,18 @@ export const ja: Messages = {
         ? `${String(pages)} ページとリダイレクト ${String(redirects)} 件を削除しますか？`
         : `${String(pages)} ページを削除しますか？`,
     deleteHidden: (n) => `非表示の項目 ${String(n)} 件を削除しますか？`,
-    keptPages: (n) => `${String(n)} 件は保持ページです`,
-    keptPagesWithTrackers: (n) => `${String(n)} 件はトラッカー付きの保持ページです`,
-    onKeepList: (n) => `${String(n)} 件は保持リストにあります`,
-    alsoFromHistory: (n) => `${String(n)} 件は通常の履歴からも消えます`,
+    keptPages: (n) => `うち ${String(n)} ページは保持リストにありますが、削除されます`,
+    keptPagesWithTrackers: (n) =>
+      `うち ${String(n)} ページは保持リストにあるトラッカー付きのページですが、削除されます`,
+    onKeepList: (n) => `うち ${String(n)} 件は保持リストにありますが、削除されます`,
+    alsoFromHistory: (n) => `うち ${String(n)} 件は通常の履歴からも削除されます`,
     final: "この操作は元に戻せません"
   },
 
   done: {
     pages: (n) => `${String(n)} ページを削除しました`,
     hidden: (n) => `非表示の項目 ${String(n)} 件を削除しました`,
-    redirectsToo: (n) => `リダイレクト ${String(n)} 件も削除`
+    redirectsToo: (n) => `リダイレクト ${String(n)} 件も削除しました`
   },
 
   history: {
@@ -109,13 +110,14 @@ export const ja: Messages = {
     showing: "表示中",
     previousDay: "前の日",
     nextDay: "次の日",
-    goToDay: "日付に移動",
+    goToDay: "日付を指定して移動",
     previousMonth: "前の月",
     nextMonth: "次の月",
     perHour: "時間帯ごとのページ数（新しい順）",
     hourPages: (hour, n) => `${hour}、${String(n)} ページ`,
     selectIn: (day) => `${day}のページを選択`,
-    selectMatches: (n) => `一致した ${String(n)} 件をすべて選択`,
+    selectMatches: (n) =>
+      n === 1 ? "一致した 1 ページを選択" : `一致した ${String(n)} ページをすべて選択`,
     allPages: "すべてのページ",
     ordinary: "通常のページ",
     hops: "リダイレクトのあるページ",
@@ -139,30 +141,31 @@ export const ja: Messages = {
       "同じサイトのページを 30 分以内の間隔で開くと、ひとつのセッションにまとまります。",
     lastVisit: (when) => `最終アクセス ${when}`,
     selectGroup: (title) => `${title} を選択`,
-    openAll: (n) => `${String(n)} ページすべてを履歴で開く`,
-    open: "履歴で開く",
+    openAll: (n) => `${String(n)} ページすべてを履歴に表示`,
+    open: "履歴に表示",
     empty: "履歴にはまだ何もありません。"
   },
 
   hidden: {
     title: "非表示の項目",
     about:
-      "ブラウザは、リダイレクトと埋め込みページを履歴の一覧に表示しません。このページは、それらを History ファイルのコピーから見つけます。削除はブラウザを通して行われます。",
+      "ブラウザは、リダイレクトと埋め込みページを履歴の一覧に表示しません。この画面では、それらを History ファイルのコピーから見つけます。削除はファイルではなく、ブラウザの履歴に対して行われます。",
     aboutLabel: "非表示の項目について",
     choose: "History ファイルを選択してください",
-    chooseDetail: "このデバイス上で読み取るだけで、変更はしません。",
+    chooseDetail: "このデバイス上で読み込むだけで、変更はしません。",
     chooseFile: "ファイルを選択",
     chooseAnother: "別のファイルを選択",
-    reading: "読み取り中",
+    reading: "読み込み中",
     loadedAt: (time) => `${time} に読み込みました`,
     drop: "History ファイルをドロップ",
-    dropDetail: "このページのどこにでもドロップできます",
+    dropDetail: "この画面のどこにでもドロップできます",
     notHistoryFile: "これはブラウザの History ファイルではありません。",
-    readFailed: (reason) => `ファイルを読み取れませんでした（${reason}）`,
+    readFailed: (reason) => `ファイルを読み込めませんでした（${reason}）`,
     where: "History ファイルの場所",
     whereHelp:
-      "ファイル選択画面の名前欄にパスを貼り付けてください。ブラウザの実行中に読み取れない場合は、ファイルを別の場所にコピーして、そのコピーを選択してください。",
-    whereProfiles: "ほかのプロファイルでは、Default の代わりにそのフォルダ名を使います。",
+      "ファイル選択画面のファイル名の入力欄にパスを貼り付けてください。ブラウザの起動中に読み込めない場合は、ファイルを別の場所にコピーして、そのコピーを選択してください。",
+    whereProfiles:
+      "ほかのプロファイルの場合は、パスの Default をそのプロファイルのフォルダ名に置き換えてください。",
     allShown: "表示中のすべて",
     entries: (n) => `${String(n)} 件`,
     entriesMatching: {
@@ -170,11 +173,11 @@ export const ja: Messages = {
       filters: (n) => `絞り込みに一致した ${String(n)} 件`,
       both: (n) => `検索と絞り込みに一致した ${String(n)} 件`
     },
-    found: (n) => `${String(n)} 件見つかりました`,
+    found: (n) => `${String(n)} 件を検出`,
     deleted: (n) => `${String(n)} 件削除済み`,
-    noneLeft: "このファイルに非表示の項目は残っていません。",
+    noneLeft: "削除できる非表示の項目は残っていません。",
     noMatch: "一致する非表示の項目はありません。",
-    ledTo: "移動先",
+    ledTo: "リダイレクト先",
     more: (n) => `ほか ${String(n)} 件`,
     visits: (n) => `アクセス ${String(n)} 回`,
     legend: "タグ",
@@ -186,7 +189,7 @@ export const ja: Messages = {
       },
       keyword: {
         label: "検索キーワード",
-        about: "アドレスバーからサイト内検索として入力されたものです。"
+        about: "アドレスバーのサイト内検索で入力したキーワードです。"
       },
       embedded: {
         label: "埋め込み",
@@ -198,11 +201,11 @@ export const ja: Messages = {
       },
       visible: {
         label: "履歴にあり",
-        about: "通常の履歴にもあります。すべて選択しても対象外です。"
+        about: "通常の履歴にもあります。まとめて選択しても選ばれません。"
       },
       kept: {
         label: "保持",
-        about: "保持リストに一致します。すべて選択しても対象外です。"
+        about: "保持リストのルールに一致します。まとめて選択しても選ばれません。"
       }
     }
   },
@@ -210,11 +213,11 @@ export const ja: Messages = {
   keepList: {
     title: "保持リスト",
     about:
-      "日、時間、サイト、セッションをまとめて選択しても、ここに一致するページは対象になりません。自動クリーンアップでも削除されません。自分で個別に選択すれば削除できます。",
+      "日、時間帯、サイト、セッション単位でまとめて選択しても、ここのルールに一致するページは選択されません。ただし、トラッカー付きのページは選択されます。自動クリーンアップでは、一致するページは一切削除されません。個別に選択すれば削除できます。",
     types: {
       site: { label: "サイト", explains: "サイトとそのサブドメインのすべてのページ。" },
       "starts-with": { label: "前方一致", explains: "この文字列で始まるアドレス。" },
-      exact: { label: "完全一致", explains: "文字がすべて一致する、このアドレスだけ。" },
+      exact: { label: "完全一致", explains: "このアドレスと完全に同じものだけ。" },
       pattern: { label: "正規表現", explains: "JavaScript の正規表現に一致するアドレス。" }
     },
     showType: "表示するルールの種類",
@@ -222,15 +225,15 @@ export const ja: Messages = {
     addRule: "ルールを追加",
     ruleType: "ルールの種類",
     rule: "ルール",
-    keeps: "保持",
-    skips: "対象外",
+    keeps: "一致",
+    skips: "不一致",
     scheme: "スキーム",
     valueLabel: "ルールの値",
     added: (pages) => ({
       before: "",
       after: ` を追加しました。${String(pages)} ページを保持します。続けて次のルールを入力できます。`
     }),
-    matchesNothing: "履歴に一致するページはまだありません。",
+    matchesNothing: "一致するページは履歴にまだありません。",
     keepsPages: (n) => `履歴の ${String(n)} ページを保持します。`,
     withWww: (n) => `www. を付けると ${String(n)} ページを保持します：`,
     withoutWww: (n) => `www. を外すと ${String(n)} ページを保持します：`,
@@ -242,7 +245,7 @@ export const ja: Messages = {
     removeTitle: "このルールをリストから外しますか？",
     removeNone: "現在、このルールで保持している履歴のページはありません。",
     removeDetail: (n) => `${String(n)} ページが保持されなくなります。履歴そのものは変わりません。`,
-    empty: "ルールはまだありません。保持されるページはありません。",
+    empty: "ルールがまだないため、保持対象のページはありません。",
     emptyType: "この種類のルールはありません。",
     errors: {
       empty: "保持する対象を入力してください。",
@@ -255,7 +258,7 @@ export const ja: Messages = {
   settings: {
     title: "設定",
     system: "システム",
-    systemIs: (example) => `システム（${example}）`,
+    systemIs: (example) => `自動（${example}）`,
     savedAt: (time) => `${time} に保存しました`,
     cleanupRunning: "クリーンアップを実行中",
     cleanupFinished: "クリーンアップが完了しました",
@@ -288,9 +291,9 @@ export const ja: Messages = {
 
     region: "言語と日時",
     language: "言語",
-    languageDetail: "「システム」はブラウザの言語に合わせます。",
+    languageDetail: "「自動」はブラウザの言語に合わせます。",
     dateFormat: "日付の形式",
-    dateFormatDetail: "「システム」は言語に合わせます。日付の見出しには曜日も表示します。",
+    dateFormatDetail: "「自動」は言語に合わせます。日付の見出しには曜日も表示します。",
     timeFormat: "時刻の形式",
     hour24: (example) => `24 時間制（${example}）`,
     hour12: (example) => `12 時間制（${example}）`,
@@ -299,13 +302,13 @@ export const ja: Messages = {
 
     cleanup: "自動クリーンアップ",
     cleanupAbout:
-      "リダイレクトが削除されるのは、すべてのアクセスがルールの期間より古く、保持リストになく、通常の履歴にもアクセスが表示されていない場合だけです。インストール後に記録したリダイレクトを対象に、15 分ごとに実行します。",
+      "次の条件をすべて満たすリダイレクトだけを削除します。すべてのアクセスがルールの期間より古いこと、保持リストに一致しないこと、通常の履歴にアクセスが表示されていないこと。対象はインストール後に記録したリダイレクトで、クリーンアップは 15 分ごとに実行されます。",
     cleanupAboutLabel: "リダイレクトが自動で削除される条件",
     cleanupOn: "一定期間後にリダイレクトを削除する",
     cleanupOnDetail: "初期設定はオフです。自分で開いたページは削除しません。",
     cleanupRules: "クリーンアップルール",
     cleanupRulesDetail:
-      "1 行に 1 つ、サイト（すべてのリダイレクトなら *）と期間を書きます。期間の単位は m（分）、h（時間）、d（日）です。より具体的なサイトのルールが優先されます。",
+      "1 行に 1 つ、リダイレクトのサイト（すべてのリダイレクトなら *）と期間を書きます。期間の単位は m（分）、h（時間）、d（日）です。複数のルールが当てはまる場合は、より具体的なサイトのルールが優先されます。",
     saveRules: "クリーンアップルールを保存",
     saveAndRun: "保存して今すぐ実行",
     ruleError: (line, message) => `${String(line)} 行目：${message}`,
@@ -315,13 +318,13 @@ export const ja: Messages = {
     log: "最近のクリーンアップ",
     logEmpty: "クリーンアップはまだ行われていません。",
     logAutomatic: "自動クリーンアップ",
-    logPage: "ページを削除",
+    logPage: "ページの削除時",
     logKept: {
-      "keep-list": (url) => `${url} を保持：保持リストにあるため`,
-      "has-visible-visits": (url) => `${url} を保持：通常の履歴に残っているため`,
-      "final-of-other-chain": (url) => `${url} を保持：アクセスしたページのため`,
-      "recent-visit": (url) => `${url} を保持：最近アクセスしたため`,
-      "not-a-url": (url) => `${url} を保持：ウェブアドレスではないため`
+      "keep-list": (url) => `${url} は削除していません：保持リストに一致するため`,
+      "has-visible-visits": (url) => `${url} は削除していません：通常の履歴に残っているため`,
+      "final-of-other-chain": (url) => `${url} は削除していません：自分で開いたページのため`,
+      "recent-visit": (url) => `${url} は削除していません：最近アクセスしたため`,
+      "not-a-url": (url) => `${url} は削除していません：ウェブページのアドレスではないため`
     }
   }
 };

@@ -89,6 +89,22 @@ describe("catalogs", () => {
     expect(traditional).not.toMatch(/[网页历录选择删规则设标签隐个这会过]/u);
   });
 
+  test.each([
+    ["es", /borrará/u],
+    ["ja", /削除されます/u],
+    ["zh-CN", /也会被删除/u],
+    ["zh-TW", /也會一併刪除/u]
+  ] as const)(
+    "%s: a keep-list page about to be deleted is said to be deleted",
+    (language, goes) => {
+      const { keptPages, keptPagesWithTrackers, onKeepList } = CATALOGS[language].confirm;
+      for (const line of [keptPages, keptPagesWithTrackers, onKeepList]) {
+        expect(line(1)).toMatch(goes);
+        expect(line(3)).toMatch(goes);
+      }
+    }
+  );
+
   test("English and Spanish have singular forms", () => {
     expect(CATALOGS.en.common.pages(1)).toBe("1 page");
     expect(CATALOGS.es.common.redirects(1)).toBe("1 redirección");

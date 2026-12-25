@@ -138,7 +138,7 @@ function TagLegend(): JSX.Element {
     return () => document.removeEventListener("pointerdown", onPointer);
   });
   return (
-    <div class="relative" ref={(el) => (root = el)}>
+    <div class="relative ml-auto" ref={(el) => (root = el)}>
       <button
         type="button"
         id="tag-legend"
@@ -544,14 +544,14 @@ export function DeepScanView(props: { askFirst: boolean }) {
               <p class="px-1 text-danger">{t().search.invalidRegex}</p>
             </Show>
             <div class="rounded-panel border border-border bg-surface p-2">
-              <div class="flex items-center gap-3 px-3 py-2">
+              <div class="flex flex-wrap items-center gap-3 px-3 py-2">
                 <TriCheckbox
                   id="scan-select-all"
                   label={t().hidden.allShown}
                   state={stateOf(selectable(), selection().selected)}
                   onChange={() => setSelection(toggleAll(selection(), selectable()))}
                 />
-                <span class="flex-1 text-sm text-faint">
+                <span class="flex-1 text-sm whitespace-nowrap text-faint">
                   <Show
                     when={narrowedBy(query().trim() !== "", activeCount(filters()) > 0)}
                     fallback={t().hidden.entries(selectable().length)}
@@ -559,7 +559,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                     {(by) => t().hidden.entriesMatching[by()](selectable().length)}
                   </Show>
                 </span>
-                <p id="scan-summary" class="flex gap-3 text-sm">
+                <p id="scan-summary" class="flex gap-3 text-sm whitespace-nowrap">
                   <span class="font-medium">{t().hidden.found(result().entries.length)}</span>
                   <span class="text-muted">{t().hidden.deleted(removed().size)}</span>
                 </p>

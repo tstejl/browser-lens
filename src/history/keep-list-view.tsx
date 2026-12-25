@@ -203,18 +203,18 @@ function RuleEditor(props: {
             <p class="text-muted">{t().keepList.types[item().type].explains}</p>
             <div class="flex flex-col gap-2 font-mono text-sm">
               <span class="flex items-start gap-3 border-b border-border pb-2 text-fg">
-                <span class="w-24 shrink-0 font-sans text-faint">{t().keepList.rule}</span>
+                <span class="w-28 shrink-0 font-sans text-faint">{t().keepList.rule}</span>
                 <UrlText text={item().rule} />
               </span>
               <span class="flex items-start gap-3 text-fg">
-                <span class="inline-flex w-24 shrink-0 items-center gap-2 font-sans text-keep">
+                <span class="inline-flex w-28 shrink-0 items-center gap-2 font-sans text-keep">
                   <Icon name="check" size={16} class="shrink-0" />
                   {t().keepList.keeps}
                 </span>
                 <UrlText text={item().keeps} />
               </span>
               <span class="flex items-start gap-3 text-muted">
-                <span class="inline-flex w-24 shrink-0 items-center gap-2 font-sans text-faint">
+                <span class="inline-flex w-28 shrink-0 items-center gap-2 font-sans text-faint">
                   <Icon name="x" size={16} class="shrink-0" />
                   {t().keepList.skips}
                 </span>
