@@ -218,8 +218,8 @@ and English otherwise.
 - Spanish text runs about a third longer than English. Give buttons a minimum width, not a fixed one;
   `e2e/languages.e2e.ts` checks every view for text that spills out or is left in English.
 - Start from the term Chrome's own translation uses, unless the table below says otherwise.
-- When a kept page is about to be deleted, say so in the same sentence. "3 are kept" alone reads
-  as "3 will be spared" in every language checked.
+- The delete popup says what the selection includes ("Includes 3 kept pages"). "3 are kept" reads as
+  "3 will be spared" in every language. Each line under the title is one short fact.
 - `src/i18n/_locales/` holds only what the browser itself shows: the extension's description and
   the toolbar button's tooltip. Chrome's own `chrome.i18n` can't switch language at runtime.
 

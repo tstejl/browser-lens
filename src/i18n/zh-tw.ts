@@ -90,11 +90,10 @@ export const zhTW: Messages = {
         ? `要刪除 ${String(pages)} 個網頁和 ${String(redirects)} 個重新導向嗎？`
         : `要刪除 ${String(pages)} 個網頁嗎？`,
     deleteHidden: (n) => `要刪除 ${String(n)} 個隱藏的項目嗎？`,
-    keptPages: (n) => `其中 ${String(n)} 個網頁在保留清單中，也會一併刪除`,
-    keptPagesWithTrackers: (n) =>
-      `其中 ${String(n)} 個網頁雖在保留清單中，但含有追蹤器，也會一併刪除`,
-    onKeepList: (n) => `其中 ${String(n)} 個在保留清單中，也會一併刪除`,
-    alsoFromHistory: (n) => `其中 ${String(n)} 個也會從一般歷史記錄中刪除`,
+    keptPages: (n) => `包括 ${String(n)} 個保留的網頁`,
+    keptPagesWithTrackers: (n) => `包括 ${String(n)} 個含追蹤器的保留網頁`,
+    onKeepList: (n) => `包括 ${String(n)} 個保留的項目`,
+    alsoFromHistory: (n) => `包括一般歷史記錄中的 ${String(n)} 個`,
     final: "這項操作無法復原"
   },
 

@@ -90,11 +90,10 @@ export const ja: Messages = {
         ? `${String(pages)} ページとリダイレクト ${String(redirects)} 件を削除しますか？`
         : `${String(pages)} ページを削除しますか？`,
     deleteHidden: (n) => `非表示の項目 ${String(n)} 件を削除しますか？`,
-    keptPages: (n) => `うち ${String(n)} ページは保持リストにありますが、削除されます`,
-    keptPagesWithTrackers: (n) =>
-      `うち ${String(n)} ページは保持リストにあるトラッカー付きのページですが、削除されます`,
-    onKeepList: (n) => `うち ${String(n)} 件は保持リストにありますが、削除されます`,
-    alsoFromHistory: (n) => `うち ${String(n)} 件は通常の履歴からも削除されます`,
+    keptPages: (n) => `保持リストの ${String(n)} ページを含む`,
+    keptPagesWithTrackers: (n) => `トラッカー付きの保持 ${String(n)} ページを含む`,
+    onKeepList: (n) => `保持リストの ${String(n)} 件を含む`,
+    alsoFromHistory: (n) => `通常の履歴の ${String(n)} 件を含む`,
     final: "この操作は元に戻せません"
   },
 
