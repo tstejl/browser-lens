@@ -11,6 +11,7 @@ export const ja: Messages = {
     loading: "読み込み中",
     select: "選択",
     pages: (n) => `${String(n)} ページ`,
+    selected: (n) => `${String(n)} 件を選択`,
     redirects: (n) => `リダイレクト ${String(n)} 件`,
     range: (from, to) => `${from}～${to}`
   },

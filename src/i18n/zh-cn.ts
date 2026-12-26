@@ -11,6 +11,7 @@ export const zhCN: Messages = {
     loading: "正在加载",
     select: "选择",
     pages: (n) => `${String(n)} 个网页`,
+    selected: (n) => `已选择 ${String(n)} 个`,
     redirects: (n) => `${String(n)} 个重定向`,
     range: (from, to) => `${from} 至 ${to}`
   },

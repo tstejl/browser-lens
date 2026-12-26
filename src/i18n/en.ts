@@ -20,6 +20,7 @@ export const en = {
     loading: "Loading",
     select: "Select",
     pages: (n: number) => count(n, "page"),
+    selected: (n: number) => `${String(n)} selected`,
     redirects: (n: number) => count(n, "redirect"),
     /** A period of time, as in "Sun, Dec 13, 22:07 to 22:31". */
     range: (from: string, to: string) => `${from} to ${to}`

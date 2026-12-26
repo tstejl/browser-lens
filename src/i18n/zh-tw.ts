@@ -11,6 +11,7 @@ export const zhTW: Messages = {
     loading: "載入中",
     select: "選取",
     pages: (n) => `${String(n)} 個網頁`,
+    selected: (n) => `已選取 ${String(n)} 個`,
     redirects: (n) => `${String(n)} 個重新導向`,
     range: (from, to) => `${from} 至 ${to}`
   },

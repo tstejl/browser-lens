@@ -18,6 +18,7 @@ export const es: Messages = {
     loading: "Cargando",
     select: "Seleccionar",
     pages: (n) => count(n, "página"),
+    selected: (n) => count(n, "seleccionada", "seleccionadas"),
     redirects: (n) => count(n, "redirección", "redirecciones"),
     range: (from, to) => `${from} a ${to}`
   },
