@@ -103,7 +103,9 @@ export const zhTW: Messages = {
   bar: {
     clear: "取消選取",
     delete: "刪除",
-    deleting: "正在刪除"
+    deleting: "正在刪除",
+    move: "移動動作列",
+    moveHint: "拖曳到頂端或底部。按兩下可在固定和浮動之間切換。"
   },
 
   confirm: {

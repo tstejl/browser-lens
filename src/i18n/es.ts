@@ -110,7 +110,9 @@ export const es: Messages = {
   bar: {
     clear: "Deseleccionar",
     delete: "Borrar",
-    deleting: "Borrando"
+    deleting: "Borrando",
+    move: "Mover la barra de acciones",
+    moveHint: "Arrástrala arriba o abajo. Haz doble clic para cambiar entre fija y flotante."
   },
 
   confirm: {

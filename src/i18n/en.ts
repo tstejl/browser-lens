@@ -114,7 +114,9 @@ export const en = {
   bar: {
     clear: "Clear",
     delete: "Delete",
-    deleting: "Deleting"
+    deleting: "Deleting",
+    move: "Move the action bar",
+    moveHint: "Drag to the top or bottom. Double-click to switch between fixed and floating."
   },
 
   confirm: {

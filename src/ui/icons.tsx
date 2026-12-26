@@ -5,6 +5,16 @@ import type { JSX } from "@solidjs/web";
  * token color from their parent. Add an icon only when its meaning is unmistakable.
  */
 const PATHS = {
+  grip: () => (
+    <>
+      <circle cx="9" cy="6" r="1" />
+      <circle cx="15" cy="6" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="9" cy="18" r="1" />
+      <circle cx="15" cy="18" r="1" />
+    </>
+  ),
   refresh: () => (
     <>
       <path d="M20 11a8 8 0 1 0-2.3 5.7" />

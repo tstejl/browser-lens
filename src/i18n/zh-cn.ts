@@ -103,7 +103,9 @@ export const zhCN: Messages = {
   bar: {
     clear: "取消选择",
     delete: "删除",
-    deleting: "正在删除"
+    deleting: "正在删除",
+    move: "移动操作栏",
+    moveHint: "拖到顶部或底部。双击可在固定和悬浮之间切换。"
   },
 
   confirm: {

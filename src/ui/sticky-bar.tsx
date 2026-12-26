@@ -1,5 +1,6 @@
 import { onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { BarHandle } from "./bar-handle";
 import { Expand } from "./expand";
 import { liquidGlass } from "./liquid-glass";
 
@@ -36,6 +37,7 @@ export function StickyBar(props: {
         ref={(el) => (card = el)}
       >
         <div class="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 py-2 pr-2 pl-3">
+          <BarHandle />
           {props.children}
         </div>
         <Show when={props.searchRow}>

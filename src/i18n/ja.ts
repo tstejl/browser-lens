@@ -103,7 +103,9 @@ export const ja: Messages = {
   bar: {
     clear: "選択解除",
     delete: "削除",
-    deleting: "削除中"
+    deleting: "削除中",
+    move: "操作バーを移動",
+    moveHint: "上か下へドラッグします。ダブルクリックで固定とフローティングを切り替えます。"
   },
 
   confirm: {

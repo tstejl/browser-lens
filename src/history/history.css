@@ -442,3 +442,18 @@ li[data-selected] + li[data-selected] {
     }
   }
 }
+
+/* While the bar is dragged by its handle: the two places it can land, a bar's height in from
+   each end of the window (the bar's own gap), and no transition so it follows the pointer. */
+@layer components {
+  .bar-drop[data-end="top"] {
+    top: 0.5rem;
+  }
+  .bar-drop[data-end="bottom"] {
+    bottom: 1rem;
+  }
+  :root[data-bar-dragging] #sticky-bar {
+    z-index: 50;
+    user-select: none;
+  }
+}
