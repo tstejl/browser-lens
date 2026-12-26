@@ -32,11 +32,18 @@ Other scales:
   Inter has no Japanese or Chinese characters, so `--bl-font-cjk` names the system UI fonts for
   each language, chosen by `lang` on `<html>`.
 - Type: every view's title (`h1`) is `text-xl` semibold, whether it sits in a panel or above
-  one. Titles and popup headings balance their lines (`text-wrap: balance`) and all other text
-  avoids a single word alone on its last line (`text-wrap: pretty`), both set once in
-  `src/history/history.css`. Paragraphs of help text stop at about 65 characters a line
-  (`max-width: 65ch` on `p`); lists, rows and controls stay full width. Small-capital group
-  headings in the sidebar use `tracking-widest` (0.1em), since capitals set tight read as a block.
+  one. Lines break only where their container runs out of room: there is no fixed measure and no
+  `text-wrap: balance` or `pretty`, which break early. Help text is written as short sentences,
+  and `Sentences` (`src/ui/sentences.tsx`) puts each one on a line of its own, splitting with
+  the browser's sentence rules so Japanese and Chinese full stops count too. A sentence of help
+  text stays under about 110 characters in every language (`test/i18n.test.ts`). Small-capital
+  group headings in the sidebar use `tracking-widest` (0.1em).
+- Edges: every column's first row starts at the same distance from the top of the window,
+  `--bl-edge` (24 px; Tailwind `pt-edge`, `py-edge`). That is the sidebar header, and each
+  view's first panel or action bar by its top border. A first row that is a header or a plain
+  title is `--bl-head` tall (32 px; `h-head`, `size-head`), so the Settings title row and the
+  sidebar header share a middle. `e2e/support/screens.ts` measures these edges in every view,
+  theme and width and fails when one is off by more than half a pixel.
 - Grid: every length sits on a 4 px grid, and larger steps prefer multiples of 8.
   - Spacing, sizes and positions use whole Tailwind steps (`gap-2` is 8 px, `h-9` is 36 px);
     half steps such as `gap-1.5` or `px-2.5` are not allowed.

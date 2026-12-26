@@ -17,6 +17,7 @@ import { Icon, type IconName } from "../ui/icons";
 import { UrlText } from "./url-text";
 import { fmt } from "./format";
 import { shortUrl } from "./short-url";
+import { Sentences } from "../ui/sentences";
 
 const LOG_LIMIT = 20;
 
@@ -143,7 +144,9 @@ function Row(props: {
         <label for={props.for} class="block font-medium">
           {props.label}
         </label>
-        <Show when={props.detail}>{(detail) => <p class="text-muted">{detail()}</p>}</Show>
+        <Show when={props.detail}>
+          {(detail) => <Sentences class="text-muted" text={detail()} />}
+        </Show>
       </div>
       <div class="shrink-0">{props.children}</div>
     </div>
@@ -332,7 +335,7 @@ export function SettingsView(props: {
 
   return (
     <div class="mx-auto flex w-full max-w-180 flex-col gap-7">
-      <div class="flex items-center gap-3 px-1">
+      <div class="flex h-head items-center gap-3 px-1">
         <h1 class="flex-1 text-xl font-semibold">{t().settings.title}</h1>
         <span id="status" class="text-sm text-muted" aria-live="polite">
           {status()}
@@ -464,7 +467,7 @@ export function SettingsView(props: {
           <label for="retention-rules" class="font-medium">
             {t().settings.cleanupRules}
           </label>
-          <p class="text-muted">{t().settings.cleanupRulesDetail}</p>
+          <Sentences class="text-muted" text={t().settings.cleanupRulesDetail} />
           <textarea
             id="retention-rules"
             spellcheck={false}

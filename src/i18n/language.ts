@@ -44,3 +44,14 @@ export function resolveLanguage(
 export function dateLocale(language: Language, preferred: readonly string[]): string {
   return preferred.find((tag) => translationFor(tag) === language) ?? language;
 }
+
+/**
+ * Splits help text into its sentences, so each can start a new line. The browser's own
+ * sentence rules handle Japanese and Chinese full stops as well as Latin ones.
+ */
+export function sentences(text: string, language: Language): string[] {
+  const segmenter = new Intl.Segmenter(language, { granularity: "sentence" });
+  return [...segmenter.segment(text)]
+    .map((part) => part.segment.trim())
+    .filter((part) => part !== "");
+}

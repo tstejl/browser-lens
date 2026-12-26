@@ -277,18 +277,18 @@ export function HistoryApp(): JSX.Element {
   return (
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
       <Toaster />
-      <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 py-5">
-        <div class="mb-5 flex items-center gap-3 pr-1 pl-2 font-semibold">
-          <span class="inline-flex size-7 items-center justify-center rounded-control bg-fg text-bg">
+      <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 pt-edge pb-5">
+        <div id="sidebar-head" class="mb-5 flex h-head items-center gap-3 pr-1 pl-2 font-semibold">
+          <span class="inline-flex size-head items-center justify-center rounded-control bg-fg text-bg">
             <Icon name="search" size={16} />
           </span>
           Browser Lens
           {/* Shows what a click gives: a moon in light mode, a sun in dark mode. */}
-          <Loading fallback={<span class="ml-auto size-8" />}>
+          <Loading fallback={<span class="ml-auto size-head" />}>
             <button
               type="button"
               id="theme-switch"
-              class="ml-auto inline-flex size-8 items-center justify-center rounded-control border border-border text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
+              class="ml-auto inline-flex size-head items-center justify-center rounded-control border border-border text-muted transition-colors duration-150 ease-out hover:bg-sel hover:text-fg"
               aria-label={mode() === "dark" ? t().nav.toLight : t().nav.toDark}
               title={mode() === "dark" ? t().nav.toLight : t().nav.toDark}
               onClick={(event) => void switchMode(event)}
@@ -335,7 +335,7 @@ export function HistoryApp(): JSX.Element {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <main class="mx-auto w-full max-w-5xl px-7 py-6">
+        <main class="mx-auto w-full max-w-5xl px-7 py-edge">
           <Loading fallback={<p class="text-muted">{t().nav.loadingHistory}</p>}>
             <Show when={tab() === "history"}>
               <HistoryView

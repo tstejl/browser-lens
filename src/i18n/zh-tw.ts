@@ -147,7 +147,7 @@ export const zhTW: Messages = {
     readFailed: (reason) => `無法讀取檔案（${reason}）`,
     where: "History 檔案在哪裡？",
     whereHelp:
-      "將路徑貼到檔案選擇視窗的「檔案名稱」欄位。如果瀏覽器執行時無法讀取該檔案，請將檔案複製到其他位置，再選擇副本。",
+      "將路徑貼到檔案選擇視窗的「檔案名稱」欄位。如果瀏覽器執行時無法讀取該檔案，請將檔案複製到其他位置。然後選擇副本。",
     whereProfiles: "如果使用其他設定檔，請將路徑中的 Default 換成該設定檔的資料夾名稱。",
     allShown: "清單中的所有項目",
     entries: (n) => `${String(n)} 個項目`,
@@ -178,7 +178,7 @@ export const zhTW: Messages = {
   keepList: {
     title: "保留清單",
     about:
-      "選取整天、整個小時、網站或工作階段時，會略過符合這些規則的網頁，但含有追蹤器的除外。自動清理絕不會刪除任何符合規則的網頁。你仍然可以自行選取個別網頁並刪除。",
+      "選取整天、整個小時、網站或工作階段時，會略過這些網頁。含有追蹤器的網頁仍會被選取。清理絕不會刪除這些網頁。若要刪除某個網頁，請自行選取。",
     types: {
       site: { label: "網站", explains: "該網站及其子網域的所有網頁。" },
       "starts-with": { label: "開頭為", explains: "以此內容開頭的網址。" },
@@ -273,7 +273,7 @@ export const zhTW: Messages = {
     cleanupOnDetail: "預設為關閉。自動清理絕不會刪除你造訪過的網頁。",
     cleanupRules: "清理規則",
     cleanupRulesDetail:
-      "每行一條：先寫重新導向所在的網站（* 代表所有重新導向），再寫時間長度，單位為 m（分鐘）、h（小時）或 d（天）。如果有多條規則適用，以網站指定得最精確的規則為準。",
+      "每行一條規則。先寫網站（* 代表所有重新導向），再寫時間長度，單位為 m（分鐘）、h（小時）或 d（天）。如果有多條規則適用，以最精確的網站為準。",
     saveRules: "儲存清理規則",
     saveAndRun: "儲存並立即清理",
     ruleError: (line, message) => `第 ${String(line)} 行：${message}`,

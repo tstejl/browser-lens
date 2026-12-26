@@ -22,8 +22,59 @@ export interface ViewProblem {
 }
 
 /**
+ * Checks the shared top edge (`--bl-edge` in theme.css): the sidebar header, its logo and theme
+ * switch, and the first thing drawn in the view all start there. A panel or bar lines up by its
+ * top border; a title with no panel around it lines up by its middle with the sidebar header's.
+ */
+function edgeProblems(): string[] {
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const edge =
+    Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bl-edge")) *
+    rem;
+  const problems: string[] = [];
+  const head = document.querySelector("#sidebar-head")?.getBoundingClientRect();
+  if (head === undefined) return ["no #sidebar-head"];
+  for (const selector of ["#sidebar-head", "#sidebar-head > span", "#theme-switch"]) {
+    const top = document.querySelector(selector)?.getBoundingClientRect().top;
+    if (top === undefined || Math.abs(top - edge) > 0.5)
+      problems.push(`${selector} starts at ${String(top)}px, not the ${String(edge)}px edge`);
+  }
+  // The topmost thing drawn: a border, a fill or text. Absolutely placed popovers are not part
+  // of the layout and are left out.
+  const drawn = [...document.querySelectorAll("main *")]
+    .filter((element) => {
+      const style = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      if (box.height === 0 || style.visibility === "hidden") return false;
+      const bordered =
+        style.borderTopStyle !== "none" && Number.parseFloat(style.borderTopWidth) > 0;
+      const filled = style.backgroundColor !== "rgba(0, 0, 0, 0)";
+      const text = [...element.childNodes].some(
+        (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== ""
+      );
+      return (bordered || filled || text) && style.position !== "absolute";
+    })
+    .toSorted((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+  if (drawn === undefined) return [...problems, "nothing drawn in main"];
+  const box = drawn.getBoundingClientRect();
+  const boxed = getComputedStyle(drawn).borderTopStyle !== "none";
+  const name = `${drawn.tagName.toLowerCase()}.${(drawn.getAttribute("class") ?? "").split(" ")[0] ?? ""}`;
+  if (boxed && Math.abs(box.top - edge) > 0.5)
+    problems.push(`${name} starts at ${String(box.top)}px, not the ${String(edge)}px edge`);
+  // Written out rather than as a helper: this function runs in the page, without this module.
+  const middle = box.top + box.height / 2;
+  const headMiddle = head.top + head.height / 2;
+  if (!boxed && Math.abs(middle - headMiddle) > 0.5)
+    problems.push(
+      `${name} is centered at ${String(middle)}px, the sidebar header at ${String(headMiddle)}px`
+    );
+  return problems;
+}
+
+/**
  * Screenshots the open view in every scheme and width as `<scheme>-<width>-<view>.png`.
- * Returns layout problems found on the way: the page scrolling sideways at the full width.
+ * Returns layout problems found on the way: the page scrolling sideways at the full width, and
+ * the view or the sidebar missing the shared top edge at any width.
  */
 async function shootView(page: Page, name: string, out: string): Promise<ViewProblem[]> {
   mkdirSync(out, { recursive: true });
@@ -37,6 +88,10 @@ async function shootView(page: Page, name: string, out: string): Promise<ViewPro
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
+    const misaligned = (await page.evaluate(edgeProblems)).map((problem) => ({
+      view: name,
+      problem: `${scheme} ${String(width)}px: ${problem}`
+    }));
     // Finishes color transitions started by the scheme switch; headless Chrome can leave them
     // frozen halfway, which shows buttons in neither scheme's colors.
     await page.screenshot({
@@ -44,9 +99,11 @@ async function shootView(page: Page, name: string, out: string): Promise<ViewPro
       animations: "disabled"
     });
     // Only the full width must never scroll sideways; narrower ones are for looking at.
-    return width === WIDTHS[0] && overflow > 0
-      ? [{ view: name, problem: `${scheme} scrolls ${String(overflow)}px sideways` }]
-      : [];
+    const sideways =
+      width === WIDTHS[0] && overflow > 0
+        ? [{ view: name, problem: `${scheme} scrolls ${String(overflow)}px sideways` }]
+        : [];
+    return [...sideways, ...misaligned];
   });
   return found.flat();
 }
