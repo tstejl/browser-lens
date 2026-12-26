@@ -421,16 +421,6 @@ export function DeepScanView(props: { askFirst: boolean }) {
   return (
     <div id="deep-scan" class="flex flex-col gap-4">
       <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
-        <div class="flex items-center gap-2">
-          <h1 class="text-base font-semibold">{t().hidden.title}</h1>
-          <span
-            class="inline-flex text-faint"
-            title={t().hidden.about}
-            aria-label={t().hidden.aboutLabel}
-          >
-            <Icon name="info" size={16} />
-          </span>
-        </div>
         <div id="scan-file" class="flex items-center gap-3">
           <Show
             when={loadedFile()}

@@ -17,6 +17,7 @@ import { Icon, type IconName } from "../ui/icons";
 import { UrlText } from "./url-text";
 import { fmt } from "./format";
 import { shortUrl } from "./short-url";
+import { PageHeader } from "../ui/page-header";
 
 const LOG_LIMIT = 20;
 
@@ -332,12 +333,11 @@ export function SettingsView(props: {
 
   return (
     <div class="mx-auto flex w-full max-w-180 flex-col gap-7">
-      <div class="flex h-head items-center gap-3 px-1">
-        <h1 class="flex-1 text-xl font-semibold">{t().settings.title}</h1>
+      <PageHeader title={t().settings.title}>
         <span id="status" class="text-sm text-muted" aria-live="polite">
           {status()}
         </span>
-      </div>
+      </PageHeader>
 
       <Group title={t().settings.deleting}>
         <Row label={t().settings.ask} detail={t().settings.askDetail} for="ask-before-deleting">

@@ -38,7 +38,36 @@ export const en = {
     settings: "Settings",
     toLight: "Switch to light mode",
     toDark: "Switch to dark mode",
-    loadingHistory: "Loading history"
+    loadingHistory: "Loading history",
+    about: (view: string) => `About ${view}`
+  },
+
+  /** The help in each view's info panel, one short point per item. */
+  pageInfo: {
+    history: [
+      "Your normal history. Each page shows the redirects that led to it.",
+      "Selecting a day or hour selects its pages. Kept pages are skipped unless they carry trackers.",
+      "Deleting a page also deletes its redirects. You can turn that off in Settings."
+    ],
+    domains: [
+      "Every site in your history, with its pages and redirects.",
+      "Selecting a site selects its pages. Kept pages are skipped unless they carry trackers."
+    ],
+    sessions: [
+      "Pages of one site visited within 30 minutes of each other form a session.",
+      "Selecting a session selects its pages. Kept pages are skipped unless they carry trackers."
+    ],
+    hidden: [
+      "The browser leaves redirects and embedded pages out of its history list.",
+      "This view finds them in a copy of the History file.",
+      "Deleting goes through the browser. The file is not changed."
+    ],
+    "keep-list": [
+      "Selecting a whole day, hour, site or session skips these pages.",
+      "Pages with trackers are still selected.",
+      "Cleanup never deletes kept pages.",
+      "To delete one, select it yourself."
+    ]
   },
 
   refresh: {
@@ -137,7 +166,6 @@ export const en = {
   groups: {
     sites: (n: number) => count(n, "site"),
     sessions: (n: number) => count(n, "session"),
-    sessionsAbout: "Pages of one site visited within 30 minutes of each other form a session.",
     lastVisit: (when: string) => `Last visit ${when}`,
     selectGroup: (title: string) => `Select ${title}`,
     openAll: (n: number) => `Open all ${String(n)} pages in History`,
@@ -146,10 +174,6 @@ export const en = {
   },
 
   hidden: {
-    title: "Hidden entries",
-    about:
-      "The browser keeps redirects and embedded pages out of its history list. This page finds them in a copy of the History file; deleting still goes through the browser.",
-    aboutLabel: "About hidden entries",
     choose: "Choose your History file",
     chooseDetail: "Read on this device and never changed.",
     chooseFile: "Choose file",
@@ -210,9 +234,6 @@ export const en = {
   },
 
   keepList: {
-    title: "Keep list",
-    about:
-      "Selecting a whole day, hour, site or session skips these pages, except those with trackers. Automatic cleanup never deletes any of them. You can still delete one by selecting it yourself.",
     types: {
       site: { label: "Site", explains: "Every page of the site and its subdomains." },
       "starts-with": { label: "Starts with", explains: "Addresses that begin with this." },

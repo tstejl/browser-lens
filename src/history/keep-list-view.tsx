@@ -400,11 +400,6 @@ export function KeepListView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <section class="rounded-panel border border-border bg-surface p-5">
-        <h1 class="text-base font-semibold">{t().keepList.title}</h1>
-        <p class="text-muted">{t().keepList.about}</p>
-      </section>
-
       <section class="rounded-panel border border-border bg-surface p-2">
         <div class="flex flex-wrap items-center gap-2 px-2 py-2">
           <div role="radiogroup" aria-label={t().keepList.showType} class="flex flex-wrap gap-2">
