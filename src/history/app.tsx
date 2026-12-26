@@ -297,7 +297,7 @@ export function HistoryApp(): JSX.Element {
             </button>
           </Loading>
         </div>
-        <div class="px-3 pb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+        <div class="px-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
           {t().nav.browse}
         </div>
         <nav class="flex flex-col gap-1" aria-label={t().nav.views}>
@@ -316,7 +316,7 @@ export function HistoryApp(): JSX.Element {
             )}
           </For>
         </nav>
-        <div class="px-3 pt-5 pb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+        <div class="px-3 pt-5 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
           {t().nav.rules}
         </div>
         <NavButton view="keep-list" icon="pin" tone="text-keep" current={tab()} onPick={setTab} />

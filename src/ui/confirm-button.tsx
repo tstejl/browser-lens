@@ -2,7 +2,6 @@ import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled, Show } from "solid-js";
 import { t } from "../i18n";
 import { Icon, type IconName } from "./icons";
-import { Sentences } from "./sentences";
 
 const button =
   "inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-sm transition duration-150 ease-out";
@@ -68,7 +67,7 @@ export function ConfirmButton(props: {
           class="confirm-popover pop-in absolute top-10 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
         >
           <h2 class="text-base leading-snug font-semibold">{props.title}</h2>
-          <Sentences class="mt-2 mb-4 text-sm text-muted" text={props.detail} />
+          <p class="mt-2 mb-4 text-sm text-muted">{props.detail}</p>
           <div class="flex justify-end gap-2">
             <button
               type="button"

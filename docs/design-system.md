@@ -31,13 +31,6 @@ Other scales:
   because light text on a dark background looks heavier; a debug setting turns that off.
   Inter has no Japanese or Chinese characters, so `--bl-font-cjk` names the system UI fonts for
   each language, chosen by `lang` on `<html>`.
-- Type: every view's title (`h1`) is `text-xl` semibold, whether it sits in a panel or above
-  one. Lines break only where their container runs out of room: there is no fixed measure and no
-  `text-wrap: balance` or `pretty`, which break early. Help text is written as short sentences,
-  and `Sentences` (`src/ui/sentences.tsx`) puts each one on a line of its own, splitting with
-  the browser's sentence rules so Japanese and Chinese full stops count too. A sentence of help
-  text stays under about 110 characters in every language (`test/i18n.test.ts`). Small-capital
-  group headings in the sidebar use `tracking-widest` (0.1em).
 - Edges: every column's first row starts at the same distance from the top of the window,
   `--bl-edge` (24 px; Tailwind `pt-edge`, `py-edge`). That is the sidebar header, and each
   view's first panel or action bar by its top border. A first row that is a header or a plain
@@ -82,7 +75,9 @@ The accent is a single token, so it can be changed in one place.
   matches both. The bar's heading says which are on ("Matching search and filters"). Neither
   row closes on a click elsewhere; only its button, Close or Esc closes it.
 - **Selecting** (History): a day or hour checkbox shows none, some or all of its pages
-  selected; the day's page count never changes. There is no per-day Select menu: to select
+  selected; the day's page count never changes. While only part of a day or hour is
+  selected, an accent chip with a check and the number of selected pages appears beside the
+  total; none and all need no number. There is no per-day Select menu: to select
   only redirects or trackers, turn on that Type in the filter row and select the day. Nothing
   else appears when pages are selected. One Delete in the bar deletes everything selected, on
   every day, and its confirmation gives the total, with redirects and kept pages.

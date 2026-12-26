@@ -3,13 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import * as v from "valibot";
 import { CATALOGS } from "../src/i18n/catalogs";
-import {
-  dateLocale,
-  LANGUAGE_NAMES,
-  LANGUAGES,
-  resolveLanguage,
-  sentences
-} from "../src/i18n/language";
+import { dateLocale, LANGUAGE_NAMES, LANGUAGES, resolveLanguage } from "../src/i18n/language";
 
 /**
  * Every message of a catalog by its path, with functions called: numbers for counts, and a
@@ -166,45 +160,4 @@ test("the manifest's text exists in every language", () => {
     );
     expect(v.safeParse(File, file).success).toBe(true);
   }
-});
-
-describe("sentences", () => {
-  test("splits Latin text at full stops and keeps each sentence whole", () => {
-    expect(sentences("Off by default. Pages you visited are never touched.", "en")).toEqual([
-      "Off by default.",
-      "Pages you visited are never touched."
-    ]);
-  });
-
-  test("does not split at the dot in a site name", () => {
-    expect(sentences("Search site:example.com here. Then delete.", "en")).toEqual([
-      "Search site:example.com here.",
-      "Then delete."
-    ]);
-  });
-
-  test("splits Japanese and Chinese at their full stops", () => {
-    expect(sentences("通常の履歴にもあります。まとめて選択しても選ばれません。", "ja")).toEqual([
-      "通常の履歴にもあります。",
-      "まとめて選択しても選ばれません。"
-    ]);
-    expect(sentences("清理绝不会删除它们。要删除某个网页，请手动选择它。", "zh-CN")).toEqual([
-      "清理绝不会删除它们。",
-      "要删除某个网页，请手动选择它。"
-    ]);
-  });
-
-  test("every help text in every language splits into sentences of at most 110 characters", () => {
-    for (const language of LANGUAGES) {
-      const messages = CATALOGS[language];
-      const help = [
-        messages.keepList.about,
-        messages.hidden.whereHelp,
-        messages.settings.cleanupRulesDetail
-      ];
-      for (const text of help)
-        for (const sentence of sentences(text, language))
-          expect(sentence.length, `${language}: ${sentence}`).toBeLessThanOrEqual(110);
-    }
-  });
 });

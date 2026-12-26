@@ -11,6 +11,7 @@ export const zhCN: Messages = {
     loading: "正在加载",
     select: "选择",
     pages: (n) => `${String(n)} 个网页`,
+    selected: (n) => `已选择 ${String(n)} 个`,
     redirects: (n) => `${String(n)} 个重定向`,
     range: (from, to) => `${from} 至 ${to}`
   },
@@ -147,7 +148,7 @@ export const zhCN: Messages = {
     readFailed: (reason) => `无法读取文件（${reason}）`,
     where: "History 文件在哪里？",
     whereHelp:
-      "将路径粘贴到文件选择窗口的“文件名”框中。如果浏览器运行时无法读取该文件，请将它复制到其他位置。然后选择副本。",
+      "将路径粘贴到文件选择窗口的“文件名”框中。如果浏览器运行时无法读取该文件，请将它复制到其他位置，然后选择副本。",
     whereProfiles: "如果使用其他个人资料，请将路径中的 Default 换成该个人资料的文件夹名称。",
     allShown: "列表中的所有条目",
     entries: (n) => `${String(n)} 个条目`,
@@ -178,7 +179,7 @@ export const zhCN: Messages = {
   keepList: {
     title: "保留列表",
     about:
-      "选择整天、整个小时、网站或会话时，会跳过这些网页。带有跟踪器的网页仍会被选择。清理绝不会删除它们。要删除某个网页，请手动选择它。",
+      "选择整天、整个小时、网站或会话时，会跳过符合这些规则的网页，但带有跟踪器的除外。自动清理绝不会删除任何符合规则的网页。您仍可以手动选择单个网页并将其删除。",
     types: {
       site: { label: "网站", explains: "该网站及其子域名的所有网页。" },
       "starts-with": { label: "开头为", explains: "以此内容开头的网址。" },
@@ -273,7 +274,7 @@ export const zhCN: Messages = {
     cleanupOnDetail: "默认关闭。自动清理绝不会删除您访问过的网页。",
     cleanupRules: "清理规则",
     cleanupRulesDetail:
-      "每行一条规则。先写网站（* 表示所有重定向），再写时长，单位为 m（分钟）、h（小时）或 d（天）。如有多条规则适用，以最具体的网站为准。",
+      "每行一条：先写重定向所在的网站（* 表示所有重定向），再写时长，单位为 m（分钟）、h（小时）或 d（天）。如有多条规则适用，以最具体的网站为准。",
     saveRules: "保存清理规则",
     saveAndRun: "保存并立即清理",
     ruleError: (line, message) => `第 ${String(line)} 行：${message}`,

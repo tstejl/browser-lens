@@ -20,6 +20,7 @@ export const en = {
     loading: "Loading",
     select: "Select",
     pages: (n: number) => count(n, "page"),
+    selected: (n: number) => `${String(n)} selected`,
     redirects: (n: number) => count(n, "redirect"),
     /** A period of time, as in "Sun, Dec 13, 22:07 to 22:31". */
     range: (from: string, to: string) => `${from} to ${to}`
@@ -161,7 +162,7 @@ export const en = {
     readFailed: (reason: string) => `Couldn't read the file: ${reason}`,
     where: "Where is the History file?",
     whereHelp:
-      "Paste the path into the file picker's name box. If the browser won't let it be read while it runs, copy the file elsewhere. Then choose the copy.",
+      "Paste the path into the file picker's name box. If the browser won't let it be read while it runs, copy the file somewhere else and choose the copy.",
     whereProfiles: "Other profiles use their folder name instead of Default.",
     allShown: "All shown",
     entries: (n: number) => count(n, "entry", "entries"),
@@ -211,7 +212,7 @@ export const en = {
   keepList: {
     title: "Keep list",
     about:
-      "Selecting a whole day, hour, site or session skips these pages. Pages with trackers are still selected. Cleanup never deletes them. To delete one, select it yourself.",
+      "Selecting a whole day, hour, site or session skips these pages, except those with trackers. Automatic cleanup never deletes any of them. You can still delete one by selecting it yourself.",
     types: {
       site: { label: "Site", explains: "Every page of the site and its subdomains." },
       "starts-with": { label: "Starts with", explains: "Addresses that begin with this." },
@@ -309,7 +310,7 @@ export const en = {
     cleanupOnDetail: "Off by default. Pages you visited are never touched.",
     cleanupRules: "Cleanup rules",
     cleanupRulesDetail:
-      "One rule per line. Write a site, or * for every redirect, then a time in m, h or d. The most specific site wins.",
+      "One per line: a site or * for every redirect, then a time in m, h or d. The most specific site wins.",
     saveRules: "Save cleanup rules",
     saveAndRun: "Save and run now",
     ruleError: (line: number, message: string) => `Line ${String(line)}: ${message}`,

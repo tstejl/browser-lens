@@ -21,7 +21,6 @@ import { Icon } from "../ui/icons";
 import type { HistoryEntry } from "./query";
 import { UrlText } from "./url-text";
 import { shortUrl } from "./short-url";
-import { Sentences } from "../ui/sentences";
 
 const TYPES: readonly {
   type: RuleType;
@@ -201,7 +200,7 @@ function RuleEditor(props: {
       <Show when={current()}>
         {(item) => (
           <div id="rule-example" class="flex flex-col gap-2 rounded-control bg-line px-4 py-3">
-            <Sentences class="text-muted" text={t().keepList.types[item().type].explains} />
+            <p class="text-muted">{t().keepList.types[item().type].explains}</p>
             <div class="flex flex-col gap-2 font-mono text-sm">
               <span class="flex items-start gap-3 border-b border-border pb-2 text-fg">
                 <span class="w-28 shrink-0 font-sans text-faint">{t().keepList.rule}</span>
@@ -401,9 +400,9 @@ export function KeepListView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <section class="flex flex-col gap-1 rounded-panel border border-border bg-surface p-5">
-        <h1 class="text-xl font-semibold">{t().keepList.title}</h1>
-        <Sentences class="text-muted" text={t().keepList.about} />
+      <section class="rounded-panel border border-border bg-surface p-5">
+        <h1 class="text-base font-semibold">{t().keepList.title}</h1>
+        <p class="text-muted">{t().keepList.about}</p>
       </section>
 
       <section class="rounded-panel border border-border bg-surface p-2">

@@ -18,6 +18,7 @@ export const es: Messages = {
     loading: "Cargando",
     select: "Seleccionar",
     pages: (n) => count(n, "página"),
+    selected: (n) => count(n, "seleccionada", "seleccionadas"),
     redirects: (n) => count(n, "redirección", "redirecciones"),
     range: (from, to) => `${from} a ${to}`
   },
@@ -158,7 +159,7 @@ export const es: Messages = {
     readFailed: (reason) => `No se pudo leer el archivo: ${reason}`,
     where: "¿Dónde está el archivo History?",
     whereHelp:
-      "Pega la ruta en el campo del nombre de archivo. Si no se puede leer con el navegador abierto, copia el archivo a otro lugar. Después, elige la copia.",
+      "Pega la ruta en el campo del nombre de archivo de la ventana para elegir archivos. Si el archivo no se puede leer mientras el navegador está abierto, cópialo a otro lugar y elige la copia.",
     whereProfiles:
       "Para otros perfiles, sustituye Default en la ruta por el nombre de la carpeta del perfil.",
     allShown: "Todas las mostradas",
@@ -209,7 +210,7 @@ export const es: Messages = {
   keepList: {
     title: "Páginas protegidas",
     about:
-      "Al seleccionar todo un día, una hora, un sitio o una sesión, estas páginas se omiten. Las que llevan rastreadores sí se seleccionan. La limpieza nunca las borra. Para borrar una, selecciónala tú.",
+      "Al seleccionar todo un día, una hora, un sitio o una sesión, se omiten las páginas que coinciden con estas reglas, excepto las que llevan rastreadores. La limpieza automática nunca borra ninguna de ellas. Aun así, puedes borrar una página si la seleccionas individualmente.",
     types: {
       site: { label: "Sitio", explains: "Todas las páginas del sitio y de sus subdominios." },
       "starts-with": { label: "Empieza por", explains: "Direcciones que empiezan por esto." },
@@ -311,7 +312,7 @@ export const es: Messages = {
       "Desactivado de forma predeterminada. La limpieza automática nunca borra las páginas que visitaste.",
     cleanupRules: "Reglas de limpieza",
     cleanupRulesDetail:
-      "Una regla por línea. Escribe el sitio, o * para todas las redirecciones, y después un tiempo en m (minutos), h (horas) o d (días). Gana la regla del sitio más específico.",
+      "Una por línea: el sitio de la redirección, o * para todas, y después un tiempo en m (minutos), h (horas) o d (días). Si coinciden varias reglas, se aplica la del sitio más específico.",
     saveRules: "Guardar reglas de limpieza",
     saveAndRun: "Guardar y limpiar ahora",
     ruleError: (line, message) => `Línea ${String(line)}: ${message}`,

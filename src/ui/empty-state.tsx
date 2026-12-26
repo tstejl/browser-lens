@@ -1,6 +1,5 @@
 import type { JSX } from "@solidjs/web";
 import { Icon, type IconName } from "./icons";
-import { Sentences } from "./sentences";
 
 /**
  * What a list shows when it has nothing in it: a tinted icon tile and one plain sentence. It
@@ -12,7 +11,7 @@ export function EmptyState(props: { icon: IconName; text: string; id?: string })
       <span class="inline-flex size-10 items-center justify-center rounded-row bg-accent-soft text-accent">
         <Icon name={props.icon} size={20} />
       </span>
-      <Sentences class="text-muted" text={props.text} />
+      <p class="text-muted">{props.text}</p>
     </div>
   );
 }

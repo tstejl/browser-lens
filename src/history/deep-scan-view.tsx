@@ -25,7 +25,6 @@ import { activeCount, applyFilters, narrowedBy } from "./filters";
 import { trackerParams } from "./trackers";
 import { clickItem, EMPTY_SELECTION, toggleAll, type Selection } from "./selection";
 import { UrlLine } from "./url-line";
-import { Sentences } from "../ui/sentences";
 
 const PAGE_SIZE = 500;
 
@@ -211,7 +210,7 @@ function WhereIsTheFile(): JSX.Element {
         {t().hidden.where}
       </button>
       <Expand open={open()}>
-        <Sentences class="mt-2 text-muted" text={t().hidden.whereHelp} />
+        <p class="mt-2 text-muted">{t().hidden.whereHelp}</p>
         <ul class="mt-3 flex flex-col gap-2 text-xs">
           <For each={PROFILE_PATHS}>
             {(entry) => (
@@ -222,7 +221,7 @@ function WhereIsTheFile(): JSX.Element {
             )}
           </For>
         </ul>
-        <Sentences class="mt-2 text-xs text-muted" text={t().hidden.whereProfiles} />
+        <p class="mt-2 text-xs text-muted">{t().hidden.whereProfiles}</p>
       </Expand>
     </div>
   );
@@ -423,7 +422,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
     <div id="deep-scan" class="flex flex-col gap-4">
       <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
         <div class="flex items-center gap-2">
-          <h1 class="text-xl font-semibold">{t().hidden.title}</h1>
+          <h1 class="text-base font-semibold">{t().hidden.title}</h1>
           <span
             class="inline-flex text-faint"
             title={t().hidden.about}
@@ -438,7 +437,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
             fallback={
               <div class="flex-1">
                 <div class="font-medium">{t().hidden.choose}</div>
-                <Sentences class="text-muted" text={t().hidden.chooseDetail} />
+                <div class="text-muted">{t().hidden.chooseDetail}</div>
               </div>
             }
           >
