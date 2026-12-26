@@ -341,6 +341,8 @@ export const es: Messages = {
 
     log: "Limpiezas recientes",
     logEmpty: "Todavía no se ha limpiado nada.",
+    logShowAll: (n) => `Mostrar las ${String(n)}`,
+    logShowFewer: "Mostrar menos",
     logAutomatic: "Limpieza automática",
     logPage: "Al borrar una página",
     logKept: {

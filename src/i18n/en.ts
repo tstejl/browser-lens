@@ -340,6 +340,8 @@ export const en = {
 
     log: "Recent cleanups",
     logEmpty: "Nothing has been cleaned up yet.",
+    logShowAll: (n: number) => `Show all ${String(n)}`,
+    logShowFewer: "Show fewer",
     logAutomatic: "Automatic cleanup",
     logPage: "Page deleted",
     logKept: {

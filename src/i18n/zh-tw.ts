@@ -304,6 +304,8 @@ export const zhTW: Messages = {
 
     log: "最近的清理記錄",
     logEmpty: "還沒有清理過任何內容。",
+    logShowAll: (n) => `顯示全部 ${String(n)} 筆`,
+    logShowFewer: "收合",
     logAutomatic: "自動清理",
     logPage: "手動刪除網頁",
     logKept: {

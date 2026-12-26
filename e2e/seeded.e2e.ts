@@ -182,6 +182,19 @@ test("every view's info panel opens on hover, focus and click, and Escape closes
   expect(await page.locator("#page-info").count()).toBe(0);
 }, 60_000);
 
+test("dark mode thins light text on dark, but not dark text on a light fill", async () => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(historyPage("#settings"));
+  const weight = async (selector: string): Promise<string> =>
+    page.locator(selector).evaluate((element) => getComputedStyle(element).fontWeight);
+  // The Density segments: Normal is selected (light fill), Compact is not.
+  expect(await weight("#density-normal")).toBe("400");
+  expect(await weight("#density-compact")).toBe("370");
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await weight("#density-normal")).toBe("400");
+  expect(await weight("#density-compact")).toBe("400");
+}, 30_000);
+
 test("no view scrolls sideways or logs an error, in light and dark", async () => {
   const problems = await shootAllViews(
     page,
