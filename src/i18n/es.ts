@@ -62,7 +62,7 @@ export const es: Messages = {
     "keep-list": [
       "Al seleccionar todo un día, una hora, un sitio o una sesión, estas páginas se omiten.",
       "Las que llevan rastreadores sí se seleccionan.",
-      "La limpieza nunca las borra.",
+      "La limpieza nunca borra las páginas protegidas.",
       "Para borrar una, selecciónala tú."
     ]
   },

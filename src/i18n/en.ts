@@ -65,7 +65,7 @@ export const en = {
     "keep-list": [
       "Selecting a whole day, hour, site or session skips these pages.",
       "Pages with trackers are still selected.",
-      "Cleanup never deletes them.",
+      "Cleanup never deletes kept pages.",
       "To delete one, select it yourself."
     ]
   },
