@@ -8,6 +8,7 @@ import type { KeepRule } from "../keep-list";
 import type { Hop } from "../ledger/chain-tracker";
 import type { LedgerDb } from "../ledger/ledger-db";
 import { TriCheckbox, type CheckState } from "../ui/checkbox";
+import { SelectedChip } from "../ui/selected-chip";
 import { Icon } from "../ui/icons";
 import { createSearch, SearchButton, SearchRow } from "./search-box";
 import { StickyBar } from "../ui/sticky-bar";
@@ -65,6 +66,11 @@ function stateOf(urls: readonly string[], selected: ReadonlySet<string>): CheckS
   const hits = urls.filter((url) => selected.has(url)).length;
   if (hits === 0) return "none";
   return hits === urls.length ? "all" : "some";
+}
+
+/** How many of `entries` are selected. */
+function selectedIn(entries: readonly HistoryEntry[], selected: ReadonlySet<string>): number {
+  return entries.filter((entry) => selected.has(entry.url)).length;
 }
 
 /** Where the sticky bar ends; it is taller when it wraps onto two lines on narrow windows. */
@@ -711,6 +717,11 @@ export function HistoryView(props: {
                     {(label) => <span class="text-sm text-muted">{label()}</span>}
                   </Show>
                   <span class="text-sm text-faint">{t().common.pages(day().entries.length)}</span>
+                  <SelectedChip
+                    count={selectedIn(day().entries, selected())}
+                    partial={stateOf(urls(), selected()) === "some"}
+                    label={t().common.selected(selectedIn(day().entries, selected()))}
+                  />
                 </div>
                 <For each={day().hours} keyed={(hour) => hour.hour}>
                   {(hour) => {
@@ -732,6 +743,11 @@ export function HistoryView(props: {
                           <span class="text-xs text-muted">
                             {t().common.pages(hour().entries.length)}
                           </span>
+                          <SelectedChip
+                            count={selectedIn(hour().entries, selected())}
+                            partial={stateOf(hourUrls(), selected()) === "some"}
+                            label={t().common.selected(selectedIn(hour().entries, selected()))}
+                          />
                         </div>
                         <ul class="flex flex-col">
                           <For each={hour().entries} keyed={(entry) => entry.url}>

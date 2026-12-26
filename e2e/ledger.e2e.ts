@@ -234,6 +234,21 @@ test("A day checkbox picks everything except clean keep-list pages, and confirms
     .filter({ has: history.locator(`a[href="${base()}/middle-clean"]`) });
   await clean.locator(".kept-mark").waitFor();
   expect(await clean.locator("input[type=checkbox]").isChecked()).toBe(false);
+  // Everything it could pick is selected, so the day shows no count chip.
+  const day = history.locator("section[data-day]").first();
+  const dayChip = day.locator(":scope > div .selected-chip");
+  expect(await dayChip.count()).toBe(0);
+  // Clearing one row leaves part of the day selected: the chip shows how many are.
+  const news = history
+    .locator("li.entry")
+    .filter({ has: history.locator(`a[href^="${base()}/news"]`) })
+    .locator("input[type=checkbox]");
+  await news.uncheck();
+  await dayChip.waitFor();
+  const selectedRows = await day.locator("li.entry input[type=checkbox]:checked").count();
+  expect(await dayChip.locator("span[aria-hidden]").innerText()).toBe(String(selectedRows));
+  await news.check();
+  await dayChip.waitFor({ state: "detached" });
   await history.locator("#delete").click();
   // Delete opens a popover that asks first and names the kept page among the selection.
   const popover = history.locator("#delete-confirm");
