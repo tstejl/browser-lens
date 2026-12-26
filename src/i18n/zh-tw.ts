@@ -269,6 +269,12 @@ export const zhTW: Messages = {
     actionBarDetail: "搜尋、篩選和「刪除」按鈕在各個清單中的位置。",
     top: "頂端",
     bottom: "底部",
+    barStyle: "動作列樣式",
+    barStyleDetail: "浮動時，清單會在玻璃質感的動作列下方捲動。",
+    fixed: "固定",
+    floating: "浮動",
+    reduceTransparency: "降低透明度",
+    reduceTransparencyDetail: "使用不透明的動作列和選單取代玻璃效果。也會依循系統設定。",
 
     debug: "偵錯",
     darkWeight: "深色模式的文字粗細",

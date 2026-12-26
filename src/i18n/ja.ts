@@ -289,6 +289,13 @@ export const ja: Messages = {
     actionBarDetail: "各一覧で検索、絞り込み、削除を表示する位置です。",
     top: "上",
     bottom: "下",
+    barStyle: "操作バーのスタイル",
+    barStyleDetail: "フローティングでは、一覧がガラスのようなバーの下をスクロールします。",
+    fixed: "固定",
+    floating: "フローティング",
+    reduceTransparency: "透明度を下げる",
+    reduceTransparencyDetail:
+      "ガラスの代わりに不透明なバーとメニューを使います。システムの設定にも従います。",
 
     debug: "デバッグ",
     darkWeight: "ダークモードの文字の太さ",

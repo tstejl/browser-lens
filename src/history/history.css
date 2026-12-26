@@ -367,3 +367,78 @@ li[data-selected] + li[data-selected] {
     bottom: 7.5rem;
   }
 }
+
+/*
+ * "Action bar style: Floating" (Settings). The bar keeps its place, top or bottom, but loses the
+ * solid backdrop around it, so the list scrolls under a glass card: a translucent fill over a
+ * blurred backdrop, bent near the rim by the SVG filter that src/ui/liquid-glass.ts makes
+ * (--bl-liquid). Its controls and its menus (calendar, Delete confirmation) turn to glass too.
+ * Reduced transparency, from the system or from Settings, makes all of it solid again.
+ */
+@layer utilities {
+  :root[data-bar-style="floating"] .sticky-bar {
+    background: none;
+  }
+  /* The glass is drawn by a layer under the card's content, not by the card itself: an element
+     with a backdrop-filter cuts its descendants off from the page behind it, and the menus
+     inside the card need that page to blur. */
+  :root[data-bar-style="floating"] .bar-card {
+    position: relative;
+    isolation: isolate;
+    border-color: var(--bl-glass-rim);
+    background: none;
+    box-shadow: var(--bl-glass-shadow);
+  }
+  :root[data-bar-style="floating"] .bar-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--bl-glass);
+    backdrop-filter: var(--bl-liquid,) blur(3px) saturate(1.9);
+  }
+  :root[data-bar-style="floating"] .bar-card .bg-surface {
+    background: var(--bl-glass-control);
+  }
+  :root[data-bar-style="floating"] .bar-card .border-border:not(#delete),
+  :root[data-bar-style="floating"] .bar-card .bar-row {
+    border-color: var(--bl-glass-edge);
+  }
+  /* Delete keeps a nearly solid fill, so it stays the clearest thing on the bar. */
+  :root[data-bar-style="floating"] .bar-card #delete:enabled {
+    background: var(--bl-glass-solid);
+  }
+  :root[data-bar-style="floating"] .bar-pop {
+    border-color: var(--bl-glass-rim);
+    background: var(--bl-glass-pop);
+    box-shadow: var(--bl-glass-shadow);
+    backdrop-filter: blur(20px) saturate(1.8);
+  }
+  :root[data-bar-style="floating"][data-transparency="reduced"] .bar-card::before,
+  :root[data-bar-style="floating"][data-transparency="reduced"] .bar-pop {
+    border-color: var(--bl-border);
+    background: var(--bl-raised);
+    backdrop-filter: none;
+  }
+  :root[data-bar-style="floating"][data-transparency="reduced"] .bar-card {
+    border-color: var(--bl-border);
+  }
+  :root[data-bar-style="floating"][data-transparency="reduced"] .bar-card .bg-surface {
+    background: var(--bl-surface);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-bar-style="floating"] .bar-card::before,
+    :root[data-bar-style="floating"] .bar-pop {
+      border-color: var(--bl-border);
+      background: var(--bl-raised);
+      backdrop-filter: none;
+    }
+    :root[data-bar-style="floating"] .bar-card {
+      border-color: var(--bl-border);
+    }
+    :root[data-bar-style="floating"] .bar-card .bg-surface {
+      background: var(--bl-surface);
+    }
+  }
+}

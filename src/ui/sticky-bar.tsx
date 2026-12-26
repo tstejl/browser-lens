@@ -1,12 +1,14 @@
-import { Show } from "solid-js";
+import { onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Expand } from "./expand";
+import { liquidGlass } from "./liquid-glass";
 
 /**
  * The action bar of a list view: navigation on the left, the selection bar on the right. It
  * sticks to the top of the window, or with the "Action bar: Bottom" setting
  * (`data-bar-position` on <html>, styled in history.css) floats at the bottom, where its rows
- * grow upward instead.
+ * grow upward instead. With "Action bar style: Floating" (`data-bar-style`) the list scrolls
+ * under it and the card turns to liquid glass.
  */
 export function StickyBar(props: {
   children: JSX.Element;
@@ -19,6 +21,8 @@ export function StickyBar(props: {
   row?: JSX.Element;
   rowOpen?: boolean;
 }): JSX.Element {
+  let card: HTMLDivElement | undefined;
+  onSettled(() => (card === undefined ? undefined : liquidGlass(card)));
   return (
     <div id="sticky-bar" class="sticky-bar sticky top-0 z-10 -mx-2 -mt-2 -mb-2 px-2 pt-2 pb-4">
       {/* Outside the card, so what shows here never changes the bar's own layout. */}
@@ -27,7 +31,10 @@ export function StickyBar(props: {
           <div class="pointer-events-auto">{props.below}</div>
         </div>
       </Show>
-      <div class="bar-card rounded-panel border border-border bg-surface shadow-sm">
+      <div
+        class="bar-card rounded-panel border border-border bg-surface shadow-sm"
+        ref={(el) => (card = el)}
+      >
         <div class="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 py-2 pr-2 pl-3">
           {props.children}
         </div>

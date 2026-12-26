@@ -303,6 +303,13 @@ export const es: Messages = {
     actionBarDetail: "Dónde se colocan Buscar, Filtrar y Borrar en cada lista.",
     top: "Arriba",
     bottom: "Abajo",
+    barStyle: "Estilo de la barra de acciones",
+    barStyleDetail: "Con Flotante, la lista se desplaza bajo una barra de cristal.",
+    fixed: "Fija",
+    floating: "Flotante",
+    reduceTransparency: "Reducir transparencia",
+    reduceTransparencyDetail:
+      "Barra y menús opacos en lugar de cristal. También sigue el ajuste del sistema.",
 
     debug: "Opciones de prueba",
     darkWeight: "Grosor del texto en modo oscuro",

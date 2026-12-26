@@ -466,7 +466,7 @@ test("the switch by the logo flips the theme, and density changes row height", a
   await history.locator('#theme-system[aria-checked="true"]').waitFor();
 }, 30_000);
 
-test("the action bar can sit at the bottom, and a scheme menu fronts address rules", async () => {
+test("the action bar can sit at the bottom and float as glass, and a scheme menu fronts address rules", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/final`);
 
@@ -480,7 +480,46 @@ test("the action bar can sit at the bottom, and a scheme menu fronts address rul
   const bar = await history.locator("#sticky-bar").boundingBox();
   expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan(760);
 
+  // Floating: no backdrop around the bar, and the layer under the card's content is liquid glass
+  // (the SVG filter, then a blur). Reduce transparency makes it solid again.
+  const look = async (): Promise<{ backdrop: string; card: string; filter: string }> =>
+    await history.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".bar-card");
+      const around = document.querySelector("#sticky-bar");
+      return {
+        backdrop: around === null ? "" : getComputedStyle(around).backgroundImage,
+        card: card === null ? "" : getComputedStyle(card, "::before").backgroundColor,
+        filter: card === null ? "" : getComputedStyle(card, "::before").backdropFilter
+      };
+    });
+  expect((await look()).filter).toBe("none");
   await history.locator("#tab-settings").click();
+  await history.locator("#bar-style-floating").click();
+  await history.locator('#bar-style-floating[aria-checked="true"]').waitFor();
+  await history.locator("#tab-history").click();
+  await history.locator("li.entry").first().waitFor();
+  await history.waitForFunction(() => {
+    const card = document.querySelector(".bar-card");
+    return card !== null && getComputedStyle(card, "::before").backdropFilter.startsWith("url(");
+  });
+  expect((await look()).filter).toMatch(/^url\("?#liquid-glass-\d+"?\) blur/u);
+  const floating = await look();
+  expect(floating.backdrop).toBe("none");
+  expect(floating.card).toMatch(/^rgba\(/u);
+  const floatingBar = await history.locator("#sticky-bar").boundingBox();
+  expect(floatingBar?.y).toBeCloseTo(bar?.y ?? 0, 0);
+
+  await history.locator("#tab-settings").click();
+  await history.locator("#reduce-transparency").check();
+  await history.locator("#tab-history").click();
+  await history.locator("li.entry").first().waitFor();
+  expect((await look()).filter).toBe("none");
+  expect((await look()).card).toMatch(/^rgb\(/u);
+
+  await history.locator("#tab-settings").click();
+  await history.locator("#reduce-transparency").uncheck();
+  await history.locator("#bar-style-fixed").click();
+  await history.locator('#bar-style-fixed[aria-checked="true"]').waitFor();
   await history.locator("#bar-position-top").click();
   await history.locator('#bar-position-top[aria-checked="true"]').waitFor();
 

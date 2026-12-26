@@ -305,6 +305,13 @@ export const en = {
     actionBarDetail: "Where search, filters and Delete sit in each list.",
     top: "Top",
     bottom: "Bottom",
+    barStyle: "Action bar style",
+    barStyleDetail: "Floating lets the list scroll under a glass bar.",
+    fixed: "Fixed",
+    floating: "Floating",
+    reduceTransparency: "Reduce transparency",
+    reduceTransparencyDetail:
+      "Solid bar and menus instead of glass. Also follows the system setting.",
 
     debug: "Debug",
     darkWeight: "Text weight in dark mode",

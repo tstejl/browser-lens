@@ -171,6 +171,18 @@ export function HistoryApp(): JSX.Element {
       document.documentElement.dataset["barPosition"] = position;
     }
   );
+  createEffect(
+    () => settings().barStyle,
+    (style) => {
+      document.documentElement.dataset["barStyle"] = style;
+    }
+  );
+  createEffect(
+    () => settings().reduceTransparency,
+    (reduce) => {
+      document.documentElement.dataset["transparency"] = reduce ? "reduced" : "normal";
+    }
+  );
   // The switch by the logo shows the other mode, so it needs to know the system's.
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const [systemDark, setSystemDark] = createSignal(darkQuery.matches);
