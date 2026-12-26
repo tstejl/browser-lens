@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildExtension } from "../scripts/build-extension";
 import { launchExtension, type Extension } from "./support/browser";
-import { waitUntil } from "./support/in-turn";
+import { inTurn, waitUntil } from "./support/in-turn";
 import { shootAllViews } from "./support/screens";
 import { seedProfile } from "./support/seed";
 
@@ -141,6 +141,46 @@ test("dragging a file over Hidden entries opens a drop zone, and a drop loads it
   await page.locator("#scan-summary").waitFor();
   await page.locator("#drop-zone").waitFor({ state: "detached" });
 }, 30_000);
+
+test("every view's info panel opens on hover, focus and click, and Escape closes it", async () => {
+  await page.goto(historyPage("#keep-list"));
+  const button = page.locator("#page-info");
+  const panel = page.locator("#page-info-panel");
+  expect(await page.locator("#page-header h1").innerText()).toBe("Keep list");
+  // Hover opens it and leaving closes it.
+  await button.hover();
+  await panel.waitFor();
+  expect(await panel.locator("li").count()).toBe(4);
+  await page.mouse.move(1000, 600);
+  await panel.waitFor({ state: "detached" });
+  // A click pins it open after the pointer leaves; Escape closes it.
+  await button.click();
+  await page.mouse.move(1000, 600);
+  await panel.waitFor();
+  expect(await button.getAttribute("aria-expanded")).toBe("true");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  // Each view but Settings has a header with an info button; keyboard focus opens its panel.
+  await inTurn(
+    [
+      ["#history", "History"],
+      ["#domains", "Sites"],
+      ["#sessions", "Sessions"],
+      ["#hidden", "Hidden entries"]
+    ] as const,
+    async ([hash, title]) => {
+      await page.goto(historyPage(hash));
+      await page.locator("#page-header h1").filter({ hasText: title }).waitFor();
+      await button.blur();
+      await button.focus();
+      await panel.waitFor();
+      expect(await panel.locator("li").count()).toBeGreaterThan(1);
+    }
+  );
+  await page.goto(historyPage("#settings"));
+  await page.locator("#page-header h1").filter({ hasText: "Settings" }).waitFor();
+  expect(await page.locator("#page-info").count()).toBe(0);
+}, 60_000);
 
 test("no view scrolls sideways or logs an error, in light and dark", async () => {
   const problems = await shootAllViews(

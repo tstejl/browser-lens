@@ -28,7 +28,36 @@ export const zhCN: Messages = {
     settings: "设置",
     toLight: "切换到浅色模式",
     toDark: "切换到深色模式",
-    loadingHistory: "正在加载历史记录"
+    loadingHistory: "正在加载历史记录",
+    about: (view) => `关于${view}`
+  },
+
+  /** The help in each view's info panel, one short point per item. */
+  pageInfo: {
+    history: [
+      "您的普通历史记录。每个网页会显示通往它的重定向。",
+      "选择某天或某小时会选择其中的网页。保留列表中的网页会被跳过，带有跟踪器的除外。",
+      "删除网页时也会删除它的重定向。可以在设置中关闭。"
+    ],
+    domains: [
+      "历史记录中的所有网站，以及它们的网页和重定向。",
+      "选择网站会选择其中的网页。保留列表中的网页会被跳过，带有跟踪器的除外。"
+    ],
+    sessions: [
+      "同一网站的网页，如果访问间隔不超过 30 分钟，就归为一个会话。",
+      "选择会话会选择其中的网页。保留列表中的网页会被跳过，带有跟踪器的除外。"
+    ],
+    hidden: [
+      "浏览器不会在历史记录列表中显示重定向和嵌入的网页。",
+      "此页面从 History 文件的副本中找出它们。",
+      "删除由浏览器执行，不会改动该文件。"
+    ],
+    "keep-list": [
+      "选择整天、整个小时、网站或会话时，会跳过这些网页。",
+      "带有跟踪器的网页仍会被选择。",
+      "清理绝不会删除它们。",
+      "要删除某个网页，请手动选择它。"
+    ]
   },
 
   refresh: {
@@ -123,7 +152,6 @@ export const zhCN: Messages = {
   groups: {
     sites: (n) => `${String(n)} 个网站`,
     sessions: (n) => `${String(n)} 个会话`,
-    sessionsAbout: "同一网站的网页，如果访问间隔不超过 30 分钟，就归为一个会话。",
     lastVisit: (when) => `上次访问：${when}`,
     selectGroup: (title) => `选择 ${title}`,
     openAll: (n) => `在历史记录中查看全部 ${String(n)} 个网页`,
@@ -132,10 +160,6 @@ export const zhCN: Messages = {
   },
 
   hidden: {
-    title: "隐藏的条目",
-    about:
-      "浏览器不会在历史记录列表中显示重定向和嵌入的网页。此页面从 History 文件的副本中找出它们；删除操作由浏览器在自己的历史记录中执行，不会改动该文件。",
-    aboutLabel: "关于隐藏的条目",
     choose: "选择您的 History 文件",
     chooseDetail: "仅在此设备上读取，绝不更改。",
     chooseFile: "选择文件",
@@ -177,9 +201,6 @@ export const zhCN: Messages = {
   },
 
   keepList: {
-    title: "保留列表",
-    about:
-      "选择整天、整个小时、网站或会话时，会跳过符合这些规则的网页，但带有跟踪器的除外。自动清理绝不会删除任何符合规则的网页。您仍可以手动选择单个网页并将其删除。",
     types: {
       site: { label: "网站", explains: "该网站及其子域名的所有网页。" },
       "starts-with": { label: "开头为", explains: "以此内容开头的网址。" },

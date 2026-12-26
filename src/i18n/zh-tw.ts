@@ -28,7 +28,36 @@ export const zhTW: Messages = {
     settings: "設定",
     toLight: "切換至淺色模式",
     toDark: "切換至深色模式",
-    loadingHistory: "正在載入歷史記錄"
+    loadingHistory: "正在載入歷史記錄",
+    about: (view) => `關於${view}`
+  },
+
+  /** The help in each view's info panel, one short point per item. */
+  pageInfo: {
+    history: [
+      "你的一般歷史記錄。每個網頁會顯示通往它的重新導向。",
+      "選取某天或某小時會選取其中的網頁。保留清單中的網頁會被略過，含有追蹤器的除外。",
+      "刪除網頁時也會刪除它的重新導向。可以在設定中關閉。"
+    ],
+    domains: [
+      "歷史記錄中的所有網站，以及它們的網頁和重新導向。",
+      "選取網站會選取其中的網頁。保留清單中的網頁會被略過，含有追蹤器的除外。"
+    ],
+    sessions: [
+      "同一網站的網頁，如果造訪間隔不超過 30 分鐘，就歸為一個工作階段。",
+      "選取工作階段會選取其中的網頁。保留清單中的網頁會被略過，含有追蹤器的除外。"
+    ],
+    hidden: [
+      "瀏覽器不會在歷史記錄清單中顯示重新導向和內嵌網頁。",
+      "這個頁面會從 History 檔案的副本中找出這些項目。",
+      "刪除作業由瀏覽器執行，不會變更該檔案。"
+    ],
+    "keep-list": [
+      "選取整天、整個小時、網站或工作階段時，會略過這些網頁。",
+      "含有追蹤器的網頁仍會被選取。",
+      "清理絕不會刪除這些網頁。",
+      "若要刪除某個網頁，請自行選取。"
+    ]
   },
 
   refresh: {
@@ -123,7 +152,6 @@ export const zhTW: Messages = {
   groups: {
     sites: (n) => `${String(n)} 個網站`,
     sessions: (n) => `${String(n)} 個工作階段`,
-    sessionsAbout: "同一網站的網頁，如果造訪間隔不超過 30 分鐘，就歸為一個工作階段。",
     lastVisit: (when) => `上次造訪：${when}`,
     selectGroup: (title) => `選取 ${title}`,
     openAll: (n) => `在歷史記錄中查看全部 ${String(n)} 個網頁`,
@@ -132,10 +160,6 @@ export const zhTW: Messages = {
   },
 
   hidden: {
-    title: "隱藏的項目",
-    about:
-      "瀏覽器不會在歷史記錄清單中顯示重新導向和內嵌網頁。這個頁面會從 History 檔案的副本中找出這些項目；刪除作業由瀏覽器在自己的歷史記錄中執行，不會變更該檔案。",
-    aboutLabel: "關於隱藏的項目",
     choose: "選擇你的 History 檔案",
     chooseDetail: "檔案只會在這部裝置上讀取，內容絕不會變更。",
     chooseFile: "選擇檔案",
@@ -177,9 +201,6 @@ export const zhTW: Messages = {
   },
 
   keepList: {
-    title: "保留清單",
-    about:
-      "選取整天、整個小時、網站或工作階段時，會略過符合這些規則的網頁，但含有追蹤器的除外。自動清理絕不會刪除任何符合規則的網頁。你仍然可以自行選取個別網頁並刪除。",
     types: {
       site: { label: "網站", explains: "該網站及其子網域的所有網頁。" },
       "starts-with": { label: "開頭為", explains: "以此內容開頭的網址。" },

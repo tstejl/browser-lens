@@ -19,6 +19,7 @@ import { HistoryView } from "./history-view";
 import { RefreshButton } from "./refresh-button";
 import { KeepListView } from "./keep-list-view";
 import { parseRoute, routeHash, type View } from "./route";
+import { PageHeader } from "../ui/page-header";
 import { SettingsView } from "./settings-view";
 import { GroupView, type PageGroup } from "./group-view";
 import { matches, parseQuery, toEntry, type HistoryEntry } from "./query";
@@ -73,6 +74,11 @@ function NavButton(props: {
       {t().nav[props.view]}
     </button>
   );
+}
+
+/** The help in a view's info panel. Settings has none: each setting explains itself. */
+function pageInfo(view: View): readonly string[] | undefined {
+  return view === "settings" ? undefined : t().pageInfo[view];
 }
 
 export function HistoryApp(): JSX.Element {
@@ -335,7 +341,11 @@ export function HistoryApp(): JSX.Element {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <main class="mx-auto w-full max-w-5xl px-7 py-edge">
+        <main class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-7 py-edge">
+          {/* Settings draws its own header, with the save status at its end. */}
+          <Show when={tab() !== "settings"}>
+            <PageHeader title={t().nav[tab()]} points={pageInfo(tab())} />
+          </Show>
           <Loading fallback={<p class="text-muted">{t().nav.loadingHistory}</p>}>
             <Show when={tab() === "history"}>
               <HistoryView
@@ -361,7 +371,6 @@ export function HistoryApp(): JSX.Element {
               <GroupView
                 loadedAt={loadedAt()}
                 id="domains"
-                title={t().nav.domains}
                 count={t().groups.sites}
                 groups={domains()}
                 db={db}
@@ -375,8 +384,6 @@ export function HistoryApp(): JSX.Element {
               <GroupView
                 loadedAt={loadedAt()}
                 id="sessions"
-                title={t().nav.sessions}
-                about={t().groups.sessionsAbout}
                 count={t().groups.sessions}
                 groups={sessions()}
                 db={db}

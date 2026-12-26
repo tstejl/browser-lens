@@ -102,9 +102,6 @@ function GroupPages(props: {
 export function GroupView(props: {
   /** Element id of the list, e.g. "domains". */
   id: string;
-  title: string;
-  /** One plain sentence behind an info icon next to the title. */
-  about?: string;
   /** Says how many groups there are, such as "5 sites". */
   count: (n: number) => string;
   groups: readonly PageGroup[];
@@ -189,17 +186,7 @@ export function GroupView(props: {
   return (
     <div class="flex flex-col gap-4">
       <StickyBar>
-        <div class="flex shrink-0 items-center gap-2 px-1">
-          <span class="text-base font-semibold">{props.title}</span>
-          <Show when={props.about}>
-            {(about) => (
-              <span title={about()} aria-label={about()} class="inline-flex text-faint">
-                <Icon name="info" size={16} />
-              </span>
-            )}
-          </Show>
-          <span class="text-sm text-faint">{props.count(visible().length)}</span>
-        </div>
+        <span class="shrink-0 px-1 text-sm text-muted">{props.count(visible().length)}</span>
         <SelectionBar
           count={picked().urls.length}
           active={selectedIds().size > 0}

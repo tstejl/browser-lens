@@ -35,7 +35,36 @@ export const es: Messages = {
     settings: "Configuración",
     toLight: "Cambiar al modo claro",
     toDark: "Cambiar al modo oscuro",
-    loadingHistory: "Cargando el historial"
+    loadingHistory: "Cargando el historial",
+    about: (view) => `Acerca de ${view}`
+  },
+
+  /** The help in each view's info panel, one short point per item. */
+  pageInfo: {
+    history: [
+      "Tu historial normal. Cada página muestra las redirecciones que llevaron a ella.",
+      "Al seleccionar un día o una hora se seleccionan sus páginas. Las páginas protegidas se omiten, salvo si llevan rastreadores.",
+      "Al borrar una página también se borran sus redirecciones. Puedes desactivarlo en Configuración."
+    ],
+    domains: [
+      "Todos los sitios de tu historial, con sus páginas y redirecciones.",
+      "Al seleccionar un sitio se seleccionan sus páginas. Las páginas protegidas se omiten, salvo si llevan rastreadores."
+    ],
+    sessions: [
+      "Las páginas de un mismo sitio forman una sesión si no pasan más de 30 minutos entre una visita y la siguiente.",
+      "Al seleccionar una sesión se seleccionan sus páginas. Las páginas protegidas se omiten, salvo si llevan rastreadores."
+    ],
+    hidden: [
+      "La lista del historial del navegador no muestra las redirecciones ni las páginas incrustadas.",
+      "Esta vista las encuentra en una copia del archivo History.",
+      "El borrado se hace a través del navegador. El archivo no cambia."
+    ],
+    "keep-list": [
+      "Al seleccionar todo un día, una hora, un sitio o una sesión, estas páginas se omiten.",
+      "Las que llevan rastreadores sí se seleccionan.",
+      "La limpieza nunca las borra.",
+      "Para borrar una, selecciónala tú."
+    ]
   },
 
   refresh: {
@@ -132,8 +161,6 @@ export const es: Messages = {
   groups: {
     sites: (n) => count(n, "sitio"),
     sessions: (n) => count(n, "sesión", "sesiones"),
-    sessionsAbout:
-      "Las páginas de un mismo sitio forman una sesión si no pasan más de 30 minutos entre una visita y la siguiente.",
     lastVisit: (when) => `Última visita: ${when}`,
     selectGroup: (title) => `Seleccionar ${title}`,
     openAll: (n) =>
@@ -143,10 +170,6 @@ export const es: Messages = {
   },
 
   hidden: {
-    title: "Entradas ocultas",
-    about:
-      "La lista del historial del navegador no muestra las redirecciones ni las páginas incrustadas. Esta vista las encuentra en una copia del archivo History. Cuando las borras aquí, se borran del historial del navegador; el archivo no cambia.",
-    aboutLabel: "Acerca de las entradas ocultas",
     choose: "Elige tu archivo History",
     chooseDetail: "Se lee en este dispositivo y nunca se modifica.",
     chooseFile: "Elegir archivo",
@@ -208,9 +231,6 @@ export const es: Messages = {
   },
 
   keepList: {
-    title: "Páginas protegidas",
-    about:
-      "Al seleccionar todo un día, una hora, un sitio o una sesión, se omiten las páginas que coinciden con estas reglas, excepto las que llevan rastreadores. La limpieza automática nunca borra ninguna de ellas. Aun así, puedes borrar una página si la seleccionas individualmente.",
     types: {
       site: { label: "Sitio", explains: "Todas las páginas del sitio y de sus subdominios." },
       "starts-with": { label: "Empieza por", explains: "Direcciones que empiezan por esto." },
