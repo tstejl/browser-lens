@@ -351,6 +351,16 @@ test("retention deletes old hops but keeps the page they led to", async () => {
 
   await options.reload();
   expect(await options.locator("#cleanup-log").innerText()).toContain("Automatic cleanup");
+  // The log shows the latest three cleanups; the toggle shows the rest and hides them again.
+  const entries = options.locator("#cleanup-log > li");
+  const toggle = options.locator("#cleanup-log-toggle");
+  expect(await entries.count()).toBe(3);
+  expect(await toggle.innerText()).toMatch(/^Show all \d+$/);
+  await toggle.click();
+  expect(await entries.count()).toBeGreaterThan(3);
+  expect(await toggle.innerText()).toBe("Show fewer");
+  await toggle.click();
+  expect(await entries.count()).toBe(3);
 }, 30_000);
 
 test("the Sessions tab deletes a whole session with its hidden hops", async () => {

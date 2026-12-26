@@ -324,6 +324,8 @@ export const ja: Messages = {
 
     log: "最近のクリーンアップ",
     logEmpty: "クリーンアップはまだ行われていません。",
+    logShowAll: (n) => `すべて表示（${String(n)} 件）`,
+    logShowFewer: "表示を減らす",
     logAutomatic: "自動クリーンアップ",
     logPage: "ページの削除時",
     logKept: {

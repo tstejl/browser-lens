@@ -103,6 +103,22 @@
 }
 
 /*
+ * The thinning above is for light text on a dark background. On a light fill (bg-fg: a selected
+ * segment, a primary button, the toast) the text is dark on light again, the polarity light mode
+ * reads well at, so it takes the regular weights in every theme. Weight classes on the element
+ * itself (font-medium) still apply, since utilities come after base. The class selector, not
+ * :where(), so it outranks the base reset that gives buttons `font: inherit`.
+ */
+@layer base {
+  .bg-fg {
+    --bl-weight-normal: 400;
+    --bl-weight-medium: 500;
+    --bl-weight-semibold: 600;
+    font-weight: var(--bl-weight-normal);
+  }
+}
+
+/*
  * Inter has no Japanese or Chinese characters. Each language names the UI fonts of Windows, macOS
  * and Linux that draw its own shapes: the same character looks different in Japanese, Simplified
  * and Traditional Chinese. `lang` on <html> follows the language setting (src/i18n/index.ts).

@@ -113,6 +113,7 @@ const PATHS = {
   right: () => <path d="m9 6 6 6-6 6" />,
   left: () => <path d="m15 6-6 6 6 6" />,
   down: () => <path d="m6 9 6 6 6-6" />,
+  up: () => <path d="m6 15 6-6 6 6" />,
   calendar: () => (
     <>
       <rect x="4" y="5" width="16" height="15" rx="2" />

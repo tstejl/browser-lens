@@ -304,6 +304,8 @@ export const zhCN: Messages = {
 
     log: "最近的清理记录",
     logEmpty: "还没有清理过任何内容。",
+    logShowAll: (n) => `显示全部 ${String(n)} 条`,
+    logShowFewer: "收起",
     logAutomatic: "自动清理",
     logPage: "手动删除网页",
     logKept: {

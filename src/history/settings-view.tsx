@@ -20,6 +20,8 @@ import { shortUrl } from "./short-url";
 import { PageHeader } from "../ui/page-header";
 
 const LOG_LIMIT = 20;
+/** How many cleanups the log shows until it is expanded. */
+const LOG_PREVIEW = 3;
 
 /** The newest cleanups from the Ledger's log, newest first. */
 async function recentCleanups(db: LedgerDb): Promise<CascadeLogEntry[]> {
@@ -213,44 +215,67 @@ const shape =
 const button = `${shape} border-border enabled:hover:bg-sel disabled:cursor-default disabled:opacity-40`;
 
 function CleanupLog(props: { entries: readonly CascadeLogEntry[] }): JSX.Element {
+  const [expanded, setExpanded] = createSignal(false);
+  const shown = (): readonly CascadeLogEntry[] =>
+    expanded() ? props.entries : props.entries.slice(0, LOG_PREVIEW);
   return (
     <Show
       when={props.entries.length > 0}
       fallback={<p class="text-muted">{t().settings.logEmpty}</p>}
     >
-      <ul id="cleanup-log" class="-mx-2 flex flex-col">
-        <For each={props.entries}>
-          {(entry) => (
-            <li class="flex flex-col gap-1 rounded-row px-2 py-2 hover:bg-line">
-              <div class="flex items-center gap-3">
-                <span class="font-medium">
-                  {entry.trigger === "retention" ? t().settings.logAutomatic : t().settings.logPage}
-                </span>
-                <span class="text-xs text-muted">{fmt().whenWithDay(entry.at)}</span>
-              </div>
-              <For each={entry.trigger === "retention" ? [] : entry.removedUrls}>
-                {(url) => <UrlText class="text-xs text-muted" text={url} />}
-              </For>
-              <For each={entry.deletedHops}>
-                {(url) => (
-                  <span class="flex items-center gap-2 text-xs">
-                    <Icon name="hop" size={12} class="shrink-0 text-hop" />
-                    <UrlText class="min-w-0" text={url} />
+      <>
+        <ul id="cleanup-log" class="-mx-2 flex flex-col">
+          <For each={shown()}>
+            {(entry) => (
+              <li class="flex flex-col gap-1 rounded-row px-2 py-2 hover:bg-line">
+                <div class="flex items-center gap-3">
+                  <span class="font-medium">
+                    {entry.trigger === "retention"
+                      ? t().settings.logAutomatic
+                      : t().settings.logPage}
                   </span>
-                )}
-              </For>
-              <For each={entry.skipped}>
-                {(item) => (
-                  <span class="flex items-center gap-2 text-xs wrap-break-word text-muted">
-                    <Icon name="pin" size={12} class="shrink-0 text-keep" />
-                    {keptText(`${shortUrl(item.url).host}${shortUrl(item.url).rest}`, item.reason)}
-                  </span>
-                )}
-              </For>
-            </li>
-          )}
-        </For>
-      </ul>
+                  <span class="text-xs text-muted">{fmt().whenWithDay(entry.at)}</span>
+                </div>
+                <For each={entry.trigger === "retention" ? [] : entry.removedUrls}>
+                  {(url) => <UrlText class="text-xs text-muted" text={url} />}
+                </For>
+                <For each={entry.deletedHops}>
+                  {(url) => (
+                    <span class="flex items-center gap-2 text-xs">
+                      <Icon name="hop" size={12} class="shrink-0 text-hop" />
+                      <UrlText class="min-w-0" text={url} />
+                    </span>
+                  )}
+                </For>
+                <For each={entry.skipped}>
+                  {(item) => (
+                    <span class="flex items-center gap-2 text-xs wrap-break-word text-muted">
+                      <Icon name="pin" size={12} class="shrink-0 text-keep" />
+                      {keptText(
+                        `${shortUrl(item.url).host}${shortUrl(item.url).rest}`,
+                        item.reason
+                      )}
+                    </span>
+                  )}
+                </For>
+              </li>
+            )}
+          </For>
+        </ul>
+        <Show when={props.entries.length > LOG_PREVIEW}>
+          <button
+            type="button"
+            id="cleanup-log-toggle"
+            class={`${button} mt-2 self-start text-sm`}
+            aria-expanded={expanded() ? "true" : "false"}
+            aria-controls="cleanup-log"
+            onClick={() => setExpanded((value) => !value)}
+          >
+            <Icon name={expanded() ? "up" : "down"} size={16} />
+            {expanded() ? t().settings.logShowFewer : t().settings.logShowAll(props.entries.length)}
+          </button>
+        </Show>
+      </>
     </Show>
   );
 }
