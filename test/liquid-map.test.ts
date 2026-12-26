@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { liquidMap } from "../src/ui/liquid-map";
+import { liquidMap, liquidMapWithin } from "../src/ui/liquid-map";
 
 const at = (data: Uint8ClampedArray, width: number, x: number, y: number): number[] =>
   Array.from(data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4));
@@ -37,4 +37,26 @@ test("an empty or tiny size gives a map that fits it", () => {
   expect(liquidMap(0, 40, 16, 14)).toHaveLength(0);
   expect(liquidMap(-5, 3.7, 16, 14)).toHaveLength(0);
   expect(liquidMap(4, 4, 16, 14)).toHaveLength(64);
+});
+
+test("a map that reaches past the shape is flat out there and the shape's own map inside", () => {
+  const inner = liquidMap(20, 10, 4, 3);
+  const map = liquidMapWithin(20, 10, 4, 3, 5);
+  expect(map.length).toBe(30 * 20 * 4);
+  const pixel = (x: number, y: number): number[] =>
+    Array.from(map.subarray((y * 30 + x) * 4, (y * 30 + x) * 4 + 4));
+  expect(pixel(0, 0)).toEqual([128, 128, 128, 255]);
+  expect(pixel(29, 19)).toEqual([128, 128, 128, 255]);
+  expect(pixel(4, 10)).toEqual([128, 128, 128, 255]);
+  for (const [x, y] of [
+    [0, 0],
+    [10, 0],
+    [19, 9],
+    [0, 5]
+  ] as const) {
+    expect(pixel(x + 5, y + 5)).toEqual(
+      Array.from(inner.subarray((y * 20 + x) * 4, (y * 20 + x) * 4 + 4))
+    );
+  }
+  expect(liquidMapWithin(4, 4, 2, 2, 0)).toEqual(liquidMap(4, 4, 2, 2));
 });

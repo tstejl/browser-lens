@@ -244,6 +244,33 @@ export const zhCN: Messages = {
     }
   },
 
+  debug: {
+    panel: "调试面板",
+    panelDetail: "在真实页面上调整外观、试用功能的工具。发布版本不包含它。",
+    close: "关闭",
+    reset: "重置",
+    copy: "复制数值",
+    copied: "已复制",
+    glass: "玻璃",
+    glassNote: "悬浮操作栏及其面板。打开“悬浮”即可看到。",
+    presets: { thin: "薄", middle: "中", thick: "厚" },
+    glassValues: {
+      fillLight: "填充（浅色）",
+      fillDark: "填充（深色）",
+      blur: "模糊",
+      saturate: "饱和度",
+      bend: "边缘折射",
+      rimLight: "边框（浅色）",
+      rimDark: "边框（深色）",
+      controlLight: "按钮（浅色）",
+      controlDark: "按钮（深色）",
+      shadow: "阴影",
+      gap: "与面板的间距",
+      reach: "边缘外的模糊范围"
+    },
+    lowestContrast: (light: string, dark: string) => `最低文字对比度：浅色 ${light}，深色 ${dark}`
+  },
+
   settings: {
     title: "设置",
     system: "跟随系统",

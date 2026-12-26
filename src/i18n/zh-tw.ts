@@ -244,6 +244,33 @@ export const zhTW: Messages = {
     }
   },
 
+  debug: {
+    panel: "偵錯面板",
+    panelDetail: "在真實頁面上調整外觀、試用功能的工具。發行版本不包含它。",
+    close: "關閉",
+    reset: "重設",
+    copy: "複製數值",
+    copied: "已複製",
+    glass: "玻璃",
+    glassNote: "浮動動作列及其面板。開啟「浮動」即可看到。",
+    presets: { thin: "薄", middle: "中", thick: "厚" },
+    glassValues: {
+      fillLight: "填色（淺色）",
+      fillDark: "填色（深色）",
+      blur: "模糊",
+      saturate: "飽和度",
+      bend: "邊緣折射",
+      rimLight: "邊框（淺色）",
+      rimDark: "邊框（深色）",
+      controlLight: "按鈕（淺色）",
+      controlDark: "按鈕（深色）",
+      shadow: "陰影",
+      gap: "與面板的間距",
+      reach: "邊緣外的模糊範圍"
+    },
+    lowestContrast: (light: string, dark: string) => `最低文字對比：淺色 ${light}，深色 ${dark}`
+  },
+
   settings: {
     title: "設定",
     system: "跟隨系統",

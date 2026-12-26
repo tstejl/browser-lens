@@ -278,6 +278,35 @@ export const es: Messages = {
     }
   },
 
+  debug: {
+    panel: "Panel de depuración",
+    panelDetail:
+      "Herramientas para ajustar el aspecto y probar funciones en las páginas reales. Las versiones publicadas no lo incluyen.",
+    close: "Cerrar",
+    reset: "Restablecer",
+    copy: "Copiar valores",
+    copied: "Copiado",
+    glass: "Cristal",
+    glassNote: "La barra flotante y sus paneles. Activa Flotante para verlo.",
+    presets: { thin: "Fino", middle: "Medio", thick: "Grueso" },
+    glassValues: {
+      fillLight: "Relleno, claro",
+      fillDark: "Relleno, oscuro",
+      blur: "Desenfoque",
+      saturate: "Saturación",
+      bend: "Curvatura del borde",
+      rimLight: "Borde, claro",
+      rimDark: "Borde, oscuro",
+      controlLight: "Botones, claro",
+      controlDark: "Botones, oscuro",
+      shadow: "Sombra",
+      gap: "Espacio hasta los paneles",
+      reach: "Desenfoque más allá del borde"
+    },
+    lowestContrast: (light: string, dark: string) =>
+      `Contraste de texto más bajo: ${light} en claro, ${dark} en oscuro`
+  },
+
   settings: {
     title: "Configuración",
     system: "Sistema",

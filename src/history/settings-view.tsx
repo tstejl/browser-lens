@@ -9,6 +9,7 @@ import {
   type DateTimeFormat,
   type DateTimePrefs as DateTime
 } from "../datetime";
+import { debugOpen, setDebugOpen } from "../debug/panel";
 import { language, t } from "../i18n";
 import { dateLocale, LANGUAGE_NAMES, LANGUAGES, resolveLanguage } from "../i18n/language";
 import { updateSettings, type Settings } from "../settings";
@@ -446,17 +447,22 @@ export function SettingsView(props: {
         </Row>
       </Group>
 
-      <Group title={t().settings.debug}>
-        <Row label={t().settings.darkWeight} detail={t().settings.darkWeightDetail}>
-          <Segmented
-            id="dark-weight"
-            label={t().settings.darkWeight}
-            options={DARK_WEIGHTS}
-            value={props.settings.darkWeight}
-            onChange={(darkWeight) => void save({ darkWeight })}
-          />
-        </Row>
-      </Group>
+      {BL_DEBUG ? (
+        <Group title={t().settings.debug}>
+          <Row label={t().debug.panel} detail={t().debug.panelDetail} for="debug-open">
+            <Switch id="debug-open" checked={debugOpen()} onChange={setDebugOpen} />
+          </Row>
+          <Row label={t().settings.darkWeight} detail={t().settings.darkWeightDetail}>
+            <Segmented
+              id="dark-weight"
+              label={t().settings.darkWeight}
+              options={DARK_WEIGHTS}
+              value={props.settings.darkWeight}
+              onChange={(darkWeight) => void save({ darkWeight })}
+            />
+          </Row>
+        </Group>
+      ) : undefined}
 
       <Group title={t().settings.region}>
         <Row label={t().settings.language} detail={t().settings.languageDetail} for="language">

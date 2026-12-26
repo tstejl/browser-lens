@@ -264,6 +264,35 @@ export const ja: Messages = {
     }
   },
 
+  debug: {
+    panel: "デバッグパネル",
+    panelDetail:
+      "実際のページで見た目を調整し、機能を試すためのツールです。リリース版には含まれません。",
+    close: "閉じる",
+    reset: "リセット",
+    copy: "値をコピー",
+    copied: "コピーしました",
+    glass: "ガラス",
+    glassNote: "フローティングのバーとそのパネルです。フローティングをオンにすると確認できます。",
+    presets: { thin: "薄い", middle: "中間", thick: "厚い" },
+    glassValues: {
+      fillLight: "塗り（ライト）",
+      fillDark: "塗り（ダーク）",
+      blur: "ぼかし",
+      saturate: "彩度",
+      bend: "縁の屈折",
+      rimLight: "縁取り（ライト）",
+      rimDark: "縁取り（ダーク）",
+      controlLight: "ボタン（ライト）",
+      controlDark: "ボタン（ダーク）",
+      shadow: "影",
+      gap: "パネルとの間隔",
+      reach: "縁の外までぼかす"
+    },
+    lowestContrast: (light: string, dark: string) =>
+      `最も低い文字コントラスト：ライト ${light}、ダーク ${dark}`
+  },
+
   settings: {
     title: "設定",
     system: "システム",

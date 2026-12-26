@@ -8,6 +8,8 @@ const ROOT = import.meta.dirname;
 export default defineConfig({
   root: path.join(ROOT, "src"),
   plugins: [solid(), tailwindcss()],
+  // Debug builds by default; scripts/build-extension.ts --release turns this off.
+  define: { BL_DEBUG: "true" },
   build: {
     outDir: path.join(ROOT, "dist", "extension"),
     emptyOutDir: true,

@@ -120,13 +120,12 @@ describe("theme tokens", () => {
     expect(notSolid).toEqual([
       "scrim",
       "glass",
-      "glass-pop",
       "glass-control",
       "glass-solid",
       "glass-rim",
       "glass-edge"
     ]);
-    expect(parsed).toHaveLength(19);
+    expect(parsed).toHaveLength(22);
   });
 
   for (const mode of ["light", "dark"] as const) {
@@ -134,7 +133,7 @@ describe("theme tokens", () => {
       expect(contrast(hex("sel", mode), hex(bg, mode))).toBeGreaterThanOrEqual(SELECTED);
     });
     test.each(UNDER_GLASS)(`${mode}: text on glass over %s reaches 4.5:1`, (under) => {
-      for (const fill of ["glass", "glass-pop"]) {
+      for (const fill of ["glass"]) {
         const glass = over(fill, hex(under, mode), mode);
         const control = over("glass-control", glass, mode);
         for (const fg of GLASS_TEXT) {

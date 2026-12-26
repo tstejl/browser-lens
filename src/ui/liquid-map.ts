@@ -48,3 +48,27 @@ function normal(x: number, y: number, w: number, h: number, r: number): [number,
   if (nearest === top) return [0, -1, top];
   return [0, 1, bottom];
 }
+
+/**
+ * The same map for a layer that reaches `out` pixels past the shape on every side: flat
+ * (mid-grey) out there, so the page beyond the edge is read in place, and `liquidMap` inside.
+ */
+export function liquidMapWithin(
+  width: number,
+  height: number,
+  radius: number,
+  band: number,
+  out: number
+): Uint8ClampedArray<ArrayBuffer> {
+  const w = Math.max(0, Math.floor(width));
+  const h = Math.max(0, Math.floor(height));
+  const o = Math.max(0, Math.floor(out));
+  const full = w + o * 2;
+  const data = new Uint8ClampedArray(full * (h + o * 2) * 4).fill(128);
+  const inner = liquidMap(w, h, radius, band);
+  for (let y = 0; y < h; y++) {
+    data.set(inner.subarray(y * w * 4, (y + 1) * w * 4), ((y + o) * full + o) * 4);
+  }
+  for (let i = 3; i < data.length; i += 4) data[i] = 255;
+  return data;
+}
