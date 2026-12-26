@@ -56,16 +56,31 @@
     0 8px 24px light-dark(rgb(20 22 30 / 8%), rgb(0 0 0 / 45%));
   --bl-scrim: light-dark(rgb(22 23 27 / 28%), rgb(0 0 0 / 50%));
 
-  /* Glass: the floating action bar and its menus. Translucent fills over a blurred, slightly
-     bent backdrop, a bright rim on the top edge, and a deep shadow so the bar reads as lifted.
-     Dark mode lightens the fill and the rim, because a shadow barely shows on near-black.
+  /* Glass: one material for the floating action bar and every panel that opens from it (search
+     and filter rows, calendar, Delete confirmation). Each uses the same fill, blur, bend, rim
+     and shadow, so they read as one sheet at one height above the page. Dark mode lightens the
+     fill and the rim, because a shadow barely shows on near-black.
      test/theme-contrast.test.ts checks text on these fills laid over the page's surfaces. */
-  --bl-glass: light-dark(rgb(255 255 255 / 42%), rgb(44 47 54 / 40%));
-  --bl-glass-pop: light-dark(rgb(255 255 255 / 66%), rgb(40 42 48 / 70%));
+  --bl-glass: light-dark(rgb(255 255 255 / 62%), rgb(40 43 50 / 60%));
+  /* The opaque colors the glass tokens are mixed from, for the debug panel's glass section:
+     the fill's tint, the white of the rim and controls, and the shadow's shade. */
+  --bl-glass-tint: light-dark(#ffffff, #282b32);
+  --bl-glass-shine: light-dark(#ffffff, #ffffff);
+  --bl-glass-shade: light-dark(#14161e, #000000);
   --bl-glass-control: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 4%));
   --bl-glass-solid: light-dark(rgb(255 255 255 / 88%), rgb(30 32 36 / 85%));
   --bl-glass-rim: light-dark(rgb(255 255 255 / 90%), rgb(255 255 255 / 16%));
   --bl-glass-edge: light-dark(rgb(20 22 30 / 14%), rgb(255 255 255 / 14%));
+  --bl-glass-blur: 12px;
+  --bl-glass-saturate: 1.8;
+  /* How far the backdrop bends near the rim, in px (src/ui/liquid-glass.ts reads it). */
+  --bl-glass-bend: 24;
+  /* How far past its edge the glass reads the page, in blurs. The browser's blur stops at the
+     element's box and repeats the pixels at its edge, so text crossing the edge stayed sharp
+     and bright there; the glass layer reaches this far out and is clipped back to its shape. */
+  --bl-glass-reach: 3;
+  /* Between the bar and a panel that opens from it, in either direction. */
+  --bl-pop-gap: 0.5rem;
   --bl-glass-shadow:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 18%)),
     inset 0 -1px 0 light-dark(rgb(255 255 255 / 35%), rgb(255 255 255 / 5%)),

@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, untrack } from "solid-js";
 import { t } from "../i18n";
+import { placeBarPop } from "../ui/bar-pop";
 import { Icon } from "../ui/icons";
 import { dayKey, keyToDate, monthGrid } from "./days";
 import { fmt } from "./format";
@@ -61,11 +62,14 @@ export function Calendar(props: {
 
   return (
     <div
-      ref={(el) => (root = el)}
+      ref={(el) => {
+        root = el;
+        placeBarPop(el);
+      }}
       id="calendar"
       role="dialog"
       aria-label={t().history.goToDay}
-      class="bar-pop pop-in absolute top-full right-0 left-0 z-20 mt-2 rounded-panel border border-border bg-raised p-3 shadow-raised"
+      class="bar-pop pop-in absolute right-0 left-0 z-20 rounded-panel border border-border bg-raised p-3 shadow-raised"
     >
       <div class="mb-2 flex items-center justify-between">
         <button

@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { t } from "../i18n";
+import { placeBarPop } from "./bar-pop";
 import { Icon, type IconName } from "./icons";
 
 const button =
@@ -135,9 +136,10 @@ export function SelectionBar(props: {
         <Show when={phase() === "confirm"}>
           <div
             id="delete-confirm"
+            ref={placeBarPop}
             role="dialog"
             aria-labelledby="delete-confirm-title"
-            class="bar-pop pop-in absolute top-11 right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
+            class="bar-pop pop-in absolute right-0 z-30 w-70 rounded-row border border-border bg-raised p-4 shadow-raised"
           >
             <h2 id="delete-confirm-title" class="text-base leading-snug font-semibold">
               {props.confirmTitle}

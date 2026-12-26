@@ -34,7 +34,8 @@ bun run check          # format check, oxlint (type-aware), typecheck, design li
 bun run test           # unit tests with per-file coverage thresholds
 bun run test:e2e       # builds the extension and runs it in Chromium
 bun run test:mutation  # Stryker on the deletion core (slow)
-bun run build          # writes dist/extension; load it unpacked
+bun run build          # writes dist/extension, a debug build; load it unpacked
+bun run build:release  # writes dist/release, without the debug panel
 bun run format         # bun fmt, fixes formatting
 bun run lint:fix
 bun run seeded --shots test-results/shots   # synthetic history, screenshots of every view
@@ -151,6 +152,20 @@ use a screenshot of a real profile: the repository is public.
    `![before](https://raw.githubusercontent.com/tstejl/browser-lens/<sha>/.pr-screenshots/<n>/before-history.png)`.
    The commit stays reachable through the pull request after the branch is deleted, so the
    links keep working; nothing extra is stored on `main` or on another branch.
+
+## Debug panel
+
+Debug builds (`bun run build`, every test) have a Debug panel, opened from Settings: a floating
+panel that stays open across views and reloads, for tuning looks and trying features on the real
+pages. Its code is in `src/debug/`, and its first section tunes the glass of the floating bar.
+
+- Try experiments there first, with live controls, instead of rebuilding for each value. Add a
+  section to `SECTIONS` in `src/debug/panel.tsx`; its values live in localStorage
+  (`src/debug/store.ts`) and need a Reset to the shipped defaults.
+- Everything that reaches it sits behind `if (BL_DEBUG)` (`src/vite-env.d.ts`), so a release
+  build (`bun run build:release`) leaves it out. `e2e/debug.e2e.ts` checks the release output.
+- Once a value is chosen, move it into `src/ui/theme.css` or the code; the panel only overrides.
+- Its text is translated like any other UI text.
 
 ## Solid 2
 

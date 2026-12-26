@@ -9,6 +9,7 @@ import { makeDateTimeFormat } from "../datetime";
 import { language, showLanguage, t } from "../i18n";
 import { dateLocale } from "../i18n/language";
 import { loadSettings, updateSettings } from "../settings";
+import { DebugPanel, startDebug } from "../debug/panel";
 import { provideBarLayout } from "../ui/bar-layout";
 import { otherMode, shownMode, type Mode } from "../theme-mode";
 import { applyTheme, centerOf, revealTheme } from "../ui/reveal";
@@ -121,6 +122,7 @@ export function HistoryApp(): JSX.Element {
     }, 500);
   };
   const [settingsVersion, setSettingsVersion] = createSignal(0);
+  if (BL_DEBUG) startDebug();
   // The bar's drag handle changes the same settings as Settings > Appearance.
   const changeLayout = async (change: Parameters<typeof updateSettings>[0]): Promise<void> => {
     await updateSettings(change);
@@ -302,6 +304,7 @@ export function HistoryApp(): JSX.Element {
   return (
     <div class="flex min-h-screen bg-bg font-sans text-sm text-fg antialiased">
       <Toaster />
+      {BL_DEBUG ? <DebugPanel /> : undefined}
       <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-1 border-r border-border bg-surface px-3 pt-edge pb-5">
         <div id="sidebar-head" class="mb-5 flex h-head items-center gap-3 pr-1 pl-2 font-semibold">
           <span class="inline-flex size-head items-center justify-center rounded-control bg-fg text-bg">

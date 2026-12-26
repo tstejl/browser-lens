@@ -280,6 +280,35 @@ export const en = {
     }
   },
 
+  debug: {
+    panel: "Debug panel",
+    panelDetail:
+      "Tools to tune looks and try features on the real pages. Release builds leave it out.",
+    close: "Close",
+    reset: "Reset",
+    copy: "Copy values",
+    copied: "Copied",
+    glass: "Glass",
+    glassNote: "The floating bar and its panels. Turn on Floating to see it.",
+    presets: { thin: "Thin", middle: "Middle", thick: "Thick" },
+    glassValues: {
+      fillLight: "Fill, light",
+      fillDark: "Fill, dark",
+      blur: "Blur",
+      saturate: "Saturation",
+      bend: "Edge bend",
+      rimLight: "Rim, light",
+      rimDark: "Rim, dark",
+      controlLight: "Buttons, light",
+      controlDark: "Buttons, dark",
+      shadow: "Shadow",
+      gap: "Gap to panels",
+      reach: "Blur past the edge"
+    },
+    lowestContrast: (light: string, dark: string) =>
+      `Lowest text contrast: ${light} in light, ${dark} in dark`
+  },
+
   settings: {
     title: "Settings",
     system: "System",
