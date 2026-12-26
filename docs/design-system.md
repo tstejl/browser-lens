@@ -31,6 +31,12 @@ Other scales:
   because light text on a dark background looks heavier; a debug setting turns that off.
   Inter has no Japanese or Chinese characters, so `--bl-font-cjk` names the system UI fonts for
   each language, chosen by `lang` on `<html>`.
+- Type: every view's title (`h1`) is `text-xl` semibold, whether it sits in a panel or above
+  one. Titles and popup headings balance their lines (`text-wrap: balance`) and all other text
+  avoids a single word alone on its last line (`text-wrap: pretty`), both set once in
+  `src/history/history.css`. Paragraphs of help text stop at about 65 characters a line
+  (`max-width: 65ch` on `p`); lists, rows and controls stay full width. Small-capital group
+  headings in the sidebar use `tracking-widest` (0.1em), since capitals set tight read as a block.
 - Grid: every length sits on a 4 px grid, and larger steps prefer multiples of 8.
   - Spacing, sizes and positions use whole Tailwind steps (`gap-2` is 8 px, `h-9` is 36 px);
     half steps such as `gap-1.5` or `px-2.5` are not allowed.

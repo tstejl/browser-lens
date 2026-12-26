@@ -31,6 +31,17 @@
   :where(h1, h2, h3, p, dl, dd) {
     margin: 0;
   }
+  /* No single word alone on the last line: titles even out their lines, other text avoids orphans. */
+  body {
+    text-wrap: pretty;
+  }
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  /* Help text stays readable on wide windows: about 65 characters a line. Lists stay full width. */
+  :where(p) {
+    max-width: 65ch;
+  }
   :where(ul) {
     list-style: none;
     margin: 0;

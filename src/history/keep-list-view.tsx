@@ -400,8 +400,8 @@ export function KeepListView(props: {
 
   return (
     <div class="flex flex-col gap-4">
-      <section class="rounded-panel border border-border bg-surface p-5">
-        <h1 class="text-base font-semibold">{t().keepList.title}</h1>
+      <section class="flex flex-col gap-1 rounded-panel border border-border bg-surface p-5">
+        <h1 class="text-xl font-semibold">{t().keepList.title}</h1>
         <p class="text-muted">{t().keepList.about}</p>
       </section>
 

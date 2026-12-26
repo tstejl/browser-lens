@@ -422,7 +422,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
     <div id="deep-scan" class="flex flex-col gap-4">
       <section class="flex flex-col gap-4 rounded-panel border border-border bg-surface p-5">
         <div class="flex items-center gap-2">
-          <h1 class="text-base font-semibold">{t().hidden.title}</h1>
+          <h1 class="text-xl font-semibold">{t().hidden.title}</h1>
           <span
             class="inline-flex text-faint"
             title={t().hidden.about}
@@ -553,7 +553,7 @@ export function DeepScanView(props: { askFirst: boolean }) {
                     {(by) => t().hidden.entriesMatching[by()](selectable().length)}
                   </Show>
                 </span>
-                <p id="scan-summary" class="flex gap-3 text-sm whitespace-nowrap">
+                <p id="scan-summary" class="flex max-w-none gap-3 text-sm whitespace-nowrap">
                   <span class="font-medium">{t().hidden.found(result().entries.length)}</span>
                   <span class="text-muted">{t().hidden.deleted(removed().size)}</span>
                 </p>
