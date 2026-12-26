@@ -20,7 +20,7 @@ export function StickyBar(props: {
   rowOpen?: boolean;
 }): JSX.Element {
   return (
-    <div id="sticky-bar" class="sticky-bar sticky top-0 z-10 -mx-2 -mb-2 px-2 pt-2 pb-4">
+    <div id="sticky-bar" class="sticky-bar sticky top-0 z-10 -mx-2 -mt-2 -mb-2 px-2 pt-2 pb-4">
       {/* Outside the card, so what shows here never changes the bar's own layout. */}
       <Show when={props.below}>
         <div class="bar-below pointer-events-none absolute inset-x-0 top-full flex justify-center">

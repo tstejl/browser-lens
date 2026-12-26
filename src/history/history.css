@@ -343,7 +343,7 @@ li[data-selected] + li[data-selected] {
   }
   /* The view fills the window, so a short list still leaves the bar at the bottom edge. */
   :root[data-bar-position="bottom"] main > :has(> .sticky-bar) {
-    min-height: calc(100vh - 3rem);
+    min-height: calc(100vh - 2 * var(--bl-edge));
   }
   :root[data-bar-position="bottom"] .bar-card {
     display: flex;

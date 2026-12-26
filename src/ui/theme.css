@@ -57,6 +57,9 @@
   --bl-scrim: light-dark(rgb(22 23 27 / 28%), rgb(0 0 0 / 50%));
 
   /* Motion: short, ease-out, never bouncy. Reduced motion turns it off. */
+  /* The shared top edge and first-row height; Tailwind names them edge and head. */
+  --bl-edge: 1.5rem;
+  --bl-head: 2rem;
   --bl-duration-fast: 120ms;
   --bl-duration-base: 180ms;
   --bl-duration-slow: 220ms;
@@ -196,6 +199,14 @@
   --font-*: initial;
   --font-sans: "Inter Variable", var(--bl-font-cjk), sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+
+  /*
+   * Shared edges (see "Edges" in docs/design-system.md). Every column's first row starts at
+   * --spacing-edge from the top of the window: the sidebar header, and each view's first panel,
+   * action bar or title. That row is --spacing-head tall where it is a header or a title row.
+   */
+  --spacing-edge: var(--bl-edge);
+  --spacing-head: var(--bl-head);
 
   --ease-*: initial;
   --ease-out: var(--bl-ease);

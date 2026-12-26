@@ -31,6 +31,12 @@ Other scales:
   because light text on a dark background looks heavier; a debug setting turns that off.
   Inter has no Japanese or Chinese characters, so `--bl-font-cjk` names the system UI fonts for
   each language, chosen by `lang` on `<html>`.
+- Edges: every column's first row starts at the same distance from the top of the window,
+  `--bl-edge` (24 px; Tailwind `pt-edge`, `py-edge`). That is the sidebar header, and each
+  view's first panel or action bar by its top border. A first row that is a header or a plain
+  title is `--bl-head` tall (32 px; `h-head`, `size-head`), so the Settings title row and the
+  sidebar header share a middle. `e2e/support/screens.ts` measures these edges in every view,
+  theme and width and fails when one is off by more than half a pixel.
 - Grid: every length sits on a 4 px grid, and larger steps prefer multiples of 8.
   - Spacing, sizes and positions use whole Tailwind steps (`gap-2` is 8 px, `h-9` is 36 px);
     half steps such as `gap-1.5` or `px-2.5` are not allowed.

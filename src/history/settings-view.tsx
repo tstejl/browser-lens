@@ -332,7 +332,7 @@ export function SettingsView(props: {
 
   return (
     <div class="mx-auto flex w-full max-w-180 flex-col gap-7">
-      <div class="flex items-center gap-3 px-1">
+      <div class="flex h-head items-center gap-3 px-1">
         <h1 class="flex-1 text-xl font-semibold">{t().settings.title}</h1>
         <span id="status" class="text-sm text-muted" aria-live="polite">
           {status()}
