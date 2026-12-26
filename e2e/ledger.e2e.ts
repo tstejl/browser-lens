@@ -466,7 +466,7 @@ test("the switch by the logo flips the theme, and density changes row height", a
   await history.locator('#theme-system[aria-checked="true"]').waitFor();
 }, 30_000);
 
-test("the action bar can sit at the bottom, and a scheme menu fronts address rules", async () => {
+test("the action bar can sit at the bottom and float as glass, and a scheme menu fronts address rules", async () => {
   const page = await context.newPage();
   await page.goto(`${base()}/final`);
 
@@ -480,7 +480,46 @@ test("the action bar can sit at the bottom, and a scheme menu fronts address rul
   const bar = await history.locator("#sticky-bar").boundingBox();
   expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan(760);
 
+  // Floating: no backdrop around the bar, and the layer under the card's content is liquid glass
+  // (the SVG filter, then a blur). Reduce transparency makes it solid again.
+  const look = async (): Promise<{ backdrop: string; card: string; filter: string }> =>
+    await history.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".bar-card");
+      const around = document.querySelector("#sticky-bar");
+      return {
+        backdrop: around === null ? "" : getComputedStyle(around).backgroundImage,
+        card: card === null ? "" : getComputedStyle(card, "::before").backgroundColor,
+        filter: card === null ? "" : getComputedStyle(card, "::before").backdropFilter
+      };
+    });
+  expect((await look()).filter).toBe("none");
   await history.locator("#tab-settings").click();
+  await history.locator("#bar-style-floating").click();
+  await history.locator('#bar-style-floating[aria-checked="true"]').waitFor();
+  await history.locator("#tab-history").click();
+  await history.locator("li.entry").first().waitFor();
+  await history.waitForFunction(() => {
+    const card = document.querySelector(".bar-card");
+    return card !== null && getComputedStyle(card, "::before").backdropFilter.startsWith("url(");
+  });
+  expect((await look()).filter).toMatch(/^url\("?#liquid-glass-\d+"?\) blur/u);
+  const floating = await look();
+  expect(floating.backdrop).toBe("none");
+  expect(floating.card).toMatch(/^rgba\(/u);
+  const floatingBar = await history.locator("#sticky-bar").boundingBox();
+  expect(floatingBar?.y).toBeCloseTo(bar?.y ?? 0, 0);
+
+  await history.locator("#tab-settings").click();
+  await history.locator("#reduce-transparency").check();
+  await history.locator("#tab-history").click();
+  await history.locator("li.entry").first().waitFor();
+  expect((await look()).filter).toBe("none");
+  expect((await look()).card).toMatch(/^rgb\(/u);
+
+  await history.locator("#tab-settings").click();
+  await history.locator("#reduce-transparency").uncheck();
+  await history.locator("#bar-style-fixed").click();
+  await history.locator('#bar-style-fixed[aria-checked="true"]').waitFor();
   await history.locator("#bar-position-top").click();
   await history.locator('#bar-position-top[aria-checked="true"]').waitFor();
 
@@ -492,6 +531,54 @@ test("the action bar can sit at the bottom, and a scheme menu fronts address rul
   await history.locator("#rule-value").fill("http://example.com/a");
   expect(await history.locator("#rule-scheme").inputValue()).toBe("http://");
   expect(await history.locator("#rule-value").inputValue()).toBe("example.com/a");
+}, 30_000);
+
+test("the bar's handle moves it to either end and switches it between fixed and floating", async () => {
+  const page = await context.newPage();
+  await page.goto(`${base()}/final`);
+  const history = await context.newPage();
+  await history.setViewportSize({ width: 1280, height: 800 });
+  await history.goto(`chrome-extension://${extensionId}/history/history.html#history`);
+  await history.locator("li.entry").first().waitFor();
+  const layout = async (): Promise<string> =>
+    await history.evaluate(() => {
+      const { barPosition, barStyle } = document.documentElement.dataset;
+      return `${barPosition ?? ""} ${barStyle ?? ""}`;
+    });
+  expect(await layout()).toBe("top fixed");
+
+  // Dragged past the middle of the window, the bar lands at the bottom; both ends are outlined
+  // while it moves.
+  const handle = history.locator("#bar-handle");
+  const box = await handle.boundingBox();
+  const x = (box?.x ?? 0) + 8;
+  await history.mouse.move(x, (box?.y ?? 0) + 8);
+  await history.mouse.down();
+  await history.mouse.move(x, 300, { steps: 4 });
+  expect(await history.locator(".bar-drop").count()).toBe(2);
+  await history.mouse.move(x, 700, { steps: 4 });
+  await history.locator('.bar-drop[data-end="bottom"].border-accent').waitFor();
+  await history.mouse.up();
+  await history.waitForFunction(() => document.documentElement.dataset["barPosition"] === "bottom");
+  expect(await history.locator(".bar-drop").count()).toBe(0);
+  const bar = await history.locator("#sticky-bar").boundingBox();
+  expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan(760);
+
+  // A double-click switches the style; Settings shows the same choice.
+  await handle.dblclick();
+  await history.waitForFunction(() => document.documentElement.dataset["barStyle"] === "floating");
+  await history.locator("#tab-settings").click();
+  await history.locator('#bar-position-bottom[aria-checked="true"]').waitFor();
+  await history.locator('#bar-style-floating[aria-checked="true"]').waitFor();
+
+  // From the keyboard: the up arrow moves it back, Enter switches the style back.
+  await history.locator("#tab-history").click();
+  await handle.focus();
+  await history.keyboard.press("ArrowUp");
+  await history.waitForFunction(() => document.documentElement.dataset["barPosition"] === "top");
+  await history.keyboard.press("Enter");
+  await history.waitForFunction(() => document.documentElement.dataset["barStyle"] === "fixed");
+  expect(await layout()).toBe("top fixed");
 }, 30_000);
 
 test("search and filters stay open on outside clicks, and selecting leaves the chart alone", async () => {

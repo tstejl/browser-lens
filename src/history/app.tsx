@@ -9,6 +9,7 @@ import { makeDateTimeFormat } from "../datetime";
 import { language, showLanguage, t } from "../i18n";
 import { dateLocale } from "../i18n/language";
 import { loadSettings, updateSettings } from "../settings";
+import { provideBarLayout } from "../ui/bar-layout";
 import { otherMode, shownMode, type Mode } from "../theme-mode";
 import { applyTheme, centerOf, revealTheme } from "../ui/reveal";
 import { Icon, type IconName } from "../ui/icons";
@@ -120,6 +121,12 @@ export function HistoryApp(): JSX.Element {
     }, 500);
   };
   const [settingsVersion, setSettingsVersion] = createSignal(0);
+  // The bar's drag handle changes the same settings as Settings > Appearance.
+  const changeLayout = async (change: Parameters<typeof updateSettings>[0]): Promise<void> => {
+    await updateSettings(change);
+    setSettingsVersion((value) => value + 1);
+  };
+  provideBarLayout((change) => void changeLayout(change));
 
   const loaded = createMemo(() => {
     version();
@@ -169,6 +176,18 @@ export function HistoryApp(): JSX.Element {
     () => settings().barPosition,
     (position) => {
       document.documentElement.dataset["barPosition"] = position;
+    }
+  );
+  createEffect(
+    () => settings().barStyle,
+    (style) => {
+      document.documentElement.dataset["barStyle"] = style;
+    }
+  );
+  createEffect(
+    () => settings().reduceTransparency,
+    (reduce) => {
+      document.documentElement.dataset["transparency"] = reduce ? "reduced" : "normal";
     }
   );
   // The switch by the logo shows the other mode, so it needs to know the system's.

@@ -110,7 +110,9 @@ export const es: Messages = {
   bar: {
     clear: "Deseleccionar",
     delete: "Borrar",
-    deleting: "Borrando"
+    deleting: "Borrando",
+    move: "Mover la barra de acciones",
+    moveHint: "Arrástrala arriba o abajo. Haz doble clic para cambiar entre fija y flotante."
   },
 
   confirm: {
@@ -303,6 +305,13 @@ export const es: Messages = {
     actionBarDetail: "Dónde se colocan Buscar, Filtrar y Borrar en cada lista.",
     top: "Arriba",
     bottom: "Abajo",
+    barStyle: "Estilo de la barra de acciones",
+    barStyleDetail: "Con Flotante, la lista se desplaza bajo una barra de cristal.",
+    fixed: "Fija",
+    floating: "Flotante",
+    reduceTransparency: "Reducir transparencia",
+    reduceTransparencyDetail:
+      "Barra y menús opacos en lugar de cristal. También sigue el ajuste del sistema.",
 
     debug: "Opciones de prueba",
     darkWeight: "Grosor del texto en modo oscuro",

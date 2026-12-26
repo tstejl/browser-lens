@@ -19,6 +19,13 @@ const SettingsSchema = v.object({
   /** Where the action bar (search, filters, selection, Delete) sits in a list view. */
   barPosition: v.optional(v.fallback(v.picklist(["top", "bottom"]), "top"), "top"),
   /**
+   * "fixed" gives the bar a solid backdrop of its own; "floating" lets the list scroll under a
+   * glass bar.
+   */
+  barStyle: v.optional(v.fallback(v.picklist(["fixed", "floating"]), "fixed"), "fixed"),
+  /** Solid bar and menus instead of glass, as with the system's reduced transparency setting. */
+  reduceTransparency: v.optional(v.fallback(v.boolean(), false), false),
+  /**
    * Debug: text weight in dark mode. "lighter" thins every weight a little, which offsets light
    * text looking bolder on a dark background; "regular" uses the same weights as light mode.
    */
@@ -52,6 +59,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   density: "normal",
   barPosition: "top",
+  barStyle: "fixed",
+  reduceTransparency: false,
   darkWeight: "lighter",
   dateTime: DEFAULT_DATE_TIME
 };

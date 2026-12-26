@@ -48,6 +48,11 @@ const BAR_POSITIONS: readonly { value: Settings["barPosition"]; label: "top" | "
   { value: "bottom", label: "bottom" }
 ];
 
+const BAR_STYLES: readonly { value: Settings["barStyle"]; label: "fixed" | "floating" }[] = [
+  { value: "fixed", label: "fixed" },
+  { value: "floating", label: "floating" }
+];
+
 const DARK_WEIGHTS: readonly { value: Settings["darkWeight"]; label: "lighter" | "regular" }[] = [
   { value: "lighter", label: "lighter" },
   { value: "regular", label: "regular" }
@@ -60,7 +65,17 @@ const DENSITIES: readonly { value: Settings["density"]; label: "normal" | "compa
 
 /** The option names below, as the catalogs list them under `settings`. */
 type OptionLabel =
-  "system" | "light" | "dark" | "top" | "bottom" | "lighter" | "regular" | "normal" | "compact";
+  | "system"
+  | "light"
+  | "dark"
+  | "top"
+  | "bottom"
+  | "fixed"
+  | "floating"
+  | "lighter"
+  | "regular"
+  | "normal"
+  | "compact";
 
 /** A row of mutually exclusive buttons, such as the theme. */
 function Segmented<T extends string>(props: {
@@ -407,6 +422,26 @@ export function SettingsView(props: {
             options={BAR_POSITIONS}
             value={props.settings.barPosition}
             onChange={(barPosition) => void save({ barPosition })}
+          />
+        </Row>
+        <Row label={t().settings.barStyle} detail={t().settings.barStyleDetail}>
+          <Segmented
+            id="bar-style"
+            label={t().settings.barStyle}
+            options={BAR_STYLES}
+            value={props.settings.barStyle}
+            onChange={(barStyle) => void save({ barStyle })}
+          />
+        </Row>
+        <Row
+          label={t().settings.reduceTransparency}
+          detail={t().settings.reduceTransparencyDetail}
+          for="reduce-transparency"
+        >
+          <Switch
+            id="reduce-transparency"
+            checked={props.settings.reduceTransparency}
+            onChange={(reduceTransparency) => void save({ reduceTransparency })}
           />
         </Row>
       </Group>

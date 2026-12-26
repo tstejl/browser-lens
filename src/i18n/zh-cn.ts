@@ -103,7 +103,9 @@ export const zhCN: Messages = {
   bar: {
     clear: "取消选择",
     delete: "删除",
-    deleting: "正在删除"
+    deleting: "正在删除",
+    move: "移动操作栏",
+    moveHint: "拖到顶部或底部。双击可在固定和悬浮之间切换。"
   },
 
   confirm: {
@@ -269,6 +271,12 @@ export const zhCN: Messages = {
     actionBarDetail: "搜索、筛选和“删除”按钮在各个列表中的位置。",
     top: "顶部",
     bottom: "底部",
+    barStyle: "操作栏样式",
+    barStyleDetail: "悬浮时，列表会在玻璃质感的操作栏下方滚动。",
+    fixed: "固定",
+    floating: "悬浮",
+    reduceTransparency: "降低透明度",
+    reduceTransparencyDetail: "使用不透明的操作栏和菜单代替玻璃效果。也会遵循系统设置。",
 
     debug: "调试",
     darkWeight: "深色模式的文字粗细",

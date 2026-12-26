@@ -103,7 +103,9 @@ export const zhTW: Messages = {
   bar: {
     clear: "取消選取",
     delete: "刪除",
-    deleting: "正在刪除"
+    deleting: "正在刪除",
+    move: "移動動作列",
+    moveHint: "拖曳到頂端或底部。按兩下可在固定和浮動之間切換。"
   },
 
   confirm: {
@@ -269,6 +271,12 @@ export const zhTW: Messages = {
     actionBarDetail: "搜尋、篩選和「刪除」按鈕在各個清單中的位置。",
     top: "頂端",
     bottom: "底部",
+    barStyle: "動作列樣式",
+    barStyleDetail: "浮動時，清單會在玻璃質感的動作列下方捲動。",
+    fixed: "固定",
+    floating: "浮動",
+    reduceTransparency: "降低透明度",
+    reduceTransparencyDetail: "使用不透明的動作列和選單取代玻璃效果。也會依循系統設定。",
 
     debug: "偵錯",
     darkWeight: "深色模式的文字粗細",

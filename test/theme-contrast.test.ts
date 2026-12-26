@@ -77,6 +77,36 @@ const PAIRS: [string, string, number][] = [
   ...SURFACES.map((bg): [string, string, number] => ["accent", bg, NON_TEXT])
 ];
 
+/** The light and dark value of a translucent token, `light-dark(rgb(r g b / a%), rgb(...))`. */
+function translucent(name: string, mode: Mode): [number, number, number, number] {
+  const rgb = String.raw`rgb\((\d+) (\d+) (\d+) / (\d+)%\)`;
+  const match = new RegExp(
+    String.raw`--bl-${name}:\s*light-dark\(\s*${rgb},\s*${rgb}\s*\)`,
+    "u"
+  ).exec(CSS);
+  if (match === null) throw new Error(`Missing translucent token --bl-${name}`);
+  const values = match.slice(mode === "light" ? 1 : 5, mode === "light" ? 5 : 9).map(Number);
+  const [r = 0, g = 0, b = 0, a = 0] = values;
+  return [r, g, b, a / 100];
+}
+
+/** `name` laid over the solid color `under`, as a hex color. */
+function over(name: string, under: string, mode: Mode): string {
+  const [r, g, b, a] = translucent(name, mode);
+  const base = [1, 3, 5].map((start) => Number.parseInt(under.slice(start, start + 2), 16));
+  return `#${[r, g, b]
+    .map((c, i) => Math.round(c * a + (base[i] ?? 0) * (1 - a)))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/**
+ * Text on the floating bar's glass, laid over each surface a list can show under it (the blur
+ * averages rows into these). Controls on the bar add their own glass fill on top.
+ */
+const GLASS_TEXT = ["fg", "muted", "danger"];
+const UNDER_GLASS = ["bg", "surface", "sel", "line"];
+
 describe("theme tokens", () => {
   test("the contrast formula matches known WCAG values", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
@@ -87,13 +117,31 @@ describe("theme tokens", () => {
     const declared = [...CSS.matchAll(/--bl-([a-z-]+):\s*light-dark\(/gu)].map((m) => m[1]);
     const parsed = [...TOKENS.keys()];
     const notSolid = declared.filter((name) => !parsed.includes(name ?? ""));
-    expect(notSolid).toEqual(["scrim"]);
+    expect(notSolid).toEqual([
+      "scrim",
+      "glass",
+      "glass-pop",
+      "glass-control",
+      "glass-solid",
+      "glass-rim",
+      "glass-edge"
+    ]);
     expect(parsed).toHaveLength(19);
   });
 
   for (const mode of ["light", "dark"] as const) {
     test.each(["bg", "surface"])(`${mode}: sel stands out from %s`, (bg) => {
       expect(contrast(hex("sel", mode), hex(bg, mode))).toBeGreaterThanOrEqual(SELECTED);
+    });
+    test.each(UNDER_GLASS)(`${mode}: text on glass over %s reaches 4.5:1`, (under) => {
+      for (const fill of ["glass", "glass-pop"]) {
+        const glass = over(fill, hex(under, mode), mode);
+        const control = over("glass-control", glass, mode);
+        for (const fg of GLASS_TEXT) {
+          expect(contrast(hex(fg, mode), glass)).toBeGreaterThanOrEqual(TEXT);
+          expect(contrast(hex(fg, mode), control)).toBeGreaterThanOrEqual(TEXT);
+        }
+      }
     });
     test.each(PAIRS)(`${mode}: %s on %s reaches %d:1`, (fg, bg, minimum) => {
       expect(contrast(hex(fg, mode), hex(bg, mode))).toBeGreaterThanOrEqual(minimum);

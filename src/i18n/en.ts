@@ -114,7 +114,9 @@ export const en = {
   bar: {
     clear: "Clear",
     delete: "Delete",
-    deleting: "Deleting"
+    deleting: "Deleting",
+    move: "Move the action bar",
+    moveHint: "Drag to the top or bottom. Double-click to switch between fixed and floating."
   },
 
   confirm: {
@@ -305,6 +307,13 @@ export const en = {
     actionBarDetail: "Where search, filters and Delete sit in each list.",
     top: "Top",
     bottom: "Bottom",
+    barStyle: "Action bar style",
+    barStyleDetail: "Floating lets the list scroll under a glass bar.",
+    fixed: "Fixed",
+    floating: "Floating",
+    reduceTransparency: "Reduce transparency",
+    reduceTransparencyDetail:
+      "Solid bar and menus instead of glass. Also follows the system setting.",
 
     debug: "Debug",
     darkWeight: "Text weight in dark mode",

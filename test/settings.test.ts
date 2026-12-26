@@ -94,3 +94,14 @@ test("bar position and dark text weight fall back on their own", () => {
   expect(parsed.density).toBe("compact");
   expect(parseSettings({ barPosition: "bottom" }).barPosition).toBe("bottom");
 });
+
+test("bar style and reduced transparency fall back on their own", () => {
+  const parsed = parseSettings({ barStyle: "glass", reduceTransparency: "yes" });
+  expect(parsed.barStyle).toBe("fixed");
+  expect(parsed.reduceTransparency).toBe(false);
+  expect(parseSettings({ barStyle: "floating", reduceTransparency: true })).toEqual({
+    ...DEFAULT_SETTINGS,
+    barStyle: "floating",
+    reduceTransparency: true
+  });
+});
